@@ -7,9 +7,12 @@ import { createDefaultProgress } from '../../assets/scripts/platform/PlatformTyp
 import {
   CAMP_DEPLOY,
   CHAPTER_PAD,
+  CAMP_BUILDING_ART,
+  CAMP_SKY_ART,
   buildAdventureNodes,
   buildCampBuildings,
   buildHeroRoster,
+  campCaptionOffset,
   deployTargetLevelId,
   upgradeNeedLine,
   openAdventureNode,
@@ -19,6 +22,7 @@ import {
 import { confirmDeploy, createRun } from '../../assets/scripts/lobby/runRoute';
 import layout from '../../assets/scripts/ui/p0Layout.json';
 import spriteIndex from '../../assets/scripts/ui/p0SpriteIndex.json';
+import campSprites from '../../assets/scripts/ui/campSpriteIndex.json';
 
 const root = path.resolve(__dirname, '../..');
 const BUILTIN = 'b730527c-3233-41c2-aaf7-7cdab58f9749@f9941';
@@ -72,6 +76,12 @@ function findNode(scene: SceneObj[], name: string): SceneObj {
     throw new Error(`missing node ${name}`);
   }
   return node;
+}
+
+function parentName(scene: SceneObj[], node: SceneObj): string | null {
+  const id = scene.indexOf(node);
+  const parent = scene.find((obj) => obj._children?.some((ref) => ref.__id__ === id));
+  return parent?._name ?? null;
 }
 
 function child(scene: SceneObj[], node: SceneObj, name: string): SceneObj | null {
@@ -231,6 +241,19 @@ describe('lobby tabs, camp, and hero roster', () => {
       'Building_Warehouse',
     ]);
     expect(buildCampBuildings().every((building) => building.color.startsWith('#'))).toBe(true);
+    expect(buildCampBuildings().map((building) => building.sprite)).toEqual([
+      'bld_main_hall.png',
+      'bld_barracks.png',
+      'bld_tavern.png',
+      'bld_blacksmith.png',
+      'bld_warehouse.png',
+    ]);
+    const hall = buildCampBuildings().find((building) => building.nodeName === 'Building_MainHall');
+    expect(hall).toMatchObject({
+      sprite: CAMP_BUILDING_ART.Building_MainHall,
+      width: campSprites['bld_main_hall.png'].width,
+      height: campSprites['bld_main_hall.png'].height,
+    });
     expect(CAMP_DEPLOY.caption).toBe('出战');
     expect(deployTargetLevelId(1)).toBe('main_01');
     expect(deployTargetLevelId(10)).toBe('main_10');
@@ -301,14 +324,33 @@ describe('Lobby scene shell', () => {
       expect(uiOf(scene, node)?._contentSize).toMatchObject({ width: 72, height: 72 });
     });
 
-    expect(findNode(scene, 'CampSky')._name).toBe('CampSky');
-    expect(findNode(scene, 'CampGround')._name).toBe('CampGround');
+    const sky = findNode(scene, 'CampSky');
+    const skyFrame = campSprites[CAMP_SKY_ART].spriteFrame;
+    expect(spriteOf(scene, sky)?._spriteFrame?.__uuid__).toBe(skyFrame);
+    expect(spriteOf(scene, sky)?._spriteFrame?.__uuid__).not.toBe(BUILTIN);
+    expect(spriteOf(scene, sky)?._color).toMatchObject({ r: 255, g: 255, b: 255 });
+    expect(uiOf(scene, sky)?._contentSize).toMatchObject({
+      width: campSprites[CAMP_SKY_ART].width,
+      height: campSprites[CAMP_SKY_ART].height,
+    });
+    expect(parentName(scene, sky)).toBe('LobbyRoot');
+    expect(findNode(scene, 'CampGround')._active).toBe(false);
     for (const name of ['Building_MainHall', 'Building_Barracks', 'Building_Tavern', 'Building_Blacksmith', 'Building_Warehouse']) {
+      const file = CAMP_BUILDING_ART[name];
       const standee = child(scene, findNode(scene, name), 'Standee');
       expect(standee).toBeTruthy();
-      const size = uiOf(scene, standee!);
-      expect(size?._contentSize?.height ?? 0).toBeGreaterThan(size?._contentSize?.width ?? 0);
+      expect(spriteOf(scene, standee!)?._spriteFrame?.__uuid__).toBe(campSprites[file].spriteFrame);
+      expect(spriteOf(scene, standee!)?._color).toMatchObject({ r: 255, g: 255, b: 255 });
+      expect(uiOf(scene, standee!)?._contentSize).toMatchObject({
+        width: campSprites[file].width,
+        height: campSprites[file].height,
+      });
+      const caption = child(scene, findNode(scene, name), 'Caption');
+      expect(caption?._lpos?.y).toBe(campCaptionOffset(campSprites[file].height));
     }
+    expect(text).toContain(skyFrame);
+    expect(child(scene, findNode(scene, 'P0SpriteRefs'), 'bld_main_hall.png')).toBeTruthy();
+    expect(child(scene, findNode(scene, 'P0SpriteRefs'), CAMP_SKY_ART)).toBeTruthy();
     expect(scene.some((obj) => obj._name === 'Btn_Battle')).toBe(false);
     expect(text).not.toContain('等级 8 · 木材 1200 · 矿石 340');
     expect(text).toContain('第10关后开启');

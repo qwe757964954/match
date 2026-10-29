@@ -4,6 +4,7 @@ import { heroUnlockReason, isHeroUnlocked, ProgressRules } from '../domain/Progr
 import type { LevelNodeVisual } from '../ui/p0UiMap';
 import { P0_TAB_ORDER, P0_TABS, heroCardSprite, levelNodeSprite, tabSprite } from '../ui/p0UiMap';
 import layout from '../ui/p0Layout.json';
+import campSprites from '../ui/campSpriteIndex.json';
 import type { LobbyTabId } from './SceneNames';
 import { campaignChapterName, listCampaignLevels } from './campaignLevels';
 import { visualForLevel } from '../ui/levelNodeVisual';
@@ -47,6 +48,34 @@ const CAMP_CAPTION: Record<string, string> = {
   Building_Warehouse: '仓库',
 };
 
+/** 营地天空与五栋立牌。文件在 assets/textures/camp/。 */
+export const CAMP_SKY_ART = 'bg_camp_sky.jpg';
+
+export const CAMP_BUILDING_ART: Record<string, string> = {
+  Building_MainHall: 'bld_main_hall.png',
+  Building_Barracks: 'bld_barracks.png',
+  Building_Tavern: 'bld_tavern.png',
+  Building_Blacksmith: 'bld_blacksmith.png',
+  Building_Warehouse: 'bld_warehouse.png',
+};
+
+type CampSpriteEntry = { width: number; height: number };
+
+const CAMP_SPRITE_SIZES = campSprites as Record<string, CampSpriteEntry>;
+
+export function campArtSize(file: string): CampSpriteEntry {
+  const size = CAMP_SPRITE_SIZES[file];
+  if (!size) {
+    return { width: 64, height: 64 };
+  }
+  return { width: size.width, height: size.height };
+}
+
+/** 立牌标题贴在贴图底边下面，避免压住建筑。 */
+export function campCaptionOffset(height: number): number {
+  return -Math.round(height / 2) - 22;
+}
+
 export interface AdventureNodeView {
   levelId: string;
   mainlineIndex: number;
@@ -59,6 +88,7 @@ export interface AdventureNodeView {
 export interface CampBuildingView {
   nodeName: string;
   caption: string;
+  sprite: string;
   color: string;
   x: number;
   y: number;
@@ -159,15 +189,17 @@ export function blacksmithLockText(mainlineStage: number): string | null {
 
 export function buildCampBuildings(mainlineStage = 1): CampBuildingView[] {
   const colors = layout.buildingColors as Record<string, string>;
-  const [width, height] = layout.buildingBlock;
   return (layout.buildings as [string, number, number][]).map(([nodeName, x, y]) => {
     const lockText = nodeName === 'Building_Blacksmith' ? blacksmithLockText(mainlineStage) : null;
+    const sprite = CAMP_BUILDING_ART[nodeName] ?? 'bld_main_hall.png';
+    const size = campArtSize(sprite);
     return {
       nodeName,
       x,
       y,
-      width,
-      height,
+      width: size.width,
+      height: size.height,
+      sprite,
       caption: CAMP_CAPTION[nodeName] ?? nodeName,
       color: colors[nodeName] ?? CHAPTER_PAD.color,
       locked: lockText !== null,

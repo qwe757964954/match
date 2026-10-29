@@ -38,11 +38,11 @@
     "color": "#E7D3B0"
   },
   "buildings": [
-    ["Building_MainHall", 0, 150],
-    ["Building_Barracks", -200, -20],
-    ["Building_Tavern", 200, -20],
+    ["Building_MainHall", 0, 220],
+    ["Building_Barracks", -230, 40],
+    ["Building_Tavern", 230, 40],
     ["Building_Blacksmith", -200, -230],
-    ["Building_Warehouse", 200, -230]
+    ["Building_Warehouse", 200, -240]
   ],
   "buildingColors": {
     "Building_MainHall": "#C4A574",

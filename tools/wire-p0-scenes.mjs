@@ -6,6 +6,7 @@ import { compressUuid } from './cocos-uuid.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const INDEX = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/p0SpriteIndex.json'), 'utf8'));
+const CAMP = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/campSpriteIndex.json'), 'utf8'));
 const BOARD = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/battle/boardSpriteIndex.json'), 'utf8'));
 const LAYOUT = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/p0Layout.json'), 'utf8'));
 const HEROES = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/configs/heroes.json'), 'utf8')).heroes;
@@ -47,6 +48,22 @@ function sf(file) {
   }
   return entry.spriteFrame;
 }
+
+function campSf(file) {
+  const entry = CAMP[file];
+  if (!entry) {
+    throw new Error(`missing camp sprite ${file}`);
+  }
+  return entry.spriteFrame;
+}
+
+const CAMP_FILE = {
+  Building_MainHall: 'bld_main_hall.png',
+  Building_Barracks: 'bld_barracks.png',
+  Building_Tavern: 'bld_tavern.png',
+  Building_Blacksmith: 'bld_blacksmith.png',
+  Building_Warehouse: 'bld_warehouse.png',
+};
 
 function vec3(x, y, z = 0) {
   return { __type__: 'cc.Vec3', x, y, z };
@@ -219,6 +236,13 @@ function makeScene(fill) {
     const child = node(file, lib, 0, 0, true);
     const size = INDEX[file];
     sprite(child, size.spriteFrame, size.width, size.height);
+  }
+  if (lobbyOnly) {
+    for (const file of Object.keys(CAMP).sort()) {
+      const child = node(file, lib, 0, 0, true);
+      const size = CAMP[file];
+      sprite(child, size.spriteFrame, size.width, size.height);
+    }
   }
 
   const camNode = node('UICamera_Canvas', canvas, 0, 0);
@@ -413,6 +437,9 @@ function buildLobby(api) {
   const root = api.node('LobbyRoot', api.canvas, 0, 0);
   api.ui(root, 720, 1280);
   api.script(root, CID.lobby);
+  const skyFile = 'bg_camp_sky.jpg';
+  const sky = api.node('CampSky', root, 0, 0);
+  api.sprite(sky, campSf(skyFile), CAMP[skyFile].width, CAMP[skyFile].height);
   const header = api.node('HeaderBar', root, 0, 0);
   api.ui(header, 720, 200);
   const title = api.node('TitleLabel', header, LAYOUT.headerTitle[0], LAYOUT.headerTitle[1]);
@@ -455,9 +482,7 @@ function buildLobby(api) {
   });
   const camp = api.node('Panel_Camp', content, 0, 0, true);
   api.ui(camp, 720, 700);
-  const sky = api.node('CampSky', camp, LAYOUT.campSky.pos[0], LAYOUT.campSky.pos[1]);
-  api.colorSprite(sky, hexRgb(LAYOUT.campSky.color), LAYOUT.campSky.size[0], LAYOUT.campSky.size[1]);
-  const ground = api.node('CampGround', camp, LAYOUT.campGround.pos[0], LAYOUT.campGround.pos[1]);
+  const ground = api.node('CampGround', camp, LAYOUT.campGround.pos[0], LAYOUT.campGround.pos[1], false);
   api.colorSprite(ground, hexRgb(LAYOUT.campGround.color), LAYOUT.campGround.size[0], LAYOUT.campGround.size[1]);
   const buildingCaption = {
     Building_MainHall: '主殿',
@@ -466,18 +491,20 @@ function buildLobby(api) {
     Building_Blacksmith: '铁匠铺',
     Building_Warehouse: '仓库',
   };
-  const [standW, standH] = LAYOUT.buildingBlock;
   LAYOUT.buildings.forEach(([name, x, y]) => {
+    const file = CAMP_FILE[name];
+    const art = CAMP[file];
     const item = api.node(name, camp, x, y);
-    api.ui(item, standW, standH + 48);
-    const standee = api.node('Standee', item, 0, 16);
-    api.colorSprite(standee, hexRgb(LAYOUT.buildingColors[name]), standW, standH);
-    const cap = api.node('Caption', item, LAYOUT.buildingCaption[0], LAYOUT.buildingCaption[1]);
+    api.ui(item, art.width, art.height + 64);
+    const standee = api.node('Standee', item, 0, 0);
+    api.sprite(standee, art.spriteFrame, art.width, art.height);
+    const capY = -Math.round(art.height / 2) - 22;
+    const cap = api.node('Caption', item, 0, capY);
     api.label(cap, buildingCaption[name], 22, 160);
     const locked = name === 'Building_Blacksmith';
-    const lock = api.node('LockIcon', item, 0, 16, locked);
+    const lock = api.node('LockIcon', item, 0, 28, locked);
     api.sprite(lock, sf('icon_lock.png'), INDEX['icon_lock.png'].width, INDEX['icon_lock.png'].height);
-    const reason = api.node('LockLabel', item, 0, -150);
+    const reason = api.node('LockLabel', item, 0, capY - 24);
     api.label(reason, locked ? '第10关后开启' : '', 16, 180);
     if (name === 'Building_MainHall') {
       const upgrade = api.node('UpgradeLabel', item, 0, -150, false);

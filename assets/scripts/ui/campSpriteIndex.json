@@ -1,0 +1,44 @@
+{
+  "bg_camp_sky.jpg": {
+    "uuid": "8f2145af-cd32-4333-abae-0da3c72410bf",
+    "spriteFrame": "8f2145af-cd32-4333-abae-0da3c72410bf@f9941",
+    "width": 720,
+    "height": 1280,
+    "bytes": 185532
+  },
+  "bld_barracks.png": {
+    "uuid": "12dbb34c-d800-4260-adde-6df2bf35f18e",
+    "spriteFrame": "12dbb34c-d800-4260-adde-6df2bf35f18e@f9941",
+    "width": 220,
+    "height": 260,
+    "bytes": 31988
+  },
+  "bld_blacksmith.png": {
+    "uuid": "294a54a5-bc60-4537-abb8-ba6c783ee38a",
+    "spriteFrame": "294a54a5-bc60-4537-abb8-ba6c783ee38a@f9941",
+    "width": 220,
+    "height": 240,
+    "bytes": 52933
+  },
+  "bld_main_hall.png": {
+    "uuid": "65f0d1da-0dd4-4f9a-a8d5-63808f1fce9e",
+    "spriteFrame": "65f0d1da-0dd4-4f9a-a8d5-63808f1fce9e@f9941",
+    "width": 280,
+    "height": 320,
+    "bytes": 56045
+  },
+  "bld_tavern.png": {
+    "uuid": "a212ec40-dfb3-4f49-a35f-93a47341b580",
+    "spriteFrame": "a212ec40-dfb3-4f49-a35f-93a47341b580@f9941",
+    "width": 220,
+    "height": 260,
+    "bytes": 49787
+  },
+  "bld_warehouse.png": {
+    "uuid": "f04fc6e7-c602-4bf7-a11b-448f37cc6d47",
+    "spriteFrame": "f04fc6e7-c602-4bf7-a11b-448f37cc6d47@f9941",
+    "width": 220,
+    "height": 220,
+    "bytes": 29269
+  }
+}

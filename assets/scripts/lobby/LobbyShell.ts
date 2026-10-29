@@ -1,4 +1,4 @@
-import { _decorator, Color, Component, Label, Node, Sprite, UITransform } from 'cc';
+import { _decorator, Color, Component, Label, Node, Sprite, UITransform, Vec3 } from 'cc';
 import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
 import { SafeAreaHelper } from '../ui/SafeAreaHelper';
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, spriteSize, tintBlock } from '../ui/ShellWidgets';
@@ -17,8 +17,11 @@ import heroesJson from '../../configs/heroes.json';
 import { listCampaignLevels } from './campaignLevels';
 import {
   CAMP_DEPLOY,
+  CAMP_SKY_ART,
   CHAPTER_PAD,
   HERO_ROSTER_HINT,
+  campArtSize,
+  campCaptionOffset,
   buildAdventureNodes,
   buildCampBuildings,
   buildHeroRoster,
@@ -74,6 +77,7 @@ export class LobbyShell extends Component {
     this.refreshChapterPad();
     this.refreshLevelNodes();
     this.refreshCamp();
+    this.paintCampSky();
     this.refreshHeroRoster();
     this.switchTab(this.activeTab);
     const legacyBattle = this.headerBar?.getChildByName('Btn_Battle') ?? null;
@@ -98,6 +102,10 @@ export class LobbyShell extends Component {
     }
     if (this.panelHero) {
       this.panelHero.active = panels.hero;
+    }
+    const sky = this.node.getChildByName('CampSky');
+    if (sky) {
+      sky.active = tab === 'camp';
     }
     this.refreshTabs();
     this.refreshHeader();
@@ -231,12 +239,29 @@ export class LobbyShell extends Component {
     });
   }
 
+  private paintCampSky(): void {
+    const sky = this.node.getChildByName('CampSky');
+    const size = campArtSize(CAMP_SKY_ART);
+    this.paintCampSprite(sky, CAMP_SKY_ART, size.width, size.height);
+  }
+
+  private paintCampSprite(node: Node | null, file: string, w: number, h: number): void {
+    applySpriteBox(node, file, this.library, w, h);
+    const sprite = node?.getComponent(Sprite);
+    if (sprite) {
+      sprite.color = new Color(255, 255, 255, 255);
+    }
+  }
+
   private refreshCamp(): void {
     const progress = getRun().progress;
     buildCampBuildings(progress.mainlineStage).forEach((building) => {
       const node = this.panelCamp?.getChildByName(building.nodeName) ?? null;
       const standee = node?.getChildByName('Standee') ?? node?.getChildByName('Block') ?? null;
-      tintBlock(standee, building.color, building.width, building.height);
+      this.paintCampSprite(standee, building.sprite, building.width, building.height);
+      const captionY = campCaptionOffset(building.height);
+      node?.getChildByName('Caption')?.setPosition(new Vec3(0, captionY, 0));
+      node?.getChildByName('LockLabel')?.setPosition(new Vec3(0, captionY - 24, 0));
       const caption = node?.getChildByName('Caption')?.getComponent(Label);
       if (caption) {
         caption.string = building.caption;
@@ -339,43 +364,35 @@ export class LobbyShell extends Component {
       ensureLabel(node, 'Caption', `${level.mainlineIndex}`, layout.levelCaption[0], layout.levelCaption[1], 18);
     });
     this.panelAdventure?.getChildByName(CHAPTER_PAD.nodeName)?.setSiblingIndex(0);
-    if (this.panelCamp && !this.panelCamp.getChildByName('CampSky')) {
-      const sky = ensureNode(
-        this.panelCamp,
-        'CampSky',
-        layout.campSky.pos[0],
-        layout.campSky.pos[1],
-        layout.campSky.size[0],
-        layout.campSky.size[1],
-      );
-      tintBlock(sky, layout.campSky.color, layout.campSky.size[0], layout.campSky.size[1]);
-      sky.setSiblingIndex(0);
+    const skySize = campArtSize(CAMP_SKY_ART);
+    let sky = this.node.getChildByName('CampSky') ?? this.panelCamp?.getChildByName('CampSky') ?? null;
+    if (!sky) {
+      sky = ensureNode(this.node, 'CampSky', 0, 0, skySize.width, skySize.height);
+    } else if (sky.parent !== this.node) {
+      sky.removeFromParent();
+      this.node.addChild(sky);
     }
-    if (this.panelCamp && !this.panelCamp.getChildByName('CampGround')) {
-      const ground = ensureNode(
-        this.panelCamp,
-        'CampGround',
-        layout.campGround.pos[0],
-        layout.campGround.pos[1],
-        layout.campGround.size[0],
-        layout.campGround.size[1],
-      );
-      tintBlock(ground, layout.campGround.color, layout.campGround.size[0], layout.campGround.size[1]);
+    sky.setPosition(new Vec3(0, 0, 0));
+    sky.setSiblingIndex(0);
+    const ground = this.panelCamp?.getChildByName('CampGround') ?? null;
+    if (ground) {
+      ground.active = false;
     }
     buildCampBuildings().forEach((building) => {
       if (!this.panelCamp) {
         return;
       }
+      const captionY = campCaptionOffset(building.height);
       const node = ensureNode(this.panelCamp, building.nodeName, building.x, building.y, building.width, building.height + 48);
       const standee = node.getChildByName('Standee') ?? node.getChildByName('Block');
-      const body = standee ?? ensureNode(node, 'Standee', 0, 16, building.width, building.height);
+      const body = standee ?? ensureNode(node, 'Standee', 0, 0, building.width, building.height);
       if (body.name === 'Block') {
         body.name = 'Standee';
       }
-      tintBlock(body, building.color, building.width, building.height);
-      ensureLabel(node, 'Caption', building.caption, layout.buildingCaption[0], layout.buildingCaption[1], 22);
-      ensureNode(node, 'LockIcon', 0, 16, 44, 44);
-      ensureLabel(node, 'LockLabel', '', 0, -150, 16);
+      body.setPosition(new Vec3(0, 0, 0));
+      ensureLabel(node, 'Caption', building.caption, 0, captionY, 22);
+      ensureNode(node, 'LockIcon', 0, 28, 44, 44);
+      ensureLabel(node, 'LockLabel', '', 0, captionY - 24, 16);
       if (building.nodeName === 'Building_MainHall') {
         ensureLabel(node, 'UpgradeLabel', '', 0, -150, 16);
       }
