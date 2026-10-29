@@ -1,41 +1,117 @@
-import { _decorator, Component, Node } from 'cc';
-import { BoardModel } from './board/BoardModel';
-import { TileElement } from './board/BoardTypes';
-import { UiTokens, elementColor } from '../ui/UiTokens';
+import { _decorator, Component, Node, Vec3 } from 'cc';
+import { applySpriteBox, bindTap, captureSpriteLibrary, ensureNode } from '../ui/ShellWidgets';
+import type { SpriteLibrary } from '../ui/ShellWidgets';
+import { tileVisual } from './board/boardSprites';
+import type { BoardCell, GridPos } from './board/BoardTypes';
 
 const { ccclass, property } = _decorator;
 
+const BOARD_PX = 640;
+const SPRITE_PX = 72;
+
 /**
- * 棋盘视图占位：M0 用色块节点网格；逻辑由 BoardModel 驱动（后续接触摸交换）
+ * 棋盘视图：TileRoot 下每格一块宝石，冰/锁链叠在上面，箱子用障碍图。
+ * 触摸相邻两格交给对局会话交换。
  */
 @ccclass('BoardView')
 export class BoardView extends Component {
   @property(Node)
   tileRoot: Node | null = null;
 
-  private model = new BoardModel({ rows: 8, cols: 8 });
+  private onSwap: ((a: GridPos, b: GridPos) => void) | null = null;
+  private selected: GridPos | null = null;
 
   onLoad(): void {
-    this.renderFromModel();
+    this.ensureTileRoot();
   }
 
-  renderFromModel(): void {
-    const board = this.model.getBoard();
-    if (!this.tileRoot) {
+  setSwapHandler(handler: (a: GridPos, b: GridPos) => void): void {
+    this.onSwap = handler;
+  }
+
+  renderBoard(board: BoardCell[][]): void {
+    const root = this.ensureTileRoot();
+    const rows = board.length;
+    const cols = board[0]?.length ?? 0;
+    if (rows === 0 || cols === 0) {
       return;
     }
-    const keys = ['fire', 'wind', 'dark', 'ice', 'light'] as const;
-    this.tileRoot.children.forEach((child, idx) => {
-      const r = Math.floor(idx / 8);
-      const c = idx % 8;
-      const cell = board[r]?.[c];
-      const label = child.name;
-      const el = cell?.element ?? TileElement.Fire;
-      child.name = `Tile_${r}_${c}`;
-      const colorHex = elementColor(keys[el] ?? 'fire');
-      label; // keep node naming stable for hierarchy
-      void colorHex;
-      void UiTokens.shell.boardBg;
-    });
+    const library = this.spriteLibrary();
+    const cell = Math.min(BOARD_PX / cols, BOARD_PX / rows);
+    const originX = -((cols - 1) * cell) / 2;
+    const originY = ((rows - 1) * cell) / 2;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const current = board[r]?.[c];
+        if (!current) {
+          continue;
+        }
+        this.paintTile(root, r, c, current, originX + c * cell, originY - r * cell, cell, library);
+      }
+    }
+  }
+
+  private paintTile(
+    root: Node,
+    row: number,
+    col: number,
+    cellData: BoardCell,
+    x: number,
+    y: number,
+    cell: number,
+    library: SpriteLibrary,
+  ): void {
+    const name = `Tile_${row}_${col}`;
+    const existing = root.getChildByName(name);
+    const tile = ensureNode(root, name, x, y, cell, cell);
+    const gem = ensureNode(tile, 'Gem', 0, 0, SPRITE_PX, SPRITE_PX);
+    const overlay = ensureNode(tile, 'Overlay', 0, 0, SPRITE_PX, SPRITE_PX);
+    if (!existing) {
+      const tap = () => this.onTap(row, col);
+      bindTap(tile, tap);
+      bindTap(gem, tap);
+      bindTap(overlay, tap);
+    } else {
+      tile.setPosition(new Vec3(x, y, 0));
+    }
+    const visual = tileVisual(cellData);
+    gem.active = visual.gem !== null;
+    if (visual.gem) {
+      applySpriteBox(gem, visual.gem, library, SPRITE_PX, SPRITE_PX);
+    }
+    overlay.active = visual.overlay !== null;
+    if (visual.overlay) {
+      applySpriteBox(overlay, visual.overlay, library, SPRITE_PX, SPRITE_PX);
+    }
+  }
+
+  private onTap(row: number, col: number): void {
+    if (!this.onSwap) {
+      return;
+    }
+    if (!this.selected) {
+      this.selected = { row, col };
+      return;
+    }
+    const previous = this.selected;
+    this.selected = null;
+    if (previous.row === row && previous.col === col) {
+      return;
+    }
+    this.onSwap(previous, { row, col });
+  }
+
+  private ensureTileRoot(): Node {
+    if (!this.tileRoot) {
+      this.tileRoot = this.node.getChildByName('TileRoot');
+    }
+    if (!this.tileRoot) {
+      this.tileRoot = ensureNode(this.node, 'TileRoot', 0, 0, BOARD_PX, BOARD_PX);
+    }
+    return this.tileRoot;
+  }
+
+  private spriteLibrary(): SpriteLibrary {
+    return captureSpriteLibrary(this.node.parent?.getChildByName('BoardSpriteRefs') ?? null);
   }
 }

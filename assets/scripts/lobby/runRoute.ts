@@ -86,11 +86,18 @@ export function loseBattle(state: RunState): RunState {
 }
 
 export function winBattle(state: RunState): RunState {
+  const level = getCampaignLevel(state.levelId);
+  const stage = state.progress.mainlineStage;
+  const mainlineStage = level && level.mainlineIndex >= stage ? level.mainlineIndex + 1 : stage;
   return {
     ...state,
     phase: 'settleWin',
     settleTitle: P0_SETTLE.titleWin,
     smithOffer: false,
+    progress: {
+      ...state.progress,
+      mainlineStage,
+    },
   };
 }
 

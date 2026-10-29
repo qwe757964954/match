@@ -1,8 +1,10 @@
 import {
   BoardCell,
   CascadeStep,
+  GemSpecial,
   GridPos,
   MatchGroup,
+  ObstacleKind,
   SwapResult,
   TILE_ELEMENT_COUNT,
   TileElement,
@@ -45,6 +47,10 @@ export class BoardModel {
     return { ...this.grid[row][col] };
   }
 
+  setBoard(grid: BoardCell[][]): void {
+    this.grid = this.cloneGrid(grid);
+  }
+
   trySwap(a: GridPos, b: GridPos): SwapResult {
     if (!this.areAdjacent(a, b)) {
       return { ok: false, reason: 'not_adjacent' };
@@ -56,20 +62,72 @@ export class BoardModel {
     }
 
     this.swapCells(a, b);
+    if (ca.special || cb.special) {
+      const spots = [a, b].filter((pos) => this.grid[pos.row][pos.col].special);
+      const removed = this.detonate(spots);
+      removed.push(...this.consumeMatches());
+      return { ok: true, matches: [], board: this.getBoard(), removed };
+    }
+
     const matches = this.findAllMatches();
     if (matches.length === 0) {
       this.swapCells(a, b);
       return { ok: false, reason: 'no_match' };
     }
 
-    this.resolveMatches(matches);
-    return { ok: true, matches, board: this.getBoard() };
+    const removed = this.consumeMatches();
+    return { ok: true, matches, board: this.getBoard(), removed };
+  }
+
+  /** 清除最多 count 个未锁住的同色宝石，并接着结算连锁。 */
+  clearElement(element: TileElement, count: number): TileElement[] {
+    const targets: GridPos[] = [];
+    for (let r = 0; r < this.rows && targets.length < count; r++) {
+      for (let c = 0; c < this.cols && targets.length < count; c++) {
+        const cell = this.grid[r][c];
+        if (cell.blocked || cell.special || cell.element !== element) {
+          continue;
+        }
+        targets.push({ row: r, col: c });
+      }
+    }
+    if (targets.length === 0) {
+      return [];
+    }
+    const removed: TileElement[] = [];
+    targets.forEach((pos) => {
+      const cell = this.grid[pos.row][pos.col];
+      if (cell.element !== null) {
+        removed.push(cell.element);
+      }
+      this.grid[pos.row][pos.col] = { element: null, blocked: false };
+    });
+    this.damageAdjacent(targets);
+    this.applyGravity();
+    this.refill();
+    removed.push(...this.consumeMatches());
+    return removed;
+  }
+
+  /** 指定障碍掉一层。冰会从完整冰变成裂冰。 */
+  chipObstacles(kind: ObstacleKind): TileElement[] {
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        if (this.grid[r][c].obstacle === kind) {
+          this.chipObstacle(r, c);
+        }
+      }
+    }
+    this.applyGravity();
+    this.refill();
+    return this.consumeMatches();
   }
 
   resolveCascade(): CascadeStep[] {
     const steps: CascadeStep[] = [];
     let matches = this.findAllMatches();
-    while (matches.length > 0) {
+    let guard = 0;
+    while (matches.length > 0 && guard++ < 48) {
       steps.push(this.applyOneCascadeStep(matches));
       matches = this.findAllMatches();
     }
@@ -84,7 +142,7 @@ export class BoardModel {
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
         const el = this.grid[r][c].element;
-        if (el === null || this.grid[r][c].blocked) {
+        if (el === null || this.grid[r][c].blocked || this.grid[r][c].special) {
           continue;
         }
         const horizontal = this.scanLine(r, c, 0, 1);
@@ -118,15 +176,33 @@ export class BoardModel {
   }
 
   private applyOneCascadeStep(matches: MatchGroup[]): CascadeStep {
-    const cleared = this.collectCells(matches);
+    const anchors = this.findSpecialAnchors();
+    const cleared = this.collectCells(matches).filter((pos) => !anchors.has(`${pos.row},${pos.col}`));
+    const removed: TileElement[] = [];
     cleared.forEach(({ row, col }) => {
-      if (!this.grid[row][col].blocked) {
-        this.grid[row][col] = { element: null, blocked: false };
+      const cell = this.grid[row][col];
+      if (cell.blocked) {
+        return;
       }
+      if (cell.element !== null) {
+        removed.push(cell.element);
+      }
+      this.grid[row][col] = { element: null, blocked: false };
     });
+    anchors.forEach((kind, key) => {
+      const [rowText, colText] = key.split(',');
+      const row = Number(rowText);
+      const col = Number(colText);
+      const cell = this.grid[row]?.[col];
+      if (!cell || cell.blocked || cell.element === null) {
+        return;
+      }
+      this.grid[row][col] = { ...cell, special: kind, blocked: false, obstacle: null, obstacleHp: 0 };
+    });
+    this.damageAdjacent(cleared);
     const fell = this.applyGravity();
     const spawned = this.refill();
-    return { cleared, fell, spawned };
+    return { cleared, fell, spawned, removed };
   }
 
   private scanLine(
@@ -146,6 +222,7 @@ export class BoardModel {
     while (
       this.inBounds(r, c) &&
       !this.grid[r][c].blocked &&
+      !this.grid[r][c].special &&
       this.grid[r][c].element === el
     ) {
       line.unshift({ row: r, col: c });
@@ -158,6 +235,7 @@ export class BoardModel {
     while (
       this.inBounds(r, c) &&
       !this.grid[r][c].blocked &&
+      !this.grid[r][c].special &&
       this.grid[r][c].element === el
     ) {
       line.push({ row: r, col: c });
@@ -168,12 +246,164 @@ export class BoardModel {
     return line;
   }
 
-  private resolveMatches(matches: MatchGroup[]): void {
-    let next = matches;
-    while (next.length > 0) {
-      this.applyOneCascadeStep(next);
-      next = this.findAllMatches();
+  private consumeMatches(): TileElement[] {
+    const removed: TileElement[] = [];
+    let matches = this.findAllMatches();
+    let guard = 0;
+    while (matches.length > 0 && guard++ < 48) {
+      removed.push(...(this.applyOneCascadeStep(matches).removed ?? []));
+      matches = this.findAllMatches();
     }
+    return removed;
+  }
+
+  private findSpecialAnchors(): Map<string, GemSpecial> {
+    const anchors = new Map<string, GemSpecial>();
+    const put = (run: GridPos[], kind: GemSpecial) => {
+      if (run.length < 4) {
+        return;
+      }
+      const special: GemSpecial = run.length >= 5 ? 'bomb' : kind;
+      const index = run.length >= 5 ? Math.floor((run.length - 1) / 2) : 1;
+      const pos = run[index];
+      if (!pos) {
+        return;
+      }
+      const key = `${pos.row},${pos.col}`;
+      if (anchors.get(key) === 'bomb') {
+        return;
+      }
+      anchors.set(key, special);
+    };
+    for (let r = 0; r < this.rows; r++) {
+      this.eachRun(r, 0, 0, 1, (run) => put(run, 'line_h'));
+    }
+    for (let c = 0; c < this.cols; c++) {
+      this.eachRun(0, c, 1, 0, (run) => put(run, 'line_v'));
+    }
+    return anchors;
+  }
+
+  private eachRun(
+    row: number,
+    col: number,
+    dRow: number,
+    dCol: number,
+    visit: (run: GridPos[]) => void,
+  ): void {
+    let run: GridPos[] = [];
+    let element: TileElement | null = null;
+    const flush = () => {
+      if (run.length > 0) {
+        visit(run);
+      }
+      run = [];
+      element = null;
+    };
+    let r = row;
+    let c = col;
+    while (this.inBounds(r, c)) {
+      const cell = this.grid[r][c];
+      const open = cell.element !== null && !cell.blocked && !cell.special;
+      if (!open || cell.element !== element) {
+        flush();
+        if (open && cell.element !== null) {
+          element = cell.element;
+          run = [{ row: r, col: c }];
+        }
+      } else {
+        run.push({ row: r, col: c });
+      }
+      r += dRow;
+      c += dCol;
+    }
+    flush();
+  }
+
+  private detonate(starts: GridPos[]): TileElement[] {
+    const removed: TileElement[] = [];
+    const cleared: GridPos[] = [];
+    const queue = [...starts];
+    const seen = new Set<string>();
+    while (queue.length > 0) {
+      const pos = queue.shift();
+      if (!pos || !this.inBounds(pos.row, pos.col)) {
+        continue;
+      }
+      const key = `${pos.row},${pos.col}`;
+      if (seen.has(key)) {
+        continue;
+      }
+      const cell = this.grid[pos.row][pos.col];
+      if ((cell.blocked && !cell.special) || (cell.element === null && !cell.special)) {
+        continue;
+      }
+      seen.add(key);
+      if (cell.element !== null) {
+        removed.push(cell.element);
+      }
+      cleared.push(pos);
+      const special = cell.special ?? null;
+      this.grid[pos.row][pos.col] = { element: null, blocked: false };
+      if (special === 'line_h') {
+        for (let c = 0; c < this.cols; c++) {
+          queue.push({ row: pos.row, col: c });
+        }
+      } else if (special === 'line_v') {
+        for (let r = 0; r < this.rows; r++) {
+          queue.push({ row: r, col: pos.col });
+        }
+      } else if (special === 'bomb') {
+        for (let r = pos.row - 1; r <= pos.row + 1; r++) {
+          for (let c = pos.col - 1; c <= pos.col + 1; c++) {
+            queue.push({ row: r, col: c });
+          }
+        }
+      }
+    }
+    this.damageAdjacent(cleared);
+    this.applyGravity();
+    this.refill();
+    return removed;
+  }
+
+  private damageAdjacent(cleared: GridPos[]): void {
+    const hit = new Set<string>();
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+    cleared.forEach((pos) => {
+      dirs.forEach(([dRow, dCol]) => {
+        const row = pos.row + dRow;
+        const col = pos.col + dCol;
+        const key = `${row},${col}`;
+        if (!this.inBounds(row, col) || hit.has(key) || !this.grid[row][col].obstacle) {
+          return;
+        }
+        hit.add(key);
+        this.chipObstacle(row, col);
+      });
+    });
+  }
+
+  private chipObstacle(row: number, col: number): void {
+    const cell = this.grid[row][col];
+    if (!cell.obstacle) {
+      return;
+    }
+    const hp = (cell.obstacleHp ?? 1) - 1;
+    if (hp > 0) {
+      this.grid[row][col] = { ...cell, obstacleHp: hp };
+      return;
+    }
+    this.grid[row][col] = {
+      element: cell.obstacle === 'box' ? null : cell.element,
+      blocked: false,
+      special: cell.special ?? null,
+    };
   }
 
   private collectCells(groups: MatchGroup[]): GridPos[] {
@@ -228,10 +458,10 @@ export class BoardModel {
     const grid: BoardCell[][] = [];
     for (let r = 0; r < this.rows; r++) {
       const row: BoardCell[] = [];
+      grid.push(row);
       for (let c = 0; c < this.cols; c++) {
         row.push({ element: this.randomElementWithoutMatch(grid, r, c) });
       }
-      grid.push(row);
     }
     return grid;
   }

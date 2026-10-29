@@ -12,6 +12,14 @@ export interface LevelObjective {
   description?: string;
 }
 
+export interface LevelObstacles {
+  icePercent?: number;
+  chainCount?: number;
+  boxCount?: number;
+  portalCount?: number;
+  noStack?: boolean;
+}
+
 export interface LevelLoseFlow {
   openBlacksmith?: boolean;
   preserveProgress?: boolean;
@@ -24,6 +32,7 @@ export interface LevelConfig {
   moveLimit: number;
   recommendedResonance: ResonanceElement;
   obstacleBias?: 'none' | 'ice' | 'fire' | 'wind' | 'chain' | 'box' | 'portal' | 'mixed';
+  obstacles?: LevelObstacles;
   board: { rows: number; cols: number };
   teaching?: { soloHeroId?: string; forceSkillOnMove?: number; lessonKey?: string };
   objectives: LevelObjective[];

@@ -7,6 +7,10 @@ import { applySprite, bindTap, captureSpriteLibrary, ensureLabel, ensureNode } f
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
 import { P0_SETTLE, P0_SPRITE_LIB_NODE } from '../ui/p0UiMap';
+import { elementsForHeroes, skillActionForHero } from './battleSkill';
+import { BattleSession, type BattleViewState } from './BattleSession';
+import type { GridPos } from './board/BoardTypes';
+import { BoardView } from './BoardView';
 
 const { ccclass, property } = _decorator;
 
@@ -50,6 +54,9 @@ export class BattleHudController extends Component {
   flameHint: Node | null = null;
 
   private library: SpriteLibrary = new Map();
+  private session: BattleSession | null = null;
+  private boardView: BoardView | null = null;
+  private settled = false;
 
   onLoad(): void {
     this.ensureTree();
@@ -59,11 +66,76 @@ export class BattleHudController extends Component {
     bindTap(this.settleOverlay?.getChildByName('Btn_NextLevel') ?? null, () => this.onNextLevel());
     bindTap(this.settleOverlay?.getChildByName('Btn_ToCamp') ?? null, () => SceneRouter.goLobby());
     bindTap(this.settleOverlay?.getChildByName('Btn_ToUpgrade') ?? null, () => this.onUpgrade());
+    bindTap(this.node.getChildByName('Btn_Skill'), () => this.onSkill());
     if (this.settleOverlay) {
       this.settleOverlay.active = false;
     }
     if (this.blacksmithOverlay) {
       this.blacksmithOverlay.active = false;
+    }
+    this.startBattle();
+  }
+
+  private startBattle(): void {
+    const level = getCampaignLevel(getRun().levelId) ?? getCampaignLevel('main_01');
+    if (!level) {
+      return;
+    }
+    if (!getRun().levelId) {
+      commitRun({ ...getRun(), levelId: level.id, phase: 'battle' });
+    }
+    const heroIds = getRun().progress.selectedHeroIds;
+    const heroElements = elementsForHeroes(heroIds);
+    const lead = heroIds[0] ?? level.teaching?.soloHeroId ?? 'jinrui';
+    this.session = new BattleSession(level, {
+      heroElements: heroElements.length > 0 ? heroElements : [level.recommendedResonance],
+      skill: skillActionForHero(lead),
+    });
+    const boardNode = this.node.getChildByName('BoardContainer');
+    this.boardView = boardNode?.getComponent(BoardView) ?? null;
+    this.boardView?.setSwapHandler((a, b) => this.onSwap(a, b));
+    this.paint(this.session.getState());
+  }
+
+  private onSwap(a: GridPos, b: GridPos): void {
+    if (!this.session || this.settled) {
+      return;
+    }
+    this.publish(this.session.swap(a, b));
+  }
+
+  private onSkill(): void {
+    if (!this.session || this.settled) {
+      return;
+    }
+    this.publish(this.session.releaseSkill());
+  }
+
+  private publish(state: BattleViewState): void {
+    this.paint(state);
+    if (this.settled || state.status === 'playing') {
+      return;
+    }
+    this.settled = true;
+    if (state.status === 'win') {
+      this.presentVictory();
+      return;
+    }
+    if (state.status === 'lose') {
+      this.presentDefeat();
+    }
+  }
+
+  private paint(state: BattleViewState): void {
+    this.boardView?.renderBoard(state.board);
+    if (this.moveLabel) {
+      this.moveLabel.string = state.moveText;
+    }
+    if (this.objectiveLabel) {
+      this.objectiveLabel.string = state.objectiveText;
+    }
+    if (this.bossHpLabel) {
+      this.bossHpLabel.string = state.bossText;
     }
   }
 

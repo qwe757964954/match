@@ -1,0 +1,86 @@
+{
+  "gem_dark.png": {
+    "uuid": "b6533ac6-cc3e-445b-a613-88962671062a",
+    "spriteFrame": "b6533ac6-cc3e-445b-a613-88962671062a@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 8152
+  },
+  "gem_fire.png": {
+    "uuid": "2752db55-3bbc-459f-a7d8-e3c90fb3bcf9",
+    "spriteFrame": "2752db55-3bbc-459f-a7d8-e3c90fb3bcf9@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 6437
+  },
+  "gem_ice.png": {
+    "uuid": "ed5f474c-9bce-4674-a092-4e1c3bd1bdfb",
+    "spriteFrame": "ed5f474c-9bce-4674-a092-4e1c3bd1bdfb@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 5774
+  },
+  "gem_light.png": {
+    "uuid": "e0043ac9-244b-410b-ab89-9c37baa1cf1d",
+    "spriteFrame": "e0043ac9-244b-410b-ab89-9c37baa1cf1d@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 6058
+  },
+  "gem_special_bomb.png": {
+    "uuid": "f7252b05-e7fa-4a03-ab70-8c5cc6bdb1b5",
+    "spriteFrame": "f7252b05-e7fa-4a03-ab70-8c5cc6bdb1b5@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 8452
+  },
+  "gem_special_line_h.png": {
+    "uuid": "42ee0cfc-08f0-448d-a21e-c21752214e87",
+    "spriteFrame": "42ee0cfc-08f0-448d-a21e-c21752214e87@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 7233
+  },
+  "gem_special_line_v.png": {
+    "uuid": "ba1efac1-0181-4961-a044-f5245c41dab5",
+    "spriteFrame": "ba1efac1-0181-4961-a044-f5245c41dab5@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 5608
+  },
+  "gem_wind.png": {
+    "uuid": "2e7d3743-f6ac-45e7-ae2b-1193edaa26ab",
+    "spriteFrame": "2e7d3743-f6ac-45e7-ae2b-1193edaa26ab@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 7557
+  },
+  "obs_box.png": {
+    "uuid": "d26e20f3-a7dc-4746-ae6a-f69beb55b18d",
+    "spriteFrame": "d26e20f3-a7dc-4746-ae6a-f69beb55b18d@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 9450
+  },
+  "obs_chain.png": {
+    "uuid": "26e958d8-2dd5-4e72-a0dc-d1b61d26772b",
+    "spriteFrame": "26e958d8-2dd5-4e72-a0dc-d1b61d26772b@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 8518
+  },
+  "obs_ice_1.png": {
+    "uuid": "f90e23e5-42c0-4dfe-a84a-b9dd4d9d50d0",
+    "spriteFrame": "f90e23e5-42c0-4dfe-a84a-b9dd4d9d50d0@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 9163
+  },
+  "obs_ice_2.png": {
+    "uuid": "5821dce2-9b4d-44c7-ade7-0ee9e7661f63",
+    "spriteFrame": "5821dce2-9b4d-44c7-ade7-0ee9e7661f63@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 9892
+  }
+}

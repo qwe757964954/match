@@ -98,6 +98,17 @@ describe('BoardModel', () => {
     expect(matches[0].cells).toHaveLength(3);
   });
 
+  it('builds an opening board with no match already lined up', () => {
+    let n = 0;
+    const random = () => {
+      n += 1;
+      return ((n * 17) % 100) / 100;
+    };
+    const model = new BoardModel({ rows: 8, cols: 8, random });
+    expect(model.findAllMatches()).toHaveLength(0);
+    expect(model.getBoard()).toHaveLength(8);
+  });
+
   it('resolveCascade clears and refills board', () => {
     const seed = createTestBoard(5, 5, TileElement.Ice);
     seed[2][0] = { element: TileElement.Fire };

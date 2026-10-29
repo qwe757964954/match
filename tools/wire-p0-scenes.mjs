@@ -6,6 +6,7 @@ import { compressUuid } from './cocos-uuid.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const INDEX = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/p0SpriteIndex.json'), 'utf8'));
+const BOARD = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/battle/boardSpriteIndex.json'), 'utf8'));
 const LAYOUT = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/p0Layout.json'), 'utf8'));
 const HEROES = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/configs/heroes.json'), 'utf8')).heroes;
 const LEVEL_INDEX = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/configs/levels/index.json'), 'utf8'));
@@ -586,6 +587,14 @@ function buildBattle(api) {
   const board = api.node('BoardContainer', root, 0, -40);
   api.ui(board, 640, 640);
   api.script(board, CID.board);
+  const tileRoot = api.node('TileRoot', board, 0, 0);
+  api.ui(tileRoot, 640, 640);
+  const boardRefs = api.node('BoardSpriteRefs', root, 0, 0, false);
+  api.ui(boardRefs, 4, 4);
+  for (const file of Object.keys(BOARD).sort()) {
+    const child = api.node(file, boardRefs, 0, 0, true);
+    api.sprite(child, BOARD[file].spriteFrame, BOARD[file].width, BOARD[file].height);
+  }
   const settle = api.node('Overlay_Settle', root, 0, 20, false);
   api.ui(settle, 640, 720);
   const panel = api.node('SettlePanel', settle, 0, 0);
@@ -627,7 +636,11 @@ const scenes = {
   'assets/scenes/Battle.scene': buildBattle,
 };
 
+const only = process.argv[2];
 for (const [rel, fill] of Object.entries(scenes)) {
+  if (only && !rel.endsWith(only)) {
+    continue;
+  }
   const data = makeScene(fill);
   fs.writeFileSync(path.join(ROOT, rel), `${JSON.stringify(data, null, 2)}\n`);
   console.log(`${rel} objects=${data.length}`);
