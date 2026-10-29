@@ -11,6 +11,7 @@ import {
   buildCampBuildings,
   buildHeroRoster,
   deployTargetLevelId,
+  upgradeNeedLine,
   openAdventureNode,
   panelActive,
   tabBarItems,
@@ -133,7 +134,8 @@ describe('adventure chapter nodes', () => {
     const nodes = buildAdventureNodes(1);
     expect(nodes.map((node) => node.levelId)).toEqual([...LEVEL_IDS]);
     expect(nodes.map((node) => node.nodeName)).toEqual(LEVEL_IDS.map((id) => `LevelNode_${id}`));
-    expect(main01.objectives.some((objective) => objective.type === 'defeatBoss')).toBe(true);
+    expect(main01.objectives.some((objective) => objective.type === 'defeatBoss')).toBe(false);
+    expect(main01.objectives[0]).toMatchObject({ type: 'collectElement', element: 'fire', count: 8 });
     expect(nodes.find((node) => node.levelId === 'main_01')).toMatchObject({
       visual: 'current',
       sprite: 'ui_level_node_current.png',
@@ -245,16 +247,32 @@ describe('lobby tabs, camp, and hero roster', () => {
       sprite: 'ui_card_hero_normal.png',
       nodeName: 'HeroRow_jinrui',
     });
+    expect(rows.filter((row) => !row.locked).map((row) => row.heroId)).toEqual(['jinrui']);
+    expect(rows.find((row) => row.heroId === 'shuangling')).toMatchObject({
+      locked: true,
+      caption: '霜铃\n第5关赠送',
+    });
+    expect(rows.find((row) => row.heroId === 'langge')?.locked).toBe(true);
+    expect(rows.find((row) => row.heroId === 'yaoguang')?.locked).toBe(true);
     expect(rows.find((row) => row.heroId === 'yingren_blade')).toMatchObject({
       locked: true,
       sprite: 'ui_card_hero_locked.png',
-      caption: '影刃\n未解锁',
+      caption: '影刃\n25关解锁',
     });
+    const atFive = buildHeroRoster(heroesJson.heroes, 5, progress.unlockedHeroIds);
+    expect(atFive.find((row) => row.heroId === 'shuangling')?.locked).toBe(false);
+    expect(atFive.find((row) => row.heroId === 'yanren')?.locked).toBe(true);
+  });
+
+  it('labels an upgrade quote only when the cost is not a copy of stock', () => {
+    expect(upgradeNeedLine(null, { wood: 1200, ore: 340 })).toBeNull();
+    expect(upgradeNeedLine({ wood: 1200, ore: 340 }, { wood: 1200, ore: 340 })).toBeNull();
+    expect(upgradeNeedLine({ wood: 80, ore: 20 }, { wood: 1200, ore: 340 })).toBe('升级需 木材 80 · 矿石 20');
   });
 });
 
 describe('Lobby scene shell', () => {
-  it('bakes the chapter map under the ten level nodes and leaves camp on color blocks', () => {
+  it('bakes the chapter map under the ten level nodes and a sky camp of standees', () => {
     const scene = loadLobby();
     const text = fs.readFileSync(path.join(root, 'assets/scenes/Lobby.scene'), 'utf8');
     expect(text).not.toMatch(/bigmap|Demo3\.8|chapter_map|map_bg/);
@@ -283,9 +301,21 @@ describe('Lobby scene shell', () => {
       expect(uiOf(scene, node)?._contentSize).toMatchObject({ width: 72, height: 72 });
     });
 
+    expect(findNode(scene, 'CampSky')._name).toBe('CampSky');
+    expect(findNode(scene, 'CampGround')._name).toBe('CampGround');
     for (const name of ['Building_MainHall', 'Building_Barracks', 'Building_Tavern', 'Building_Blacksmith', 'Building_Warehouse']) {
-      expect(child(scene, findNode(scene, name), 'Block')).toBeTruthy();
+      const standee = child(scene, findNode(scene, name), 'Standee');
+      expect(standee).toBeTruthy();
+      const size = uiOf(scene, standee!);
+      expect(size?._contentSize?.height ?? 0).toBeGreaterThan(size?._contentSize?.width ?? 0);
     }
+    expect(scene.some((obj) => obj._name === 'Btn_Battle')).toBe(false);
+    expect(text).not.toContain('等级 8 · 木材 1200 · 矿石 340');
+    expect(text).toContain('第10关后开启');
+    expect(scene.filter((obj) => obj.__type__ === 'cc.Label' && obj._string === '出战')).toHaveLength(1);
+    const levelPill = findNode(scene, 'Pill_level');
+    expect(child(scene, levelPill, 'KindLabel')).toBeTruthy();
+    expect(text).toContain('等级');
     expect(findNode(scene, 'Btn_Deploy')._name).toBe('Btn_Deploy');
     expect(spriteOf(scene, findNode(scene, 'Btn_Deploy'))?._color).toMatchObject({ r: 232, g: 184, b: 74 });
 

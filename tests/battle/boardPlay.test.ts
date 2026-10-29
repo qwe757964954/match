@@ -7,6 +7,8 @@ import main05 from '../../assets/configs/levels/main_05.json';
 import main09 from '../../assets/configs/levels/main_09.json';
 import main10 from '../../assets/configs/levels/main_10.json';
 import { BattleSession, bossDamagePerGem } from '../../assets/scripts/battle/BattleSession';
+import { heroBattleSpec, skillButtonText } from '../../assets/scripts/battle/battleSkill';
+import { battleObjectiveText, battleTitle, initialObjectiveSnapshot } from '../../assets/scripts/lobby/campaignLevels';
 import { BoardModel } from '../../assets/scripts/battle/board/BoardModel';
 import { tileVisual } from '../../assets/scripts/battle/board/boardSprites';
 import boardIndex from '../../assets/scripts/battle/boardSpriteIndex.json';
@@ -304,6 +306,7 @@ describe('BattleSession outcomes', () => {
     ]);
 
     expect(main01.moveLimit).toBe(20);
+    expect(main01.objectives[0]).toMatchObject({ type: 'collectElement', element: 'fire', count: 8 });
     expect(main09.moveLimit).toBe(30);
     expect(main09.obstacles?.portalCount).toBe(3);
     expect(main09.objectives[0]?.count).toBe(12);
@@ -326,6 +329,52 @@ describe('BattleSession outcomes', () => {
 
     const onePair = new BattleSession(portalLevel(4, 1, 2), { random: steady }).getState();
     expect(portalPairing(onePair.board.flat().filter((item) => item.obstacle === 'portal'))).toEqual([['a', 'b']]);
+  });
+});
+
+describe('battle HUD copy and rage gate', () => {
+  it('uses the level table for the title and objective, not a bare HP line', () => {
+    expect(battleTitle(main01 as LevelConfig)).toBe('主线 · 第 1 关');
+    const opening = new BattleSession(main01 as LevelConfig, { random: () => 0.2 }).getState();
+    expect(opening.objectiveText).toBe('收集火焰 0/8');
+    expect(opening.bossText).toBe('');
+    expect(opening.objectiveText).not.toContain('HP');
+    const chapter = battleObjectiveText(main10 as LevelConfig, initialObjectiveSnapshot(main10 as LevelConfig));
+    expect(chapter).toContain('击败冰霜守卫');
+    expect(chapter).toContain('HP 220/220');
+    expect(chapter).not.toBe('HP 100%');
+    expect(battleObjectiveText(getCampaignLevel('main_03'), initialObjectiveSnapshot(getCampaignLevel('main_03')))).toContain(
+      '击败营地入侵者',
+    );
+  });
+
+  it('keeps the skill button dark until rage is full and switches it from the portrait', () => {
+    const jinrui = heroBattleSpec('jinrui');
+    const shuangling = heroBattleSpec('shuangling');
+    expect(jinrui?.name).toBe('烬蕊');
+    expect(skillButtonText('烬蕊', '引燃')).toBe('烬蕊技能 · 引燃');
+    const early = new BattleSession(main01 as LevelConfig, {
+      random: () => 0.2,
+      heroes: jinrui ? [jinrui] : [],
+      startingRage: 3,
+    });
+    expect(early.getState().skillReady).toBe(false);
+    expect(early.releaseSkill().skillReleased).toBe(false);
+    const ready = new BattleSession(main01 as LevelConfig, {
+      random: () => 0.2,
+      heroes: jinrui ? [jinrui] : [],
+      startingRage: 8,
+    });
+    expect(ready.getState().skillText).toBe('烬蕊技能 · 引燃');
+    expect(ready.getState().skillReady).toBe(true);
+    expect(ready.releaseSkill().skillReleased).toBe(true);
+    const pair = new BattleSession(main01 as LevelConfig, {
+      random: () => 0.2,
+      heroes: jinrui && shuangling ? [jinrui, shuangling] : [],
+    });
+    expect(pair.getState().heroes).toHaveLength(2);
+    expect(pair.getState().skillText).toBe('烬蕊技能 · 引燃');
+    expect(pair.setActiveHero('shuangling').skillText).toBe('霜铃技能 · 碎冰');
   });
 });
 
@@ -475,7 +524,16 @@ describe('settlement route', () => {
   it('mounts board frames on the battle scene and drives settlement from the session', () => {
     const battle = fs.readFileSync(path.join(root, 'assets/scenes/Battle.scene'), 'utf8');
     expect(battle).toContain('TileRoot');
+    expect(battle).toContain('Tile_0_0');
     expect(battle).toContain('BoardSpriteRefs');
+    expect(battle).toContain('主线 · 第 1 关');
+    expect(battle).toContain('收集火焰 0/8');
+    expect(battle).toContain('烬蕊技能 · 引燃');
+    expect(battle).toContain('怒气 0/8');
+    expect(battle).not.toContain('HP 100%');
+    expect(battle).not.toContain('非正式训练副本');
+    expect(battle).not.toContain('换位');
+    expect(battle).not.toContain('技能 0.01');
     for (const file of Object.keys(boardIndex)) {
       expect(battle).toContain(boardIndex[file as keyof typeof boardIndex].spriteFrame);
     }

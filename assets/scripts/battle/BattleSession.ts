@@ -1,6 +1,8 @@
 import type { LevelConfig, ResonanceElement } from '../domain/LevelTypes';
 import { resonanceToTile } from '../domain/LevelTypes';
+import { battleObjectiveText } from '../lobby/campaignLevels';
 import type { SkillAction } from './battleSkill';
+import { rageMaxForRarity, skillButtonText, type HeroBattleSpec } from './battleSkill';
 import { BoardModel } from './board/BoardModel';
 import { TileElement, type BoardCell, type GridPos } from './board/BoardTypes';
 import { placeObstacles } from './board/placeObstacles';
@@ -13,15 +15,16 @@ const ELEMENT_NAME: Record<TileElement, ResonanceElement> = {
   [TileElement.Light]: 'light',
 };
 
-const ELEMENT_LABEL: Record<ResonanceElement, string> = {
-  fire: '火焰',
-  ice: '冰',
-  wind: '风',
-  light: '光',
-  dark: '暗',
-};
-
 export type BattleStatus = 'playing' | 'win' | 'lose';
+
+export interface BattleHeroView {
+  heroId: string;
+  name: string;
+  element: ResonanceElement;
+  rage: number;
+  rageMax: number;
+  active: boolean;
+}
 
 export interface BattleViewState {
   status: BattleStatus;
@@ -30,6 +33,9 @@ export interface BattleViewState {
   bossHp: number | null;
   bossPercent: boolean;
   skillReleased: boolean;
+  skillReady: boolean;
+  skillText: string;
+  heroes: BattleHeroView[];
   board: BoardCell[][];
   objectiveText: string;
   moveText: string;
@@ -41,6 +47,18 @@ export interface BattleSessionOptions {
   seedBoard?: BoardCell[][];
   heroElements?: ResonanceElement[];
   skill?: SkillAction;
+  heroes?: HeroBattleSpec[];
+  startingRage?: number;
+}
+
+interface HeroSlot {
+  heroId: string;
+  name: string;
+  element: ResonanceElement;
+  skillName: string;
+  skill: SkillAction;
+  rage: number;
+  rageMax: number;
 }
 
 /** 三消一颗推荐色宝石造成的 Boss 伤害。按步数摊到每步约 3 颗，保证步数内有一条打完的路径。 */
@@ -51,13 +69,12 @@ export function bossDamagePerGem(maxHp: number, moveLimit: number): number {
 
 /**
  * 一局对局：成功交换扣 1 步，目标达成即胜，步数耗尽未达成即败。
- * 最后一步刚好打完目标时记胜。
+ * 怒气按英雄分开。共鸣色 +1，其他色 +0.25。满槽才能放手动技能。
  */
 export class BattleSession {
   private readonly level: LevelConfig;
   private readonly model: BoardModel;
-  private readonly heroElements: ResonanceElement[];
-  private readonly skill: SkillAction;
+  private readonly heroes: HeroSlot[];
   private readonly perGem: number;
   private readonly bossMax: number;
   private readonly bossPercent: boolean;
@@ -65,7 +82,7 @@ export class BattleSession {
   private movesLeft: number;
   private movesUsed = 0;
   private bossHp: number | null;
-  private rage = 0;
+  private activeIndex = 0;
   private skillReleased = false;
   private readonly collected: Partial<Record<ResonanceElement, number>> = {};
 
@@ -83,9 +100,7 @@ export class BattleSession {
     if (!options.seedBoard) {
       this.model.setBoard(placeObstacles(this.model.getBoard(), level, random));
     }
-    this.heroElements =
-      options.heroElements && options.heroElements.length > 0 ? options.heroElements : [level.recommendedResonance];
-    this.skill = options.skill ?? { type: 'none' };
+    this.heroes = buildHeroSlots(level, options);
     this.movesLeft = level.moveLimit;
     const boss = level.objectives.find((objective) => objective.type === 'defeatBoss');
     if (!boss) {
@@ -112,6 +127,14 @@ export class BattleSession {
     return this.view();
   }
 
+  setActiveHero(heroId: string): BattleViewState {
+    const index = this.heroes.findIndex((hero) => hero.heroId === heroId);
+    if (index >= 0) {
+      this.activeIndex = index;
+    }
+    return this.view();
+  }
+
   swap(a: GridPos, b: GridPos): BattleViewState {
     if (this.status !== 'playing') {
       return this.view();
@@ -129,37 +152,42 @@ export class BattleSession {
   }
 
   releaseSkill(): BattleViewState {
-    if (this.status !== 'playing' || this.skillReleased || this.rage < 1) {
+    if (this.status !== 'playing') {
       return this.view();
     }
-    this.performSkill();
+    const hero = this.heroes[this.activeIndex];
+    if (!hero || hero.rage < hero.rageMax) {
+      return this.view();
+    }
+    hero.rage -= hero.rageMax;
+    this.castSkill(hero.skill);
     this.evaluate();
     return this.view();
   }
 
   private maybeForceSkill(): void {
     const at = this.level.teaching?.forceSkillOnMove ?? 0;
-    if (at > 0 && this.movesUsed >= at) {
-      this.performSkill();
+    if (at > 0 && this.movesUsed >= at && !this.skillReleased) {
+      const hero = this.heroes[this.activeIndex];
+      if (hero) {
+        this.castSkill(hero.skill);
+      }
     }
   }
 
-  private performSkill(): void {
-    if (this.skillReleased) {
-      return;
-    }
+  private castSkill(skill: SkillAction): void {
     this.skillReleased = true;
-    if (this.skill.type === 'clearElement') {
-      this.applyRemoved(this.model.clearElement(resonanceToTile(this.skill.element), this.skill.count));
+    if (skill.type === 'clearElement') {
+      this.applyRemoved(this.model.clearElement(resonanceToTile(skill.element), skill.count));
       return;
     }
-    if (this.skill.type === 'directDamage' && this.bossHp !== null) {
-      const dealt = Math.max(1, Math.floor((this.bossMax * this.skill.percentHp) / 100));
+    if (skill.type === 'directDamage' && this.bossHp !== null) {
+      const dealt = Math.max(1, Math.floor((this.bossMax * skill.percentHp) / 100));
       this.bossHp = Math.max(0, this.bossHp - dealt);
       return;
     }
-    if (this.skill.type === 'breakObstacle') {
-      this.applyRemoved(this.model.chipObstacles(this.skill.obstacle));
+    if (skill.type === 'breakObstacle') {
+      this.applyRemoved(this.model.chipObstacles(skill.obstacle));
     }
   }
 
@@ -167,9 +195,9 @@ export class BattleSession {
     elements.forEach((element) => {
       const name = ELEMENT_NAME[element];
       this.collected[name] = (this.collected[name] ?? 0) + 1;
-      if (this.heroElements.includes(name)) {
-        this.rage += 1;
-      }
+      this.heroes.forEach((hero) => {
+        hero.rage += hero.element === name ? 1 : 0.25;
+      });
       if (this.bossHp !== null && name === this.level.recommendedResonance) {
         this.bossHp = Math.max(0, this.bossHp - this.perGem);
       }
@@ -197,25 +225,15 @@ export class BattleSession {
       }
       if (objective.type === 'tutorialRage') {
         const force = this.level.teaching?.forceSkillOnMove ?? 0;
-        return force > 0 ? this.skillReleased : this.rage > 0;
+        return force > 0 ? this.skillReleased : this.heroes.some((hero) => hero.rage > 0);
       }
       return true;
     });
   }
 
   private view(): BattleViewState {
-    const lines = this.level.objectives
-      .map((objective) => objective.description)
-      .filter((line): line is string => !!line);
-    this.level.objectives.forEach((objective) => {
-      if (objective.type !== 'collectElement' || !objective.element) {
-        return;
-      }
-      const current = this.collected[objective.element] ?? 0;
-      lines.push(`${ELEMENT_LABEL[objective.element]} ${current}/${objective.count ?? 0}`);
-    });
-    const bossText =
-      this.bossHp === null ? '' : this.bossPercent ? `HP ${this.bossHp}%` : `HP ${this.bossHp}`;
+    const active = this.heroes[this.activeIndex] ?? this.heroes[0];
+    const skillReady = !!active && active.rage >= active.rageMax;
     return {
       status: this.status,
       movesLeft: this.movesLeft,
@@ -223,10 +241,51 @@ export class BattleSession {
       bossHp: this.bossHp,
       bossPercent: this.bossPercent,
       skillReleased: this.skillReleased,
+      skillReady,
+      skillText: active ? skillButtonText(active.name, active.skillName) : '技能',
+      heroes: this.heroes.map((hero, index) => ({
+        heroId: hero.heroId,
+        name: hero.name,
+        element: hero.element,
+        rage: hero.rage,
+        rageMax: hero.rageMax,
+        active: index === this.activeIndex,
+      })),
       board: this.model.getBoard(),
-      objectiveText: lines.join('\n'),
+      objectiveText: battleObjectiveText(this.level, {
+        collected: this.collected,
+        bossHp: this.bossHp,
+        bossMax: this.bossMax,
+      }),
       moveText: `步数 ${this.movesLeft}`,
-      bossText,
+      bossText: '',
     };
   }
+}
+
+function buildHeroSlots(level: LevelConfig, options: BattleSessionOptions): HeroSlot[] {
+  const rage = options.startingRage ?? 0;
+  if (options.heroes && options.heroes.length > 0) {
+    return options.heroes.map((hero) => ({
+      heroId: hero.heroId,
+      name: hero.name,
+      element: hero.element,
+      skillName: hero.skillName,
+      skill: hero.skill,
+      rage,
+      rageMax: rageMaxForRarity(hero.rarity),
+    }));
+  }
+  const elements =
+    options.heroElements && options.heroElements.length > 0 ? options.heroElements : [level.recommendedResonance];
+  const skill = options.skill ?? { type: 'none' };
+  return elements.map((element, index) => ({
+    heroId: `hero_${index}`,
+    name: '英雄',
+    element,
+    skillName: '技能',
+    skill,
+    rage,
+    rageMax: 8,
+  }));
 }

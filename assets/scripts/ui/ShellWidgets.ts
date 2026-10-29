@@ -31,6 +31,9 @@ export function ensureNode(parent: Node, name: string, x: number, y: number, w: 
   if (!node) {
     node = new Node(name);
     node.active = true;
+    if (typeof parent.layer === 'number') {
+      node.layer = parent.layer;
+    }
     parent.addChild(node);
   }
   node.setPosition(new Vec3(x, y, 0));

@@ -1,40 +1,39 @@
-import { isHeroUnlocked, maxSelectableHeroes } from '../domain/ProgressRules';
+import { heroUnlockReason, isHeroUnlocked, maxSelectableHeroes } from '../domain/ProgressRules';
 import type { ElementBadge, HeroCardVisual } from '../ui/p0UiMap';
 import { heroCardSprite } from '../ui/p0UiMap';
+import layout from '../ui/p0Layout.json';
 
 export interface HeroSelectSource {
   id: string;
   name: string;
   element: string;
+  rarity?: string;
 }
 
 export interface HeroSelectCard {
   heroId: string;
   name: string;
   element: string;
+  rarity: string;
   locked: boolean;
+  lockReason: string | null;
   selected: boolean;
   visual: HeroCardVisual;
   sprite: string;
 }
 
-const CARD_SLOTS = 6;
-
-/** 3×2。锁定的影刃若不在前 6 名，占最后一格，以便锁态卡能挂上。 */
+/** 选人页按布局槽位铺满 MVP 8 人，不再把后面的人挤掉。 */
 export function buildHeroSelectCards(
   heroes: readonly HeroSelectSource[],
   mainlineStage: number,
   unlockedIds: readonly string[],
 ): HeroSelectCard[] {
-  let shown = heroes.slice(0, CARD_SLOTS);
-  const blade = heroes.find((hero) => hero.id === 'yingren_blade');
-  if (blade && !shown.some((hero) => hero.id === blade.id)) {
-    shown = [...shown.slice(0, CARD_SLOTS - 1), blade];
-  }
+  const slots = layout.heroSelect.cards.length;
+  const shown = heroes.slice(0, slots);
   const max = maxSelectableHeroes(mainlineStage);
   let picked = 0;
   return shown.map((hero) => {
-    const locked = !isHeroUnlocked(hero.id, mainlineStage, [...unlockedIds]);
+    const locked = !isHeroUnlocked(hero.id, mainlineStage, unlockedIds);
     const selected = !locked && picked < max;
     if (selected) {
       picked += 1;
@@ -44,7 +43,9 @@ export function buildHeroSelectCards(
       heroId: hero.id,
       name: hero.name,
       element: hero.element,
+      rarity: hero.rarity ?? 'N',
       locked,
+      lockReason: locked ? heroUnlockReason(hero.id, mainlineStage, unlockedIds) : null,
       selected,
       visual,
       sprite: heroCardSprite(visual),

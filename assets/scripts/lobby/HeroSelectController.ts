@@ -109,9 +109,17 @@ export class HeroSelectController extends Component {
       }
       const name = node?.getChildByName('NameLabel')?.getComponent(Label);
       if (name) {
-        name.string = card.locked ? `${card.name}\n未解锁` : card.name;
+        name.string = card.locked ? `${card.name}\n${card.lockReason ?? '未解锁'}` : card.name;
+      }
+      const rarity = node?.getChildByName('RarityLabel')?.getComponent(Label);
+      if (rarity) {
+        rarity.string = card.rarity;
       }
     });
+    const confirmCaption = this.confirmButton?.getChildByName('Caption')?.getComponent(Label);
+    if (confirmCaption) {
+      confirmCaption.string = '出战';
+    }
   }
 
   private ensureTree(): void {
@@ -131,16 +139,23 @@ export class HeroSelectController extends Component {
         statusNode?.getComponent(Label) ??
         ensureLabel(root, 'StatusLabel', '', layout.heroSelect.status[0], layout.heroSelect.status[1], 20);
     }
+    const [cardW, cardH] = layout.heroSelect.cardSize;
     layout.heroSelect.cards.forEach((at, index) => {
-      const card = ensureNode(this.heroGrid!, `HeroCard_${index}`, at[0], at[1], 200, 280);
-      ensureNode(card, 'Badge', layout.heroSelect.badge[0], layout.heroSelect.badge[1], 40, 40);
+      const card = ensureNode(this.heroGrid!, `HeroCard_${index}`, at[0], at[1], cardW, cardH);
+      ensureNode(card, 'Badge', layout.heroSelect.badge[0], layout.heroSelect.badge[1], 28, 28);
+      ensureLabel(card, 'RarityLabel', '', layout.heroSelect.rarity[0], layout.heroSelect.rarity[1], 18);
       ensureNode(card, 'LockIcon', layout.heroSelect.lock[0], layout.heroSelect.lock[1], 44, 44);
-      ensureLabel(card, 'NameLabel', '', layout.heroSelect.name[0], layout.heroSelect.name[1], 20);
+      ensureLabel(card, 'NameLabel', '', layout.heroSelect.name[0], layout.heroSelect.name[1], 18);
     });
     this.confirmButton = this.confirmButton ?? root.getChildByName('Btn_Confirm');
     if (!this.confirmButton) {
       this.confirmButton = ensureNode(root, 'Btn_Confirm', layout.heroSelect.confirm[0], layout.heroSelect.confirm[1], 640, 88);
     }
+    const confirmCaption =
+      this.confirmButton.getChildByName('Caption')?.getComponent(Label) ??
+      ensureLabel(this.confirmButton, 'Caption', '出战', 0, 0, 32);
+    confirmCaption.string = '出战';
+    confirmCaption.color = new Color().fromHEX(UiTokens.text.primary);
     this.blacksmithOverlay = this.blacksmithOverlay ?? root.getChildByName('Overlay_Blacksmith');
     if (!this.blacksmithOverlay) {
       this.blacksmithOverlay = ensureNode(root, 'Overlay_Blacksmith', 0, 20, 640, 520);

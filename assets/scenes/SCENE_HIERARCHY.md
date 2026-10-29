@@ -11,21 +11,17 @@ P0 切图在 `assets/textures/ui/`。三个场景都有隐藏节点 `P0SpriteRef
 ```
 Canvas
 ├── GameBootstrap          ← GameBootstrap.ts
-├── HeaderBar              ← 顶栏：等级/木材/矿石 + 出战
+├── HeaderBar              ← 顶栏：等级 / 木材 / 矿石（无第二颗出战）
 │   ├── TitleLabel
-│   ├── ResourceLabel
-│   └── Btn_Battle         → HeroSelect
+│   └── Pill_level / Pill_wood / Pill_ore
 ├── ContentRoot
 │   ├── Panel_Adventure    冒险 Tab：章 1 地图底 + 关卡节点
 │   │   ├── ChapterPad          bg_adventure_ch1.jpg（720×960，暖营地小路）
 │   │   └── LevelNode_main_01 … LevelNode_main_10   四态节点叠在留空石垫上
 │   ├── Panel_Camp         营地 Tab（默认显示）
-│   │   ├── Building_Barracks   兵营（色块）
-│   │   ├── Building_MainHall   主殿
-│   │   ├── Building_Tavern     酒馆
-│   │   ├── Building_Blacksmith 铁匠铺
-│   │   ├── Building_Warehouse  仓库
-│   │   └── Btn_Deploy          出战（当前主线关 → 选将）
+│   │   ├── CampSky / CampGround   天空 + 地面（建筑立绘未到，立牌占位）
+│   │   ├── Building_MainHall … Building_Warehouse   五栋立牌；铁匠带锁和原因
+│   │   └── Btn_Deploy          唯一出战（当前主线关 → 选将）
 │   └── Panel_Hero         英雄 Tab
 │       ├── HeroHint            卡壳占位说明
 │       └── HeroRow_<heroId>    现有卡壳列表，立绘下批再换
@@ -62,13 +58,11 @@ Canvas
     │   ├── Btn_Pause
     │   └── MoveCounter
     ├── ObjectiveBar
-    ├── HeroRageBar
-    │   ├── HeroAvatar_Left
-    │   └── HeroAvatar_Right
+    ├── HeroAvatar_Left / HeroAvatar_Right   头像 + 怒气；点头像切技能
     ├── BoardContainer     ← BoardView.ts
-    │   └── TileRoot
-    └── ActionBar
-        └── Btn_Skill      局中无「下一关」
+    │   ├── BoardPlate
+    │   └── TileRoot       宝石 / 障碍（运行时按棋盘重画，层跟随父节点）
+    └── Btn_Skill          「英雄技能 · 技能名」；怒气未满为灰，局中无「下一关」
 ```
 
 ## Prefab 规划（占位目录）

@@ -9,6 +9,8 @@ export interface LevelObjective {
   bossHpPercentStart?: number;
   element?: ResonanceElement;
   count?: number;
+  /** 对局目标条上的短标题。缺省时从 description 取「击败…」前半句。 */
+  label?: string;
   description?: string;
 }
 
@@ -45,6 +47,7 @@ export interface LevelConfig {
   loseFlow?: LevelLoseFlow;
   maxDeploy?: number;
   defaultHeroId?: string;
+  deployHeroIds?: string[];
 }
 
 /** 元素名 → Board TileElement */

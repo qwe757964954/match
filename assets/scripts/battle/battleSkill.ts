@@ -37,6 +37,49 @@ export function skillActionForHero(heroId: string): SkillAction {
   return { type: 'none' };
 }
 
+/** 约 8～12 次共鸣消除满槽。N 快、SR 慢。 */
+export function rageMaxForRarity(rarity: string): number {
+  if (rarity === 'SR') {
+    return 12;
+  }
+  if (rarity === 'R') {
+    return 10;
+  }
+  return 8;
+}
+
+export interface HeroBattleSpec {
+  heroId: string;
+  name: string;
+  element: ResonanceElement;
+  rarity: string;
+  skillName: string;
+  skill: SkillAction;
+}
+
+export function heroBattleSpec(heroId: string): HeroBattleSpec | null {
+  const hero = heroesJson.heroes.find((item) => item.id === heroId);
+  if (!hero || !isElement(hero.element)) {
+    return null;
+  }
+  const skill = skillsJson.skills.find((item) => item.id === hero.skillId);
+  const raw = skill?.name ?? '技能';
+  const parts = raw.split('·').map((part) => part.trim());
+  const skillName = parts.length >= 2 ? (parts[1] ?? raw) : raw;
+  return {
+    heroId: hero.id,
+    name: hero.name,
+    element: hero.element,
+    rarity: hero.rarity,
+    skillName,
+    skill: skillActionForHero(heroId),
+  };
+}
+
+export function skillButtonText(heroName: string, skillName: string): string {
+  return `${heroName}技能 · ${skillName}`;
+}
+
 export function elementsForHeroes(heroIds: readonly string[]): ResonanceElement[] {
   const elements: ResonanceElement[] = [];
   heroIds.forEach((heroId) => {
