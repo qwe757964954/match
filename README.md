@@ -1,6 +1,6 @@
 # 英雄营地消消 · M0 工程
 
-Cocos Creator **3.8.x** + TypeScript 严格模式。竖屏 **9:16**（720×1280），目标平台：**微信小游戏**、**抖音小游戏**。
+Cocos Creator **3.8.8+**（工程基准 **3.8.8**）+ TypeScript 严格模式。竖屏 **9:16**（720×1280），目标平台：**微信小游戏**、**抖音小游戏**。
 
 ## 目录概览
 
@@ -15,9 +15,9 @@ Cocos Creator **3.8.x** + TypeScript 严格模式。竖屏 **9:16**（720×1280�
 | `assets/scenes` | Lobby / HeroSelect / Battle + `SCENE_HIERARCHY.md` |
 | `tests` | BoardModel 等 Node 单测（不依赖 Creator 运行时） |
 
-## 用 Cocos Creator 3.8 打开
+## 用 Cocos Creator 3.8.8 打开
 
-1. 安装 [Cocos Creator 3.8.5+](https://www.cocos.com/creator-download)（与 `package.json` 中 `creator.version` 对齐）。
+1. 安装 [Cocos Creator 3.8.8 或更高 3.8 补丁版](https://www.cocos.com/creator-download)（与 `package.json` → `creator.version` **3.8.8** 对齐；**3.8.8+** 均可打开，不建议用低于 3.8.8 的编辑器）。
 2. 启动 **Dashboard → 打开其他项目**，选择本仓库根目录（须含 `assets/` + `package.json`）。
 3. 首次打开会生成 `library/`、`temp/`、`local/`，属正常现象；**请提交 `assets/**/*.meta` 与 `settings/`**，不要提交 `library/`、`temp/`、`local/`。
 4. **项目设置 → 项目数据**：确认设计分辨率为 **720×1280**，竖屏 Fit Height（已在 `settings/v2/packages/project.json` 预置）。
@@ -26,6 +26,14 @@ Cocos Creator **3.8.x** + TypeScript 严格模式。竖屏 **9:16**（720×1280�
    - `GameBootstrap` → 启动场景任意持久节点
    - `LobbyShell` / `HeroSelectController` / `BattleHudController` / `BoardView`
 7. **Player Settings**：将启动场景设为 `Lobby`，并在 `SceneRouter` 使用的场景名与 Build Settings 中注册的场景一致（`Lobby` / `HeroSelect` / `Battle`）。
+
+### 使用 3.8.8 打开时要注意
+
+- **版本提示**：若 Dashboard 询问升级工程或迁移资源，选择按 **3.8.8** 迁移；迁移后请 diff `settings/` 与 `assets/**/*.meta`，确认无意外改动再提交。
+- **`temp/tsconfig.cocos.json`**：Creator 会重写该文件及 `temp/declarations/` 下的引擎类型；仓库里的是无 IDE 时的占位，**打开后请以编辑器生成为准**，不要用手动占位覆盖回仓库。
+- **全量导入**：首次打开会重建 `library/`，耗时可能数分钟；若场景显示异常，可关闭工程、删除 `library/` 后重新打开。
+- **更低版本**：用 3.8.5 等旧版打开可能报版本不匹配或 silently 升级 meta，团队请统一 **≥ 3.8.8**。
+- **更高补丁**（如 3.8.9）：一般可直接打开；若仅 `package.json` 的 `creator.version` 被改高，可保留或改回 **3.8.8** 以标记工程基准，不影响 M0 功能。
 
 ### 双端构建要点
 

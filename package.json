@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "2d",
   "creator": {
-    "version": "3.8.5"
+    "version": "3.8.8"
   },
   "scripts": {
     "test": "vitest run",
