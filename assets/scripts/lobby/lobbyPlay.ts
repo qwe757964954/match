@@ -25,6 +25,13 @@ export const CHAPTER_PAD = {
   artFile: null as null,
 };
 
+export const CAMP_SKY = {
+  nodeName: 'CampSky',
+  file: layout.campSky,
+};
+
+export const CAMP_SPRITE_LIB_NODE = 'CampSpriteRefs';
+
 export const CAMP_DEPLOY = {
   nodeName: 'Btn_Deploy',
   caption: layout.campDeploy.caption,
@@ -57,7 +64,7 @@ export interface AdventureNodeView {
 export interface CampBuildingView {
   nodeName: string;
   caption: string;
-  color: string;
+  sprite: string;
   x: number;
   y: number;
 }
@@ -128,13 +135,12 @@ export function tabBarItems(active: LobbyTabId): TabBarItem[] {
 }
 
 export function buildCampBuildings(): CampBuildingView[] {
-  const colors = layout.buildingColors as Record<string, string>;
-  return (layout.buildings as [string, number, number][]).map(([nodeName, x, y]) => ({
+  return (layout.buildings as [string, number, number, string][]).map(([nodeName, x, y, sprite]) => ({
     nodeName,
     x,
     y,
+    sprite,
     caption: CAMP_CAPTION[nodeName] ?? nodeName,
-    color: colors[nodeName] ?? CHAPTER_PAD.color,
   }));
 }
 

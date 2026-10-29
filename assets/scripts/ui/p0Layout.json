@@ -25,23 +25,16 @@
     "color": "#C4A574",
     "caption": [0, 168]
   },
+  "campSky": "bg_camp_sky.jpg",
   "buildings": [
-    ["Building_MainHall", 0, 80],
-    ["Building_Barracks", -180, -20],
-    ["Building_Tavern", 180, -20],
-    ["Building_Blacksmith", -180, -140],
-    ["Building_Warehouse", 180, -140]
+    ["Building_MainHall", 0, 150, "bld_main_hall.png"],
+    ["Building_Barracks", -190, -10, "bld_barracks.png"],
+    ["Building_Tavern", 190, -10, "bld_tavern.png"],
+    ["Building_Blacksmith", -190, -280, "bld_blacksmith.png"],
+    ["Building_Warehouse", 190, -280, "bld_warehouse.png"]
   ],
-  "buildingColors": {
-    "Building_MainHall": "#C4A574",
-    "Building_Barracks": "#E8B84A",
-    "Building_Tavern": "#E7D3B0",
-    "Building_Blacksmith": "#A8A29E",
-    "Building_Warehouse": "#E4CFA8"
-  },
-  "buildingBlock": [168, 108],
   "campDeploy": {
-    "pos": [0, -280],
+    "pos": [0, -430],
     "size": [220, 72],
     "color": "#E8B84A",
     "caption": "出战"

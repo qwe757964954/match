@@ -11,6 +11,7 @@ P0 切图在 `assets/textures/ui/`。三个场景都有隐藏节点 `P0SpriteRef
 ```
 Canvas
 ├── GameBootstrap          ← GameBootstrap.ts
+├── CampSky                营地天空底，仅营地 Tab（`bg_camp_sky.jpg`）
 ├── HeaderBar              ← 顶栏：等级/木材/矿石 + 出战
 │   ├── TitleLabel
 │   ├── ResourceLabel
@@ -20,11 +21,11 @@ Canvas
 │   │   ├── ChapterPad          章底色块 + 章名
 │   │   └── LevelNode_main_01 … LevelNode_main_10
 │   ├── Panel_Camp         营地 Tab（默认显示）
-│   │   ├── Building_Barracks   兵营（色块）
-│   │   ├── Building_MainHall   主殿
-│   │   ├── Building_Tavern     酒馆
-│   │   ├── Building_Blacksmith 铁匠铺
-│   │   ├── Building_Warehouse  仓库
+│   │   ├── Building_MainHall   主殿 `bld_main_hall.png`
+│   │   ├── Building_Barracks   兵营 `bld_barracks.png`
+│   │   ├── Building_Tavern     酒馆 `bld_tavern.png`
+│   │   ├── Building_Blacksmith 铁匠铺 `bld_blacksmith.png`
+│   │   ├── Building_Warehouse  仓库 `bld_warehouse.png`
 │   │   └── Btn_Deploy          出战（当前主线关 → 选将）
 │   └── Panel_Hero         英雄 Tab
 │       ├── HeroHint            卡壳占位说明

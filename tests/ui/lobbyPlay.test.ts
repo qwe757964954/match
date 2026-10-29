@@ -6,6 +6,7 @@ import main01 from '../../assets/configs/levels/main_01.json';
 import { createDefaultProgress } from '../../assets/scripts/platform/PlatformTypes';
 import {
   CAMP_DEPLOY,
+  CAMP_SKY,
   CHAPTER_PAD,
   buildAdventureNodes,
   buildCampBuildings,
@@ -16,6 +17,7 @@ import {
   tabBarItems,
 } from '../../assets/scripts/lobby/lobbyPlay';
 import { confirmDeploy, createRun } from '../../assets/scripts/lobby/runRoute';
+import campIndex from '../../assets/scripts/ui/campSpriteIndex.json';
 import spriteIndex from '../../assets/scripts/ui/p0SpriteIndex.json';
 
 const root = path.resolve(__dirname, '../..');
@@ -157,7 +159,14 @@ describe('lobby tabs, camp, and hero roster', () => {
   });
 
   it('shows five camp buildings and a deploy target for the current stage', () => {
-    expect(buildCampBuildings().map((building) => building.caption)).toEqual(['主殿', '兵营', '酒馆', '铁匠铺', '仓库']);
+    expect(CAMP_SKY.file).toBe('bg_camp_sky.jpg');
+    expect(buildCampBuildings().map((building) => [building.caption, building.sprite])).toEqual([
+      ['主殿', 'bld_main_hall.png'],
+      ['兵营', 'bld_barracks.png'],
+      ['酒馆', 'bld_tavern.png'],
+      ['铁匠铺', 'bld_blacksmith.png'],
+      ['仓库', 'bld_warehouse.png'],
+    ]);
     expect(buildCampBuildings().map((building) => building.nodeName)).toEqual([
       'Building_MainHall',
       'Building_Barracks',
@@ -165,7 +174,6 @@ describe('lobby tabs, camp, and hero roster', () => {
       'Building_Blacksmith',
       'Building_Warehouse',
     ]);
-    expect(buildCampBuildings().every((building) => building.color.startsWith('#'))).toBe(true);
     expect(CAMP_DEPLOY.caption).toBe('出战');
     expect(deployTargetLevelId(1)).toBe('main_01');
     expect(deployTargetLevelId(10)).toBe('main_10');
@@ -187,6 +195,40 @@ describe('lobby tabs, camp, and hero roster', () => {
       sprite: 'ui_card_hero_locked.png',
       caption: '影刃\n未解锁',
     });
+  });
+});
+
+describe('camp textures', () => {
+  it('mounts the sky and five building cutouts as sprite frames', () => {
+    expect(Object.keys(campIndex).sort()).toEqual([
+      'bg_camp_sky.jpg',
+      'bld_barracks.png',
+      'bld_blacksmith.png',
+      'bld_main_hall.png',
+      'bld_tavern.png',
+      'bld_warehouse.png',
+    ]);
+    expect(campIndex['bg_camp_sky.jpg'].width).toBe(720);
+    expect(campIndex['bg_camp_sky.jpg'].height).toBe(1280);
+    for (const name of Object.keys(campIndex)) {
+      const file = path.join(root, 'assets/textures/camp', name);
+      expect(fs.existsSync(file)).toBe(true);
+      const meta = JSON.parse(fs.readFileSync(`${file}.meta`, 'utf8')) as {
+        importer: string;
+        uuid: string;
+        files: string[];
+        userData: { type: string; hasAlpha: boolean };
+        subMetas: { f9941: { importer: string } };
+      };
+      expect(meta.importer).toBe('image');
+      expect(meta.userData.type).toBe('sprite-frame');
+      expect(meta.subMetas.f9941.importer).toBe('sprite-frame');
+      expect(meta.uuid).toBe(campIndex[name as keyof typeof campIndex].uuid);
+      if (name.endsWith('.jpg')) {
+        expect(meta.userData.hasAlpha).toBe(false);
+        expect(meta.files).toContain('.jpg');
+      }
+    }
   });
 });
 
@@ -213,8 +255,19 @@ describe('Lobby scene shell', () => {
       expect(findNode(scene, `LevelNode_${id}`)._name).toBe(`LevelNode_${id}`);
     }
 
-    for (const name of ['Building_MainHall', 'Building_Barracks', 'Building_Tavern', 'Building_Blacksmith', 'Building_Warehouse']) {
-      expect(child(scene, findNode(scene, name), 'Block')).toBeTruthy();
+    const campFrame = (file: string) => campIndex[file as keyof typeof campIndex].spriteFrame;
+    expect(spriteOf(scene, findNode(scene, 'CampSky'))?._spriteFrame?.__uuid__).toBe(campFrame('bg_camp_sky.jpg'));
+    expect(findNode(scene, 'CampSky')._active).toBe(true);
+    const campArt: Array<[string, string]> = [
+      ['Building_MainHall', 'bld_main_hall.png'],
+      ['Building_Barracks', 'bld_barracks.png'],
+      ['Building_Tavern', 'bld_tavern.png'],
+      ['Building_Blacksmith', 'bld_blacksmith.png'],
+      ['Building_Warehouse', 'bld_warehouse.png'],
+    ];
+    for (const [name, file] of campArt) {
+      expect(spriteOf(scene, findNode(scene, name))?._spriteFrame?.__uuid__).toBe(campFrame(file));
+      expect(child(scene, findNode(scene, name), 'Block')).toBeNull();
     }
     expect(findNode(scene, 'Btn_Deploy')._name).toBe('Btn_Deploy');
     expect(spriteOf(scene, findNode(scene, 'Btn_Deploy'))?._color).toMatchObject({ r: 232, g: 184, b: 74 });

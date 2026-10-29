@@ -17,6 +17,8 @@ import heroesJson from '../../configs/heroes.json';
 import { listCampaignLevels } from './campaignLevels';
 import {
   CAMP_DEPLOY,
+  CAMP_SKY,
+  CAMP_SPRITE_LIB_NODE,
   CHAPTER_PAD,
   HERO_ROSTER_HINT,
   buildAdventureNodes,
@@ -68,6 +70,9 @@ export class LobbyShell extends Component {
   @property(Node)
   battleEntryButton: Node | null = null;
 
+  @property(Node)
+  campSky: Node | null = null;
+
   private activeTab: LobbyTabId = 'camp';
   private library: SpriteLibrary = new Map();
 
@@ -75,8 +80,12 @@ export class LobbyShell extends Component {
     SafeAreaHelper.resolve();
     this.ensureTree();
     this.library = captureSpriteLibrary(this.node.getChildByName(P0_SPRITE_LIB_NODE));
+    captureSpriteLibrary(this.node.getChildByName(CAMP_SPRITE_LIB_NODE)).forEach((frame, name) => {
+      this.library.set(name, frame);
+    });
     this.refreshHeader();
     this.refreshLevelNodes();
+    this.refreshCamp();
     this.refreshHeroRoster();
     this.switchTab(this.activeTab);
     bindTap(this.battleEntryButton, () => this.enterCurrentLevel());
@@ -98,6 +107,9 @@ export class LobbyShell extends Component {
     }
     if (this.panelHero) {
       this.panelHero.active = panels.hero;
+    }
+    if (this.campSky) {
+      this.campSky.active = tab === 'camp';
     }
     this.refreshTabs();
     this.refreshHeader();
@@ -181,6 +193,14 @@ export class LobbyShell extends Component {
     });
   }
 
+  private refreshCamp(): void {
+    applySprite(this.campSky, CAMP_SKY.file, this.library);
+    buildCampBuildings().forEach((building) => {
+      const node = this.panelCamp?.getChildByName(building.nodeName) ?? null;
+      applySprite(node, building.sprite, this.library);
+    });
+  }
+
   private refreshHeroRoster(): void {
     const progress = getRun().progress;
     const [w, h] = layout.heroRoster.size;
@@ -208,6 +228,11 @@ export class LobbyShell extends Component {
 
   private ensureTree(): void {
     const root = this.node;
+    this.campSky = this.campSky ?? root.getChildByName(CAMP_SKY.nodeName);
+    if (!this.campSky) {
+      this.campSky = ensureNode(root, CAMP_SKY.nodeName, 0, 0, 720, 1280);
+    }
+    this.campSky.setSiblingIndex(0);
     this.headerBar = this.headerBar ?? root.getChildByName('HeaderBar');
     this.tabBar = this.tabBar ?? root.getChildByName('TabBar');
     this.contentRoot = this.contentRoot ?? root.getChildByName('ContentRoot');
@@ -281,15 +306,11 @@ export class LobbyShell extends Component {
       ensureLabel(node, 'Caption', `${level.mainlineIndex}`, layout.levelCaption[0], layout.levelCaption[1], 18);
     });
     this.panelAdventure?.getChildByName(CHAPTER_PAD.nodeName)?.setSiblingIndex(0);
-    const [blockW, blockH] = layout.buildingBlock;
     buildCampBuildings().forEach((building) => {
       if (!this.panelCamp) {
         return;
       }
-      const node = ensureNode(this.panelCamp, building.nodeName, building.x, building.y, blockW, blockH);
-      const block = ensureNode(node, 'Block', 0, 0, blockW, blockH);
-      tintBlock(block, building.color, blockW, blockH);
-      ensureLabel(node, 'Caption', building.caption, 0, 0, 22);
+      ensureNode(this.panelCamp, building.nodeName, building.x, building.y, 64, 64);
     });
     if (this.panelCamp) {
       const deploy = ensureNode(

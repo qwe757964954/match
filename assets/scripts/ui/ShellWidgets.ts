@@ -1,10 +1,14 @@
 import { Color, Label, Node, Sprite, SpriteFrame, UITransform, Vec3 } from 'cc';
+import campIndex from './campSpriteIndex.json';
 import spriteIndex from './p0SpriteIndex.json';
 import { UiTokens } from './UiTokens';
 
 type SpriteEntry = { width: number; height: number };
 
-const SIZES = spriteIndex as Record<string, SpriteEntry>;
+const SIZES: Record<string, SpriteEntry> = {
+  ...(spriteIndex as Record<string, SpriteEntry>),
+  ...(campIndex as Record<string, SpriteEntry>),
+};
 
 export type SpriteLibrary = Map<string, SpriteFrame>;
 

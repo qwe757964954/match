@@ -64,7 +64,7 @@ function walk(dir) {
         writeMeta(full, 'json');
       } else if (entry.name.endsWith('.scene')) {
         writeMeta(full, 'scene');
-      } else if (entry.name.endsWith('.png')) {
+      } else if (entry.name.endsWith('.png') || entry.name.endsWith('.jpg')) {
         const metaPath = `${full}.meta`;
         if (!fs.existsSync(metaPath)) {
           const assetKey = path.relative(ASSETS, full).split(path.sep).join('/');

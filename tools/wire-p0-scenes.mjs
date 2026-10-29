@@ -6,6 +6,7 @@ import { compressUuid } from './cocos-uuid.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const INDEX = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/p0SpriteIndex.json'), 'utf8'));
+const CAMP = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/campSpriteIndex.json'), 'utf8'));
 const LAYOUT = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/p0Layout.json'), 'utf8'));
 const HEROES = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/configs/heroes.json'), 'utf8')).heroes;
 const LEVEL_INDEX = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/configs/levels/index.json'), 'utf8'));
@@ -397,6 +398,9 @@ function buildLobby(api) {
   const root = api.node('LobbyRoot', api.canvas, 0, 0);
   api.ui(root, 720, 1280);
   api.script(root, CID.lobby);
+  const sky = CAMP[LAYOUT.campSky];
+  const skyNode = api.node('CampSky', root, 0, 0, true);
+  api.sprite(skyNode, sky.spriteFrame, sky.width, sky.height);
   const header = api.node('HeaderBar', root, 0, 0);
   api.ui(header, 720, 200);
   const title = api.node('TitleLabel', header, LAYOUT.headerTitle[0], LAYOUT.headerTitle[1]);
@@ -440,21 +444,20 @@ function buildLobby(api) {
   });
   const camp = api.node('Panel_Camp', content, 0, 0, true);
   api.ui(camp, 720, 700);
-  const buildingCaption = {
-    Building_MainHall: '主殿',
-    Building_Barracks: '兵营',
-    Building_Tavern: '酒馆',
-    Building_Blacksmith: '铁匠铺',
-    Building_Warehouse: '仓库',
-  };
-  LAYOUT.buildings.forEach(([name, x, y]) => {
+  LAYOUT.buildings.forEach(([name, x, y, file]) => {
+    const art = CAMP[file];
     const item = api.node(name, camp, x, y);
-    api.ui(item, LAYOUT.buildingBlock[0], LAYOUT.buildingBlock[1]);
-    const block = api.node('Block', item, 0, 0);
-    api.colorSprite(block, hexRgb(LAYOUT.buildingColors[name]), LAYOUT.buildingBlock[0], LAYOUT.buildingBlock[1]);
-    const cap = api.node('Caption', item, 0, 0);
-    api.label(cap, buildingCaption[name], 22, 160);
+    api.sprite(item, art.spriteFrame, art.width, art.height);
   });
+  const campRefs = api.node('CampSpriteRefs', root, 0, 0, false);
+  api.ui(campRefs, 4, 4);
+  Object.keys(CAMP)
+    .sort()
+    .forEach((file) => {
+      const art = CAMP[file];
+      const ref = api.node(file, campRefs, 0, 0, true);
+      api.sprite(ref, art.spriteFrame, art.width, art.height);
+    });
   const deploy = api.node('Btn_Deploy', camp, LAYOUT.campDeploy.pos[0], LAYOUT.campDeploy.pos[1]);
   api.colorSprite(deploy, hexRgb(LAYOUT.campDeploy.color), LAYOUT.campDeploy.size[0], LAYOUT.campDeploy.size[1]);
   const deployCap = api.node('Caption', deploy, 0, 0);

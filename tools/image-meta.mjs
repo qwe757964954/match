@@ -13,11 +13,43 @@ export function uuidForAssetKey(key) {
 }
 
 export function pngSize(filePath) {
-  const buf = fs.readFileSync(filePath);
-  if (buf.length < 24 || buf.toString('ascii', 1, 4) !== 'PNG') {
+  const size = imageSize(filePath);
+  if (size.ext !== 'png') {
     throw new Error(`not a png: ${filePath}`);
   }
-  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), bytes: buf.length };
+  return size;
+}
+
+export function imageSize(filePath) {
+  const buf = fs.readFileSync(filePath);
+  if (buf.length >= 24 && buf.toString('ascii', 1, 4) === 'PNG') {
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), bytes: buf.length, ext: 'png' };
+  }
+  if (buf[0] === 0xff && buf[1] === 0xd8) {
+    let i = 2;
+    while (i < buf.length - 8) {
+      if (buf[i] !== 0xff) {
+        i += 1;
+        continue;
+      }
+      const marker = buf[i + 1];
+      if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+        return {
+          width: buf.readUInt16BE(i + 7),
+          height: buf.readUInt16BE(i + 5),
+          bytes: buf.length,
+          ext: 'jpg',
+        };
+      }
+      if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) {
+        i += 2;
+        continue;
+      }
+      const seglen = buf.readUInt16BE(i + 2);
+      i += 2 + seglen;
+    }
+  }
+  throw new Error(`unsupported image: ${filePath}`);
 }
 
 function spriteUserData(uuid, width, height) {
@@ -58,13 +90,13 @@ function spriteUserData(uuid, width, height) {
   };
 }
 
-export function imageMeta(uuid, width, height, displayName) {
+export function imageMeta(uuid, width, height, displayName, ext = 'png') {
   return {
     ver: '1.0.26',
     importer: 'image',
     imported: true,
     uuid,
-    files: ['.json', '.png'],
+    files: ['.json', `.${ext}`],
     subMetas: {
       [TEXTURE_ID]: {
         importer: 'texture',
@@ -103,7 +135,7 @@ export function imageMeta(uuid, width, height, displayName) {
     userData: {
       type: 'sprite-frame',
       fixAlphaTransparencyArtifacts: false,
-      hasAlpha: true,
+      hasAlpha: ext !== 'jpg',
       redirect: `${uuid}@${SPRITE_ID}`,
     },
   };
@@ -126,11 +158,11 @@ export function directoryMeta(uuid) {
   };
 }
 
-export function writeSpriteMeta(pngPath, assetKey) {
-  const { width, height } = pngSize(pngPath);
+export function writeSpriteMeta(imagePath, assetKey) {
+  const { width, height, ext } = imageSize(imagePath);
   const uuid = uuidForAssetKey(assetKey);
-  const displayName = pngPath.split(/[/\\]/).pop().replace(/\.png$/i, '');
-  const body = imageMeta(uuid, width, height, displayName);
-  fs.writeFileSync(`${pngPath}.meta`, `${JSON.stringify(body, null, 2)}\n`);
+  const displayName = imagePath.split(/[/\\]/).pop().replace(/\.(png|jpe?g)$/i, '');
+  const body = imageMeta(uuid, width, height, displayName, ext);
+  fs.writeFileSync(`${imagePath}.meta`, `${JSON.stringify(body, null, 2)}\n`);
   return { uuid, spriteFrame: `${uuid}@f9941`, width, height };
 }
