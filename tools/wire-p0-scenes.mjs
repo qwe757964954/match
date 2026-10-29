@@ -7,7 +7,6 @@ import { compressUuid } from './cocos-uuid.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const INDEX = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/p0SpriteIndex.json'), 'utf8'));
 const CAMP = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/campSpriteIndex.json'), 'utf8'));
-const PORTRAIT = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/heroPortraitIndex.json'), 'utf8'));
 const BOARD = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/battle/boardSpriteIndex.json'), 'utf8'));
 const LAYOUT = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/p0Layout.json'), 'utf8'));
 const HEROES = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/configs/heroes.json'), 'utf8')).heroes;
@@ -142,9 +141,10 @@ function makeScene(fill) {
   };
   const sprite = (nodeId, uuid, w, h) => spriteBody(nodeId, uuid, w, h, { r: 255, g: 255, b: 255 });
   const colorSprite = (nodeId, rgb, w, h) => spriteBody(nodeId, BUILTIN, w, h, rgb);
-  const label = (nodeId, text, size, w = 280, h) => {
-    ui(nodeId, w, h ?? size + 10);
-    const lineHeight = h ? Math.max(size + 2, Math.floor((h - 4) / 2)) : size + 6;
+  const label = (nodeId, text, size, w = 280, h, overflow = 1) => {
+    const boxH = h ?? size + 10;
+    ui(nodeId, w, boxH);
+    const lineHeight = overflow === 0 ? size + 4 : h ? Math.max(size + 2, Math.floor((h - 4) / 2)) : size + 6;
     comp(nodeId, {
       __type__: 'cc.Label',
       _name: '',
@@ -159,8 +159,8 @@ function makeScene(fill) {
       _fontSize: size,
       _fontFamily: 'Arial',
       _lineHeight: lineHeight,
-      _overflow: 1,
-      _enableWrapText: true,
+      _overflow: overflow,
+      _enableWrapText: overflow !== 0,
       _font: null,
       _isSystemFontUsed: true,
       _isItalic: false,
@@ -245,14 +245,6 @@ function makeScene(fill) {
       sprite(child, size.spriteFrame, size.width, size.height);
     }
   }
-  if (objs[rootId]._name === 'BattleHUD') {
-    for (const file of Object.keys(PORTRAIT).sort()) {
-      const child = node(file, lib, 0, 0, true);
-      const size = PORTRAIT[file];
-      sprite(child, size.spriteFrame, size.width, size.height);
-    }
-  }
-
   const camNode = node('UICamera_Canvas', canvas, 0, 0);
   const cam = comp(camNode, {
     __type__: 'cc.Camera',
@@ -464,9 +456,9 @@ function buildLobby(api) {
     const iconNode = api.node('Icon', pill, LAYOUT.pillIcon[0], LAYOUT.pillIcon[1]);
     api.sprite(iconNode, sf(icon), 36, 36);
     const kindNode = api.node('KindLabel', pill, LAYOUT.pillKind[0], LAYOUT.pillKind[1]);
-    api.label(kindNode, kind, 12, 70, 16);
+    api.label(kindNode, kind, 12, 72, 18, 0);
     const value = api.node('ValueLabel', pill, LAYOUT.pillLabel[0], LAYOUT.pillLabel[1]);
-    api.label(value, text, 18, 78, 20);
+    api.label(value, text, 16, 84, 24, 0);
   });
   const content = api.node('ContentRoot', root, 0, 0);
   api.ui(content, 720, 860);
@@ -643,9 +635,9 @@ function mountPortrait(api, parent, name, x, y, active) {
   api.ui(node, 120, 168);
   const frame = api.node('Frame', node, 0, 28);
   api.sprite(frame, sf(active ? 'ui_card_hero_selected.png' : 'ui_card_hero_normal.png'), 96, 108);
-  const face = PORTRAIT['portrait_jinrui.png'];
-  const portrait = api.node('Portrait', node, 0, 36, active);
-  api.sprite(portrait, face.spriteFrame, 80, 100);
+  const face = INDEX['portrait_jinrui.png'];
+  const portrait = api.node('Portrait', node, 0, 28, active);
+  api.sprite(portrait, face.spriteFrame, 88, 104);
   const badge = api.node('Badge', node, -28, 58);
   api.sprite(badge, sf('badge_element_fire.png'), 28, 28);
   const caption = api.node('Name', node, 0, -40);

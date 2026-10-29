@@ -389,12 +389,20 @@ describe('Lobby scene shell', () => {
       const value = child(scene, pill, 'ValueLabel');
       expect(kind?._lpos?.y).toBe(layout.pillKind[1]);
       expect(value?._lpos?.y).toBe(layout.pillLabel[1]);
-      expect(labelOf(scene, value!)._string).toBe(sample);
+      expect(value?._active).toBe(true);
+      const valueLabel = labelOf(scene, value!);
+      const kindLabel = labelOf(scene, kind!);
+      expect(valueLabel?._string).toBe(sample);
+      expect(valueLabel?._overflow).toBe(0);
+      expect(valueLabel?._isBold).toBe(false);
+      expect(valueLabel?._fontSize).toBe(16);
+      expect(valueLabel?._color).toMatchObject({ r: 61, g: 52, b: 41, a: 255 });
       const box = uiOf(scene, value!);
-      const bottom = (value?._lpos?.y ?? 0) - (box?._contentSize?.height ?? 0) / 2;
-      const top = (kind?._lpos?.y ?? 0) + (uiOf(scene, kind!)?._contentSize?.height ?? 0) / 2;
-      expect(bottom).toBeGreaterThan(-18);
-      expect(top).toBeLessThan(20);
+      expect(valueLabel?._lineHeight ?? 0).toBeLessThan(box?._contentSize?.height ?? 0);
+      const glyphBottom = (value?._lpos?.y ?? 0) - (valueLabel?._lineHeight ?? 0) / 2;
+      const glyphTop = (kind?._lpos?.y ?? 0) + (kindLabel?._lineHeight ?? 0) / 2;
+      expect(glyphBottom).toBeGreaterThan(-18);
+      expect(glyphTop).toBeLessThan(20);
     }
     expect(headerValue('level', progress)).toBe('8');
     expect(headerValue('wood', progress)).toBe('1200');

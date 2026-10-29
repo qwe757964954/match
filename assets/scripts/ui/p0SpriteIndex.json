@@ -111,12 +111,12 @@
     "height": 48,
     "bytes": 3241
   },
-  "ui_btn_confirm_deploy_disabled.png": {
-    "uuid": "3450a298-ee45-46b0-ab1c-be29856f523a",
-    "spriteFrame": "3450a298-ee45-46b0-ab1c-be29856f523a@f9941",
-    "width": 640,
-    "height": 88,
-    "bytes": 40250
+  "portrait_jinrui.png": {
+    "uuid": "660c9bad-8a04-482d-ab2f-f9a77ae5a8c9",
+    "spriteFrame": "660c9bad-8a04-482d-ab2f-f9a77ae5a8c9@f9941",
+    "width": 96,
+    "height": 120,
+    "bytes": 780
   },
   "ui_btn_confirm_deploy.png": {
     "uuid": "de59448c-07f0-46bf-a2d4-2b5d243bebe2",
@@ -124,6 +124,13 @@
     "width": 640,
     "height": 88,
     "bytes": 65823
+  },
+  "ui_btn_confirm_deploy_disabled.png": {
+    "uuid": "3450a298-ee45-46b0-ab1c-be29856f523a",
+    "spriteFrame": "3450a298-ee45-46b0-ab1c-be29856f523a@f9941",
+    "width": 640,
+    "height": 88,
+    "bytes": 40250
   },
   "ui_btn_next_level.png": {
     "uuid": "c61a9d7e-be61-41c3-a8fd-7f7b84430e57",

@@ -13,7 +13,7 @@ import { commitRun, getRun, loseBattle, openSmith, selectLevel, winBattle } from
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
-import { P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_SETTLE, P0_SPRITE_LIB_NODE } from '../ui/p0UiMap';
+import { P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_PORTRAIT, P0_SETTLE, P0_SPRITE_LIB_NODE } from '../ui/p0UiMap';
 import type { ElementBadge } from '../ui/p0UiMap';
 import { UiTokens } from '../ui/UiTokens';
 import { heroBattleSpec } from './battleSkill';
@@ -26,7 +26,7 @@ const { ccclass, property } = _decorator;
 
 const READY = '#E8B84A';
 const LOCKED = '#A8A29E';
-const JINRU_PORTRAIT = 'portrait_jinrui.png';
+const JINRU_PORTRAIT = P0_PORTRAIT.jinrui;
 
 /**
  * 对局 HUD。标题是「主线 · 第 N 关」。目标条写关卡目标 + 进度，不单写 HP。
@@ -227,12 +227,13 @@ export class BattleHudController extends Component {
       const showFace = hero.heroId === 'jinrui';
       portrait.active = showFace;
       if (showFace) {
-        portrait.setPosition(new Vec3(0, 36, 0));
-        applySpriteBox(portrait, JINRU_PORTRAIT, this.library, 80, 100);
+        portrait.setPosition(new Vec3(0, 28, 0));
+        applySpriteBox(portrait, JINRU_PORTRAIT, this.library, 88, 104);
         const face = portrait.getComponent(Sprite);
         if (face) {
           face.color = new Color(255, 255, 255, 255);
         }
+        portrait.setSiblingIndex((frame?.getSiblingIndex() ?? 0) + 1);
       }
     }
     const badge = node.getChildByName('Badge');
@@ -428,7 +429,7 @@ export class BattleHudController extends Component {
     const node = existing ?? this.node.getChildByName(name) ?? ensureNode(this.node, name, x, y, 120, 160);
     ensureNode(node, 'Frame', 0, 28, 96, 108);
     if (!node.getChildByName('Portrait')) {
-      ensureNode(node, 'Portrait', 0, 36, 80, 100);
+      ensureNode(node, 'Portrait', 0, 28, 88, 104);
     }
     ensureNode(node, 'Badge', -28, 58, 28, 28);
     ensureLabel(node, 'Name', '', 0, -40, 16);
