@@ -41,13 +41,15 @@ LobbyShell.ts 挂在 HeaderBar 或 ContentRoot，绑定各 Panel / Tab 按钮
 ```
 Canvas
 └── HeroSelectRoot         ← HeroSelectController.ts
-    ├── Header_SelectHero
-    ├── HintBox
+    ├── TitleLabel
+    ├── ResonanceHint      弱提示条（木色壳，不压确认出战）
+    │   └── HintLabel      单人：共鸣条件 / 暂无双人；双人：点头像切技能
+    ├── StatusLabel
     ├── HeroGrid
     │   └── HeroCard_0 … HeroCard_5
-    ├── Btn_ConfirmBattle
+    ├── Btn_Confirm
     └── Overlay_Blacksmith （可跳过）
-        └── Btn_SkipBlacksmith
+        └── Btn_SmithSkip
 ```
 
 ## Battle.scene（对局全屏 · 无底栏）

@@ -1,11 +1,13 @@
-import { _decorator, Component, Label, Node } from 'cc';
+import { _decorator, Color, Component, Label, Node, UITransform, Vec3 } from 'cc';
 import heroesJson from '../../configs/heroes.json';
 import { maxSelectableHeroes } from '../domain/ProgressRules';
-import { applySprite, bindTap, captureSpriteLibrary, ensureLabel, ensureNode } from '../ui/ShellWidgets';
+import { applySprite, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, tintBlock } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
+import { UiTokens } from '../ui/UiTokens';
 import { P0_HERO_CARDS, P0_SPRITE_LIB_NODE } from '../ui/p0UiMap';
-import { getCampaignLevel, heroSelectHint } from './campaignLevels';
+import { getCampaignLevel, resonanceHintText } from './campaignLevels';
+import type { CampaignLevel } from './campaignLevels';
 import { buildHeroSelectCards, elementBadgeFile, toggleHeroCard } from './heroSelectCards';
 import type { HeroSelectCard } from './heroSelectCards';
 import { SceneRouter } from './SceneRouter';
@@ -39,15 +41,13 @@ export class HeroSelectController extends Component {
 
   private library: SpriteLibrary = new Map();
   private cards: HeroSelectCard[] = [];
+  private level: CampaignLevel | null = null;
 
   onLoad(): void {
     this.ensureTree();
     this.library = captureSpriteLibrary(this.node.getChildByName(P0_SPRITE_LIB_NODE));
     const progress = getRun().progress;
-    const level = getCampaignLevel(getRun().levelId);
-    if (this.hintLabel) {
-      this.hintLabel.string = heroSelectHint(level);
-    }
+    this.level = getCampaignLevel(getRun().levelId);
     this.cards = buildHeroSelectCards(heroesJson.heroes, progress.mainlineStage, progress.unlockedHeroIds);
     this.cards.forEach((card, index) => {
       bindTap(this.heroGrid?.getChildByName(`HeroCard_${index}`) ?? null, () => this.onCard(card.heroId));
@@ -77,7 +77,15 @@ export class HeroSelectController extends Component {
 
   private paint(): void {
     const max = maxSelectableHeroes(getRun().progress.mainlineStage);
-    const selected = this.cards.filter((card) => card.selected).length;
+    const picked = this.cards.filter((card) => card.selected);
+    if (this.hintLabel) {
+      this.hintLabel.string = resonanceHintText(
+        this.level,
+        picked.map((card) => ({ name: card.name, element: card.element })),
+        max,
+      );
+    }
+    const selected = picked.length;
     if (this.statusLabel) {
       this.statusLabel.string = `可选 ${max} 名英雄 · 已选 ${selected}/${max}`;
     }
@@ -116,10 +124,7 @@ export class HeroSelectController extends Component {
     if (!title) {
       ensureLabel(root, 'TitleLabel', '选择出战', layout.heroSelect.title[0], layout.heroSelect.title[1], 28);
     }
-    if (!this.hintLabel) {
-      const hintNode = root.getChildByName('HintLabel');
-      this.hintLabel = hintNode?.getComponent(Label) ?? ensureLabel(root, 'HintLabel', '', layout.heroSelect.hint[0], layout.heroSelect.hint[1], 20);
-    }
+    this.mountResonanceBar();
     if (!this.statusLabel) {
       const statusNode = root.getChildByName('StatusLabel');
       this.statusLabel =
@@ -141,5 +146,44 @@ export class HeroSelectController extends Component {
       this.blacksmithOverlay = ensureNode(root, 'Overlay_Blacksmith', 0, 20, 640, 520);
     }
     this.skipBlacksmithButton = this.skipBlacksmithButton ?? this.blacksmithOverlay.getChildByName('Btn_SmithSkip');
+  }
+
+  /**
+   * 弱提示条，对齐 ui_hint_collect_flame 的短条角色：木色壳 + 可读文案。
+   * 放在标题和已选状态之间，不压到确认出战。
+   */
+  private mountResonanceBar(): void {
+    const root = this.node;
+    const at = layout.heroSelect.resonance;
+    const [w, h] = layout.heroSelect.resonanceSize;
+    let bar = root.getChildByName('ResonanceHint');
+    if (!bar) {
+      bar = ensureNode(root, 'ResonanceHint', at[0], at[1], w, h);
+    }
+    tintBlock(bar, layout.heroSelect.resonanceColor, w, h);
+    let hintNode = bar.getChildByName('HintLabel') ?? root.getChildByName('HintLabel');
+    if (!hintNode) {
+      this.hintLabel = ensureLabel(bar, 'HintLabel', '', 0, 0, 18);
+      hintNode = bar.getChildByName('HintLabel');
+    } else if (hintNode.parent !== bar) {
+      bar.addChild(hintNode);
+      hintNode.setPosition(new Vec3(0, 0, 0));
+    }
+    if (!hintNode) {
+      return;
+    }
+    this.hintLabel = this.hintLabel ?? hintNode.getComponent(Label);
+    if (!this.hintLabel) {
+      return;
+    }
+    const ui = hintNode.getComponent(UITransform) ?? hintNode.addComponent(UITransform);
+    ui.setContentSize(w - 32, h - 8);
+    this.hintLabel.fontSize = 18;
+    this.hintLabel.lineHeight = 20;
+    this.hintLabel.overflow = 1;
+    this.hintLabel.enableWrapText = true;
+    this.hintLabel.horizontalAlign = 1;
+    this.hintLabel.verticalAlign = 1;
+    this.hintLabel.color = new Color().fromHEX(UiTokens.text.primary);
   }
 }

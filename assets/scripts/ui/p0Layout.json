@@ -57,6 +57,9 @@
   "heroSelect": {
     "title": [0, 540],
     "hint": [0, 486],
+    "resonance": [0, 486],
+    "resonanceSize": [640, 52],
+    "resonanceColor": "#E7D3B0",
     "status": [0, 438],
     "cards": [[-220, 150], [0, 150], [220, 150], [-220, -150], [0, -150], [220, -150]],
     "badge": [-70, 96],

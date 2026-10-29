@@ -124,8 +124,9 @@ function makeScene(fill) {
   };
   const sprite = (nodeId, uuid, w, h) => spriteBody(nodeId, uuid, w, h, { r: 255, g: 255, b: 255 });
   const colorSprite = (nodeId, rgb, w, h) => spriteBody(nodeId, BUILTIN, w, h, rgb);
-  const label = (nodeId, text, size, w = 280) => {
-    ui(nodeId, w, size + 10);
+  const label = (nodeId, text, size, w = 280, h) => {
+    ui(nodeId, w, h ?? size + 10);
+    const lineHeight = h ? Math.max(size + 2, Math.floor((h - 4) / 2)) : size + 6;
     comp(nodeId, {
       __type__: 'cc.Label',
       _name: '',
@@ -139,7 +140,7 @@ function makeScene(fill) {
       _actualFontSize: size,
       _fontSize: size,
       _fontFamily: 'Arial',
-      _lineHeight: size + 6,
+      _lineHeight: lineHeight,
       _overflow: 1,
       _enableWrapText: true,
       _font: null,
@@ -528,8 +529,11 @@ function buildHero(api) {
   api.script(root, CID.hero);
   const title = api.node('TitleLabel', root, LAYOUT.heroSelect.title[0], LAYOUT.heroSelect.title[1]);
   api.label(title, '选择出战', 28, 320);
-  const hint = api.node('HintLabel', root, LAYOUT.heroSelect.hint[0], LAYOUT.heroSelect.hint[1]);
-  api.label(hint, '选择出战英雄', 20, 640);
+  const [barW, barH] = LAYOUT.heroSelect.resonanceSize;
+  const bar = api.node('ResonanceHint', root, LAYOUT.heroSelect.resonance[0], LAYOUT.heroSelect.resonance[1]);
+  api.colorSprite(bar, hexRgb(LAYOUT.heroSelect.resonanceColor), barW, barH);
+  const hint = api.node('HintLabel', bar, 0, 0);
+  api.label(hint, '烬蕊共鸣火系 · 消火色攒怒 · 暂无双人共鸣', 18, barW - 32, barH - 8);
   const status = api.node('StatusLabel', root, LAYOUT.heroSelect.status[0], LAYOUT.heroSelect.status[1]);
   api.label(status, '可选 1 名英雄 · 已选 1/1', 20, 480);
   const grid = api.node('HeroGrid', root, 0, 0);
