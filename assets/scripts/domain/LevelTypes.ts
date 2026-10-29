@@ -34,7 +34,13 @@ export interface LevelConfig {
   obstacleBias?: 'none' | 'ice' | 'fire' | 'wind' | 'chain' | 'box' | 'portal' | 'mixed';
   obstacles?: LevelObstacles;
   board: { rows: number; cols: number };
-  teaching?: { soloHeroId?: string; forceSkillOnMove?: number; lessonKey?: string };
+  teaching?: {
+    soloHeroId?: string;
+    forceSkillOnMove?: number;
+    lessonKey?: string;
+    /** 关 8：进局后点头像切换当前技能。 */
+    teachAvatarSwitch?: boolean;
+  };
   objectives: LevelObjective[];
   loseFlow?: LevelLoseFlow;
   maxDeploy?: number;

@@ -1,0 +1,128 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { getCampaignLevel, resonanceHintText } from '../../assets/scripts/lobby/campaignLevels';
+import layout from '../../assets/scripts/ui/p0Layout.json';
+
+const root = path.resolve(__dirname, '../..');
+const jinrui = { name: '烬蕊', element: 'fire' };
+const shuangling = { name: '霜铃', element: 'ice' };
+const yanren = { name: '炎刃', element: 'fire' };
+
+function noDigits(text: string): void {
+  expect(text).not.toMatch(/\d/);
+}
+
+describe('hero select resonance hint', () => {
+  it('tells a solo hero the resonance condition and that there is no pair', () => {
+    const level = getCampaignLevel('main_01');
+    const text = resonanceHintText(level, [jinrui], 1);
+    expect(text).toContain('烬蕊可共鸣火系');
+    expect(text).toContain('消火色攒怒');
+    expect(text).toContain('暂无双人共鸣');
+    expect(text).not.toContain('点头像');
+    noDigits(text);
+  });
+
+  it('keeps the level recommendation when the solo hero is off-element', () => {
+    const level = getCampaignLevel('main_05');
+    const text = resonanceHintText(level, [jinrui], 1);
+    expect(text).toContain('烬蕊共鸣火系');
+    expect(text).toContain('本关推荐冰系');
+    expect(text).toContain('暂无双人共鸣');
+    noDigits(text);
+  });
+
+  it('names an ice-biased stage without inventing counts', () => {
+    const level = getCampaignLevel('main_04');
+    const text = resonanceHintText(level, [jinrui], 1);
+    expect(text).toContain('本关障碍偏冰');
+    expect(text).toContain('烬蕊可共鸣火系');
+    expect(text).toContain('暂无双人共鸣');
+    noDigits(text);
+  });
+
+  it('stays solo when a dual slot is open but only one hero is selected', () => {
+    const level = getCampaignLevel('main_08');
+    const text = resonanceHintText(level, [jinrui], 2);
+    expect(text).toContain('暂无双人共鸣');
+    expect(text).not.toContain('点头像');
+    noDigits(text);
+  });
+
+  it('tells main_08 烬蕊+霜铃 to switch avatars', () => {
+    const level = getCampaignLevel('main_08');
+    const text = resonanceHintText(level, [jinrui, shuangling], 2);
+    expect(text).toContain('烬蕊火');
+    expect(text).toContain('霜铃冰');
+    expect(text).toContain('本关点头像切换技能');
+    expect(text).not.toContain('暂无双人共鸣');
+    noDigits(text);
+  });
+
+  it('names a same-element pair and still points at the avatar switch', () => {
+    const level = getCampaignLevel('main_10');
+    const text = resonanceHintText(level, [jinrui, yanren], 2);
+    expect(text).toContain('烬蕊、炎刃同系火共鸣');
+    expect(text).toContain('点头像切换技能');
+    expect(text).not.toContain('本关点头像');
+    expect(text).not.toContain('暂无双人共鸣');
+    noDigits(text);
+  });
+
+  it('falls back without a level or a hero', () => {
+    expect(resonanceHintText(null, [], 1)).toBe('选择出战英雄 · 暂无双人共鸣');
+    expect(resonanceHintText(null, [jinrui], 1)).toBe('烬蕊共鸣火系 · 消火色攒怒 · 暂无双人共鸣');
+  });
+});
+
+describe('resonance hint bar layout', () => {
+  it('sits between the title and the status line, clear of confirm', () => {
+    const select = layout.heroSelect;
+    const barY = select.resonance[1];
+    const barH = select.resonanceSize[1];
+    const barTop = barY + barH / 2;
+    const barBottom = barY - barH / 2;
+    const titleBottom = select.title[1] - 19;
+    const statusTop = select.status[1] + 15;
+    const confirmTop = select.confirm[1] + 44;
+    expect(select.resonanceColor).toBe('#E7D3B0');
+    expect(select.resonanceSize[0]).toBeGreaterThanOrEqual(600);
+    expect(barTop).toBeLessThan(titleBottom);
+    expect(barBottom).toBeGreaterThan(statusTop);
+    expect(barBottom).toBeGreaterThan(confirmTop);
+    expect(barBottom).toBeGreaterThan(select.cards[0][1] + 140);
+  });
+
+  it('bakes the weak hint bar above confirm with the solo placeholder', () => {
+    const scene = JSON.parse(fs.readFileSync(path.join(root, 'assets/scenes/HeroSelect.scene'), 'utf8')) as {
+      __type__?: string;
+      _name?: string;
+      _parent?: { __id__: number };
+      node?: { __id__: number };
+      _lpos?: { y: number };
+      _string?: string;
+      _color?: { r: number; g: number; b: number };
+      _contentSize?: { width: number; height: number };
+    }[];
+    const byName = (name: string) => scene.find((obj) => obj._name === name);
+    const bar = byName('ResonanceHint');
+    const confirm = byName('Btn_Confirm');
+    const hint = byName('HintLabel');
+    expect(bar).toBeTruthy();
+    const barId = scene.indexOf(bar!);
+    const hintId = scene.indexOf(hint!);
+    expect(hint?._parent?.__id__).toBe(barId);
+    const label = scene.find((obj) => obj.__type__ === 'cc.Label' && obj.node?.__id__ === hintId);
+    expect(label?._string).toBe(resonanceHintText(null, [jinrui], 1));
+    expect(bar?._lpos?.y).toBe(layout.heroSelect.resonance[1]);
+    expect((bar?._lpos?.y ?? 0) - layout.heroSelect.resonanceSize[1] / 2).toBeGreaterThan((confirm?._lpos?.y ?? 0) + 44);
+    const sprite = scene.find((obj) => obj.__type__ === 'cc.Sprite' && obj.node?.__id__ === barId);
+    const ui = scene.find((obj) => obj.__type__ === 'cc.UITransform' && obj.node?.__id__ === barId);
+    expect(sprite?._color).toMatchObject({ r: 231, g: 211, b: 176 });
+    expect(ui?._contentSize).toMatchObject({
+      width: layout.heroSelect.resonanceSize[0],
+      height: layout.heroSelect.resonanceSize[1],
+    });
+  });
+});

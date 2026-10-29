@@ -78,22 +78,79 @@ const BIAS_LABEL: Record<string, string> = {
   wind: '风',
 };
 
-export function heroSelectHint(level: LevelConfig | null): string {
-  if (!level) {
-    return '选择出战英雄';
+export interface ResonanceHintHero {
+  name: string;
+  element: string;
+}
+
+function biasPhrase(level: LevelConfig | null): string | null {
+  if (!level?.obstacleBias || level.obstacleBias === 'none') {
+    return null;
   }
+  const bias = BIAS_LABEL[level.obstacleBias];
+  return bias ? `本关障碍偏${bias}` : null;
+}
+
+function elementName(element: string): string | null {
+  return ELEMENT_LABEL[element] ?? null;
+}
+
+/**
+ * 选将共鸣条。文案只复用策划里的定性说法（消共鸣色攒怒、推荐系、点头像切技能），不写怒气数值。
+ * 单人：当前英雄的共鸣条件，并说明还没有双人共鸣。
+ * 双人：同系或分系，并提示进局点头像切换技能。关 8 的 teachAvatarSwitch 写成「本关」。
+ */
+export function resonanceHintText(
+  level: LevelConfig | null,
+  selected: readonly ResonanceHintHero[],
+  maxSlots: number,
+): string {
+  const bias = biasPhrase(level);
+  const recommended = level ? ELEMENT_LABEL[level.recommendedResonance] : undefined;
+  if (maxSlots >= 2 && selected.length >= 2) {
+    const [first, second] = selected;
+    const firstLabel = first ? elementName(first.element) : null;
+    const secondLabel = second ? elementName(second.element) : null;
+    const pair =
+      first && second && firstLabel && secondLabel && first.element === second.element
+        ? `${first.name}、${second.name}同系${firstLabel}共鸣`
+        : selected
+            .slice(0, 2)
+            .map((hero) => {
+              const label = elementName(hero.element);
+              return label ? `${hero.name}${label}` : hero.name;
+            })
+            .join(' · ');
+    const switchLine = level?.teaching?.teachAvatarSwitch ? '本关点头像切换技能' : '点头像切换技能';
+    return [bias, pair, switchLine].filter((part): part is string => !!part).join(' · ');
+  }
+
+  const hero = selected[0];
   const parts: string[] = [];
-  if (level.obstacleBias && level.obstacleBias !== 'none') {
-    const bias = BIAS_LABEL[level.obstacleBias];
-    if (bias) {
-      parts.push(`本关障碍偏${bias}`);
+  if (bias) {
+    parts.push(bias);
+  }
+  const label = hero ? elementName(hero.element) : null;
+  if (hero && label && recommended && label === recommended) {
+    parts.push(`${hero.name}可共鸣${label}系`);
+    parts.push(`消${label}色攒怒`);
+  } else if (hero && label) {
+    parts.push(`${hero.name}共鸣${label}系`);
+    if (recommended) {
+      parts.push(`本关推荐${recommended}系`);
     }
+    parts.push(`消${label}色攒怒`);
+  } else if (recommended) {
+    parts.push(`推荐${recommended}系共鸣`);
+  } else {
+    parts.push('选择出战英雄');
   }
-  const resonance = ELEMENT_LABEL[level.recommendedResonance];
-  if (resonance) {
-    parts.push(`推荐${resonance}系共鸣`);
-  }
-  return parts.join(' · ') || '选择出战英雄';
+  parts.push('暂无双人共鸣');
+  return parts.join(' · ');
+}
+
+export function heroSelectHint(level: LevelConfig | null): string {
+  return resonanceHintText(level, [], 1);
 }
 
 export function objectiveCaption(level: LevelConfig | null): string {
