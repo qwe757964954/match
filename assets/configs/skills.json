@@ -4,7 +4,7 @@
     {
       "id": "skill_jinrui_bloom",
       "heroId": "jinrui",
-      "name": "烬蕊 · 引燃",
+      "name": "烬蕊 · 火花弹",
       "target": "board",
       "effectType": "clearElement",
       "params": { "element": "fire", "count": 6 }

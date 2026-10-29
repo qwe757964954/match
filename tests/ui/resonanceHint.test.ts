@@ -19,6 +19,7 @@ describe('hero select resonance hint', () => {
     const text = resonanceHintText(level, [jinrui], 1);
     expect(text).toBe('烬蕊 · 火 · 共鸣红 · 消红加速攒怒\n暂未开放双人共鸣');
     expect(text).not.toContain('点头像');
+    expect(text).not.toMatch(/视想|遥视怒|消耗加速/);
     noDigits(text);
   });
 
@@ -71,6 +72,17 @@ describe('hero select resonance hint', () => {
   it('falls back without a level or a hero', () => {
     expect(resonanceHintText(null, [], 1)).toBe('选择出战英雄\n暂未开放双人共鸣');
     expect(resonanceHintText(null, [jinrui], 1)).toBe('烬蕊 · 火 · 共鸣红 · 消红加速攒怒\n暂未开放双人共鸣');
+  });
+});
+
+describe('hero select scene copy', () => {
+  it('bakes the approved rage line and not the misread skill phrase', () => {
+    const text = fs.readFileSync(path.join(root, 'assets/scenes/HeroSelect.scene'), 'utf8');
+    expect(text).toContain('消红加速攒怒');
+    expect(text).toContain('暂未开放双人共鸣');
+    expect(text).toContain('通关第5关');
+    expect(text).toContain('通关第25关');
+    expect(text).not.toMatch(/视想|遥视怒|消红加遥视怒|引燃/);
   });
 });
 

@@ -1,17 +1,16 @@
-import { _decorator, Color, Component, Label, Node, UITransform } from 'cc';
+import { _decorator, Color, Component, Label, Node, UITransform, Vec3 } from 'cc';
 import {
   battleObjectiveText,
   battleTitle,
   deployParty,
   getCampaignLevel,
   initialObjectiveSnapshot,
-  levelCollectsFlame,
   nextCampaignLevel,
 } from '../lobby/campaignLevels';
 import { BlacksmithOverlay } from '../lobby/BlacksmithOverlay';
 import { SceneRouter } from '../lobby/SceneRouter';
 import { commitRun, getRun, loseBattle, openSmith, selectLevel, winBattle } from '../lobby/runRoute';
-import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, tintBlock } from '../ui/ShellWidgets';
+import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
 import { P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_SETTLE, P0_SPRITE_LIB_NODE } from '../ui/p0UiMap';
@@ -83,7 +82,6 @@ export class BattleHudController extends Component {
     bindTap(this.settleOverlay?.getChildByName('Btn_ToUpgrade') ?? null, () => this.onUpgrade());
     bindTap(this.node.getChildByName('Btn_Skill'), () => this.onSkill());
     bindTap(this.heroAvatarLeft, () => this.onPortrait(0));
-    bindTap(this.heroAvatarRight, () => this.onPortrait(1));
     if (this.settleOverlay) {
       this.settleOverlay.active = false;
     }
@@ -98,6 +96,17 @@ export class BattleHudController extends Component {
     if (this.session) {
       this.paint(this.session.getState());
     }
+    this.raiseHud();
+  }
+
+  onDestroy(): void {
+    unbindTap(this.pauseButton);
+    unbindTap(this.node.getChildByName('Btn_Skill'));
+    unbindTap(this.heroAvatarLeft);
+    unbindTap(this.heroAvatarRight);
+    unbindTap(this.settleOverlay?.getChildByName('Btn_NextLevel') ?? null);
+    unbindTap(this.settleOverlay?.getChildByName('Btn_ToCamp') ?? null);
+    unbindTap(this.settleOverlay?.getChildByName('Btn_ToUpgrade') ?? null);
   }
 
   private startBattle(): void {
@@ -199,7 +208,11 @@ export class BattleHudController extends Component {
     if (this.heroAvatarRight) {
       this.heroAvatarRight.active = right !== null;
     }
+    if (right && this.heroAvatarRight) {
+      bindTap(this.heroAvatarRight, () => this.onPortrait(1));
+    }
     this.paintHeroSlot(this.heroAvatarRight, right);
+    this.raiseHud();
   }
 
   private paintHeroSlot(node: Node | null, hero: BattleHeroView | null): void {
@@ -223,9 +236,16 @@ export class BattleHudController extends Component {
     if (rage) {
       rage.string = `怒气 ${shown}/${hero.rageMax}`;
     }
+    const track = node.getChildByName('RageTrack');
+    tintBlock(track, '#6B4F2A', 96, 12);
+    const ratio = Math.max(0, Math.min(1, hero.rage / Math.max(1, hero.rageMax)));
+    const fillW = Math.round(96 * ratio);
     const bar = node.getChildByName('RageBar');
-    const width = Math.max(4, Math.round(72 * Math.min(1, hero.rage / Math.max(1, hero.rageMax))));
-    tintBlock(bar, hero.active ? READY : UiTokens.element[hero.element as ElementBadge] ?? READY, width, 8);
+    if (bar) {
+      bar.active = fillW > 0;
+      bar.setPosition(new Vec3(-48 + fillW / 2, -76, 0));
+      tintBlock(bar, hero.active ? READY : UiTokens.element[hero.element as ElementBadge] ?? READY, Math.max(fillW, 1), 12);
+    }
   }
 
   /** 主路径：对局失败 → 败结算。关 10 首败再由去强化打开铁匠。 */
@@ -316,10 +336,8 @@ export class BattleHudController extends Component {
     if (this.bossHpLabel) {
       this.bossHpLabel.string = '';
     }
-    const showFlame = levelCollectsFlame(level);
     if (this.flameHint) {
-      this.flameHint.active = showFlame;
-      applySprite(this.flameHint, P0_SETTLE.collectFlameHint, this.library);
+      this.flameHint.active = false;
     }
   }
 
@@ -334,7 +352,8 @@ export class BattleHudController extends Component {
     }
     this.pauseButton = this.pauseButton ?? root.getChildByName('Btn_Pause');
     if (!this.pauseButton) {
-      this.pauseButton = ensureNode(root, 'Btn_Pause', b.pause[0], b.pause[1], 96, 48);
+      this.pauseButton = ensureNode(root, 'Btn_Pause', b.pause[0], b.pause[1], 120, 48);
+      tintBlock(this.pauseButton, READY, 120, 48);
       ensureLabel(this.pauseButton, 'Caption', '暂停', 0, 0, 20);
     }
     if (!this.objectiveLabel) {
@@ -395,9 +414,19 @@ export class BattleHudController extends Component {
     const node = existing ?? this.node.getChildByName(name) ?? ensureNode(this.node, name, x, y, 120, 160);
     ensureNode(node, 'Frame', 0, 20, 96, 120);
     ensureNode(node, 'Badge', -28, 52, 28, 28);
-    ensureLabel(node, 'Name', '', 0, -36, 16);
+    ensureLabel(node, 'Name', '', 0, -40, 16);
     ensureLabel(node, 'Rage', '', 0, -58, 14);
-    ensureNode(node, 'RageBar', 0, -76, 72, 8);
+    const track = node.getChildByName('RageTrack') ?? ensureNode(node, 'RageTrack', 0, -76, 96, 12);
+    tintBlock(track, '#6B4F2A', 96, 12);
+    const bar = node.getChildByName('RageBar') ?? ensureNode(node, 'RageBar', -48, -76, 4, 12);
+    tintBlock(bar, READY, 4, 12);
     return node;
+  }
+
+  private raiseHud(): void {
+    ['HeroAvatar_Left', 'HeroAvatar_Right', 'Btn_Skill', 'Btn_Pause'].forEach((name) => {
+      const node = this.node.getChildByName(name);
+      node?.setSiblingIndex(Math.max(0, this.node.children.length - 1));
+    });
   }
 }

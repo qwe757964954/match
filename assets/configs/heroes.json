@@ -26,7 +26,7 @@
       "rarity": "N",
       "resonanceElement": "ice",
       "skillId": "skill_shuangling_frost_chime",
-      "unlock": { "type": "stageGift", "stage": 5, "reason": "第5关赠送" }
+      "unlock": { "type": "stageGift", "stage": 5, "reason": "通关第5关" }
     },
     {
       "id": "shuangyu",
@@ -71,7 +71,7 @@
       "rarity": "SR",
       "resonanceElement": "dark",
       "skillId": "skill_yingren_shadow_slash",
-      "unlock": { "type": "stage", "stage": 25, "reason": "25关解锁" }
+      "unlock": { "type": "stage", "stage": 25, "reason": "通关第25关" }
     }
   ]
 }

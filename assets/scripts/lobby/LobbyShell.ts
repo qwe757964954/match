@@ -1,7 +1,7 @@
 import { _decorator, Color, Component, Label, Node, Sprite, UITransform, Vec3 } from 'cc';
 import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
 import { SafeAreaHelper } from '../ui/SafeAreaHelper';
-import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, spriteSize, tintBlock } from '../ui/ShellWidgets';
+import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, spriteSize, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import { UiTokens } from '../ui/UiTokens';
 import layout from '../ui/p0Layout.json';
@@ -239,6 +239,12 @@ export class LobbyShell extends Component {
     });
   }
 
+  onDestroy(): void {
+    unbindTap(this.panelCamp?.getChildByName(CAMP_DEPLOY.nodeName) ?? null);
+    P0_TAB_ORDER.forEach((tab) => unbindTap(this.tabBar?.getChildByName(`Tab_${tab}`) ?? null));
+    listCampaignLevels().forEach((level) => unbindTap(this.panelAdventure?.getChildByName(`LevelNode_${level.id}`) ?? null));
+  }
+
   private paintCampSky(): void {
     const sky = this.node.getChildByName('CampSky');
     const size = campArtSize(CAMP_SKY_ART);
@@ -259,9 +265,13 @@ export class LobbyShell extends Component {
       const node = this.panelCamp?.getChildByName(building.nodeName) ?? null;
       const standee = node?.getChildByName('Standee') ?? node?.getChildByName('Block') ?? null;
       this.paintCampSprite(standee, building.sprite, building.width, building.height);
-      const captionY = campCaptionOffset(building.height);
+      const captionY = campCaptionOffset(building.sprite);
       node?.getChildByName('Caption')?.setPosition(new Vec3(0, captionY, 0));
-      node?.getChildByName('LockLabel')?.setPosition(new Vec3(0, captionY - 24, 0));
+      const lockLabel = node?.getChildByName('LockLabel') ?? null;
+      if (lockLabel) {
+        lockLabel.setPosition(new Vec3(0, captionY - 24, 0));
+        lockLabel.active = building.locked;
+      }
       const caption = node?.getChildByName('Caption')?.getComponent(Label);
       if (caption) {
         caption.string = building.caption;
@@ -333,6 +343,11 @@ export class LobbyShell extends Component {
     if (summary) {
       summary.active = false;
     }
+    if (this.tabBar && !this.tabBar.getChildByName('TabPlate')) {
+      const plate = ensureNode(this.tabBar, 'TabPlate', 0, layout.tabs[1]?.[1] ?? -550, 720, 120);
+      tintBlock(plate, '#E7D3B0', 720, 120);
+      plate.setSiblingIndex(0);
+    }
     P0_TAB_ORDER.forEach((tab, index) => {
       const at = layout.tabs[index];
       if (!at || !this.tabBar) {
@@ -382,7 +397,7 @@ export class LobbyShell extends Component {
       if (!this.panelCamp) {
         return;
       }
-      const captionY = campCaptionOffset(building.height);
+      const captionY = campCaptionOffset(building.sprite);
       const node = ensureNode(this.panelCamp, building.nodeName, building.x, building.y, building.width, building.height + 48);
       const standee = node.getChildByName('Standee') ?? node.getChildByName('Block');
       const body = standee ?? ensureNode(node, 'Standee', 0, 0, building.width, building.height);
@@ -391,8 +406,21 @@ export class LobbyShell extends Component {
       }
       body.setPosition(new Vec3(0, 0, 0));
       ensureLabel(node, 'Caption', building.caption, 0, captionY, 22);
-      ensureNode(node, 'LockIcon', 0, 28, 44, 44);
-      ensureLabel(node, 'LockLabel', '', 0, captionY - 24, 16);
+      const lock = node.getChildByName('LockIcon');
+      const lockLabel = node.getChildByName('LockLabel');
+      if (building.nodeName === 'Building_Blacksmith') {
+        const icon = lock ?? ensureNode(node, 'LockIcon', 0, 8, 44, 44);
+        icon.active = true;
+        const reason = lockLabel ?? ensureLabel(node, 'LockLabel', '', 0, captionY - 24, 16);
+        reason.node.active = true;
+      } else {
+        if (lock) {
+          lock.active = false;
+        }
+        if (lockLabel) {
+          lockLabel.active = false;
+        }
+      }
       if (building.nodeName === 'Building_MainHall') {
         ensureLabel(node, 'UpgradeLabel', '', 0, -150, 16);
       }

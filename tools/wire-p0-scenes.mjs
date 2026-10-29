@@ -498,14 +498,15 @@ function buildLobby(api) {
     api.ui(item, art.width, art.height + 64);
     const standee = api.node('Standee', item, 0, 0);
     api.sprite(standee, art.spriteFrame, art.width, art.height);
-    const capY = -Math.round(art.height / 2) - 22;
+    const capY = (typeof art.foot === 'number' ? art.foot : -Math.round(art.height / 2)) - 16;
     const cap = api.node('Caption', item, 0, capY);
     api.label(cap, buildingCaption[name], 22, 160);
-    const locked = name === 'Building_Blacksmith';
-    const lock = api.node('LockIcon', item, 0, 28, locked);
-    api.sprite(lock, sf('icon_lock.png'), INDEX['icon_lock.png'].width, INDEX['icon_lock.png'].height);
-    const reason = api.node('LockLabel', item, 0, capY - 24);
-    api.label(reason, locked ? '第10关后开启' : '', 16, 180);
+    if (name === 'Building_Blacksmith') {
+      const lock = api.node('LockIcon', item, 0, 8, true);
+      api.sprite(lock, sf('icon_lock.png'), INDEX['icon_lock.png'].width, INDEX['icon_lock.png'].height);
+      const reason = api.node('LockLabel', item, 0, capY - 24);
+      api.label(reason, '第10关后开启', 16, 180);
+    }
     if (name === 'Building_MainHall') {
       const upgrade = api.node('UpgradeLabel', item, 0, -150, false);
       api.label(upgrade, '', 16, 220);
@@ -542,6 +543,8 @@ function buildLobby(api) {
   });
   const tabs = api.node('TabBar', root, 0, 0);
   api.ui(tabs, 720, 140);
+  const tabPlate = api.node('TabPlate', tabs, 0, LAYOUT.tabs[1][1]);
+  api.colorSprite(tabPlate, hexRgb('#E7D3B0'), 720, 120);
   const tabFiles = {
     adventure: 'ui_tab_adventure_off.png',
     camp: 'ui_tab_camp_on.png',
@@ -629,17 +632,19 @@ function buildHero(api) {
 
 function mountPortrait(api, parent, name, x, y, active) {
   const node = api.node(name, parent, x, y, active);
-  api.ui(node, 120, 160);
-  const frame = api.node('Frame', node, 0, 20);
-  api.sprite(frame, sf('ui_card_hero_normal.png'), 96, 120);
-  const badge = api.node('Badge', node, -28, 52);
+  api.ui(node, 120, 168);
+  const frame = api.node('Frame', node, 0, 28);
+  api.sprite(frame, sf(active ? 'ui_card_hero_selected.png' : 'ui_card_hero_normal.png'), 96, 108);
+  const badge = api.node('Badge', node, -28, 58);
   api.sprite(badge, sf('badge_element_fire.png'), 28, 28);
-  const caption = api.node('Name', node, 0, -36);
+  const caption = api.node('Name', node, 0, -40);
   api.label(caption, active ? '烬蕊' : '', 16, 100);
   const rage = api.node('Rage', node, 0, -58);
   api.label(rage, active ? '怒气 0/8' : '', 14, 110);
-  const bar = api.node('RageBar', node, 0, -76);
-  api.colorSprite(bar, hexRgb('#E8B84A'), active ? 8 : 4, 8);
+  const track = api.node('RageTrack', node, 0, -76);
+  api.colorSprite(track, hexRgb('#6B4F2A'), 96, 12);
+  const bar = api.node('RageBar', node, -48, -76);
+  api.colorSprite(bar, hexRgb('#E8B84A'), active ? 4 : 0, 12);
   return node;
 }
 
@@ -679,20 +684,15 @@ function buildBattle(api) {
   const moves = api.node('MoveLabel', root, b.moves[0], b.moves[1]);
   api.label(moves, '步数 20', 22, 240);
   const pause = api.node('Btn_Pause', root, b.pause[0], b.pause[1]);
+  api.colorSprite(pause, hexRgb('#E8B84A'), 120, 48);
   const pauseCap = api.node('Caption', pause, 0, 0);
   api.label(pauseCap, '暂停', 20, 96);
   const objective = api.node('ObjectiveLabel', root, b.objective[0], b.objective[1]);
-  api.label(objective, '收集火焰 0/8', 22, 640, 88);
-  const flame = api.node('Hint_CollectFlame', root, b.flameHint[0], b.flameHint[1], true);
+  api.label(objective, '收集火焰 0/8', 22, 640, 48);
+  const flame = api.node('Hint_CollectFlame', root, b.flameHint[0], b.flameHint[1], false);
   api.sprite(flame, sf('ui_hint_collect_flame.png'), INDEX['ui_hint_collect_flame.png'].width, INDEX['ui_hint_collect_flame.png'].height);
   const boss = api.node('BossHpLabel', root, b.boss[0], b.boss[1]);
   api.label(boss, '', 20, 240);
-  const skill = api.node('Btn_Skill', root, b.skill[0], b.skill[1]);
-  api.colorSprite(skill, hexRgb('#A8A29E'), 520, 64);
-  const skillCap = api.node('Caption', skill, 0, 0);
-  api.label(skillCap, '烬蕊技能 · 引燃', 20, 480);
-  mountPortrait(api, root, 'HeroAvatar_Left', b.avatarL[0], b.avatarL[1], true);
-  mountPortrait(api, root, 'HeroAvatar_Right', b.avatarR[0], b.avatarR[1], false);
   const [boardW, boardH] = b.boardSize;
   const board = api.node('BoardContainer', root, b.board[0], b.board[1]);
   api.ui(board, boardW, boardH);
@@ -702,6 +702,12 @@ function buildBattle(api) {
   const tileRoot = api.node('TileRoot', board, 0, 0);
   api.ui(tileRoot, boardW, boardH);
   bakeBoard(api, tileRoot, boardW, boardH);
+  mountPortrait(api, root, 'HeroAvatar_Left', b.avatarL[0], b.avatarL[1], true);
+  mountPortrait(api, root, 'HeroAvatar_Right', b.avatarR[0], b.avatarR[1], false);
+  const skill = api.node('Btn_Skill', root, b.skill[0], b.skill[1]);
+  api.colorSprite(skill, hexRgb('#A8A29E'), 520, 64);
+  const skillCap = api.node('Caption', skill, 0, 0);
+  api.label(skillCap, '烬蕊技能 · 火花弹', 20, 480);
   const boardRefs = api.node('BoardSpriteRefs', root, 0, 3200, true);
   api.ui(boardRefs, 4, 4);
   for (const file of Object.keys(BOARD).sort()) {

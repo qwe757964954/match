@@ -1,7 +1,7 @@
 import { _decorator, Color, Component, Label, Node, UITransform, Vec3 } from 'cc';
 import heroesJson from '../../configs/heroes.json';
 import { maxSelectableHeroes } from '../domain/ProgressRules';
-import { applySprite, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, tintBlock } from '../ui/ShellWidgets';
+import { applySprite, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
 import { UiTokens } from '../ui/UiTokens';
@@ -57,6 +57,11 @@ export class HeroSelectController extends Component {
     if (this.blacksmithOverlay) {
       this.blacksmithOverlay.active = false;
     }
+  }
+
+  onDestroy(): void {
+    this.cards.forEach((_card, index) => unbindTap(this.heroGrid?.getChildByName(`HeroCard_${index}`) ?? null));
+    unbindTap(this.confirmButton);
   }
 
   private onConfirm(): void {

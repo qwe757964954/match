@@ -1,5 +1,5 @@
 import { _decorator, Component, Node, Vec3 } from 'cc';
-import { applySpriteBox, bindTap, captureSpriteLibrary, ensureNode } from '../ui/ShellWidgets';
+import { applySpriteBox, bindTap, captureSpriteLibrary, ensureNode, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import { tileVisual } from './board/boardSprites';
 import type { BoardCell, GridPos } from './board/BoardTypes';
@@ -97,6 +97,15 @@ export class BoardView extends Component {
     if (typeof this.node.layer === 'number') {
       refs.layer = this.node.layer;
     }
+  }
+
+  onDestroy(): void {
+    const root = this.tileRoot ?? this.node.getChildByName('TileRoot');
+    root?.children.forEach((tile) => {
+      unbindTap(tile);
+      unbindTap(tile.getChildByName('Gem'));
+      unbindTap(tile.getChildByName('Overlay'));
+    });
   }
 
   private onTap(row: number, col: number): void {

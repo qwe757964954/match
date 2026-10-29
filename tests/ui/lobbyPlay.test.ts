@@ -273,14 +273,14 @@ describe('lobby tabs, camp, and hero roster', () => {
     expect(rows.filter((row) => !row.locked).map((row) => row.heroId)).toEqual(['jinrui']);
     expect(rows.find((row) => row.heroId === 'shuangling')).toMatchObject({
       locked: true,
-      caption: '霜铃\n第5关赠送',
+      caption: '霜铃\n通关第5关',
     });
     expect(rows.find((row) => row.heroId === 'langge')?.locked).toBe(true);
     expect(rows.find((row) => row.heroId === 'yaoguang')?.locked).toBe(true);
     expect(rows.find((row) => row.heroId === 'yingren_blade')).toMatchObject({
       locked: true,
       sprite: 'ui_card_hero_locked.png',
-      caption: '影刃\n25关解锁',
+      caption: '影刃\n通关第25关',
     });
     const atFive = buildHeroRoster(heroesJson.heroes, 5, progress.unlockedHeroIds);
     expect(atFive.find((row) => row.heroId === 'shuangling')?.locked).toBe(false);
@@ -346,8 +346,17 @@ describe('Lobby scene shell', () => {
         height: campSprites[file].height,
       });
       const caption = child(scene, findNode(scene, name), 'Caption');
-      expect(caption?._lpos?.y).toBe(campCaptionOffset(campSprites[file].height));
+      expect(caption?._lpos?.y).toBe(campCaptionOffset(file));
+      const lock = child(scene, findNode(scene, name), 'LockIcon');
+      if (name === 'Building_Blacksmith') {
+        expect(lock?._active).toBe(true);
+        expect(child(scene, findNode(scene, name), 'LockLabel')).toBeTruthy();
+      } else {
+        expect(lock == null || lock._active === false).toBe(true);
+      }
     }
+    expect(findNode(scene, 'TabPlate')._name).toBe('TabPlate');
+    expect(text).not.toMatch(/视想|遥视怒/);
     expect(text).toContain(skyFrame);
     expect(child(scene, findNode(scene, 'P0SpriteRefs'), 'bld_main_hall.png')).toBeTruthy();
     expect(child(scene, findNode(scene, 'P0SpriteRefs'), CAMP_SKY_ART)).toBeTruthy();

@@ -2361,7 +2361,7 @@
       "a": 255
     },
     "_sharedMaterial": null,
-    "_string": "霜铃\n第5关赠送",
+    "_string": "霜铃\n通关第5关",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 18,
@@ -5006,7 +5006,7 @@
       "a": 255
     },
     "_sharedMaterial": null,
-    "_string": "影刃\n25关解锁",
+    "_string": "影刃\n通关第25关",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 18,

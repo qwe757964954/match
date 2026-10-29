@@ -59,7 +59,7 @@ export const CAMP_BUILDING_ART: Record<string, string> = {
   Building_Warehouse: 'bld_warehouse.png',
 };
 
-type CampSpriteEntry = { width: number; height: number };
+type CampSpriteEntry = { width: number; height: number; foot?: number };
 
 const CAMP_SPRITE_SIZES = campSprites as Record<string, CampSpriteEntry>;
 
@@ -71,9 +71,13 @@ export function campArtSize(file: string): CampSpriteEntry {
   return { width: size.width, height: size.height };
 }
 
-/** 立牌标题贴在贴图底边下面，避免压住建筑。 */
-export function campCaptionOffset(height: number): number {
-  return -Math.round(height / 2) - 22;
+/** 标题贴在立绘不透明区域的脚下，不贴在透明画布底边，避免漂到草地或别的建筑上。 */
+export function campCaptionOffset(file: string): number {
+  const foot = CAMP_SPRITE_SIZES[file]?.foot;
+  if (typeof foot !== 'number') {
+    return -40;
+  }
+  return foot - 16;
 }
 
 export interface AdventureNodeView {

@@ -352,7 +352,7 @@ describe('battle HUD copy and rage gate', () => {
     const jinrui = heroBattleSpec('jinrui');
     const shuangling = heroBattleSpec('shuangling');
     expect(jinrui?.name).toBe('烬蕊');
-    expect(skillButtonText('烬蕊', '引燃')).toBe('烬蕊技能 · 引燃');
+    expect(skillButtonText('烬蕊', '火花弹')).toBe('烬蕊技能 · 火花弹');
     const early = new BattleSession(main01 as LevelConfig, {
       random: () => 0.2,
       heroes: jinrui ? [jinrui] : [],
@@ -365,7 +365,7 @@ describe('battle HUD copy and rage gate', () => {
       heroes: jinrui ? [jinrui] : [],
       startingRage: 8,
     });
-    expect(ready.getState().skillText).toBe('烬蕊技能 · 引燃');
+    expect(ready.getState().skillText).toBe('烬蕊技能 · 火花弹');
     expect(ready.getState().skillReady).toBe(true);
     expect(ready.releaseSkill().skillReleased).toBe(true);
     const pair = new BattleSession(main01 as LevelConfig, {
@@ -373,7 +373,7 @@ describe('battle HUD copy and rage gate', () => {
       heroes: jinrui && shuangling ? [jinrui, shuangling] : [],
     });
     expect(pair.getState().heroes).toHaveLength(2);
-    expect(pair.getState().skillText).toBe('烬蕊技能 · 引燃');
+    expect(pair.getState().skillText).toBe('烬蕊技能 · 火花弹');
     expect(pair.setActiveHero('shuangling').skillText).toBe('霜铃技能 · 碎冰');
   });
 });
@@ -528,8 +528,17 @@ describe('settlement route', () => {
     expect(battle).toContain('BoardSpriteRefs');
     expect(battle).toContain('主线 · 第 1 关');
     expect(battle).toContain('收集火焰 0/8');
-    expect(battle).toContain('烬蕊技能 · 引燃');
+    expect(battle).toContain('烬蕊技能 · 火花弹');
     expect(battle).toContain('怒气 0/8');
+    expect(battle).toContain('暂停');
+    expect(battle).toContain('RageTrack');
+    expect(battle).toContain('Tile_7_7');
+    expect(battle).not.toContain('Tile_8_0');
+    expect(battle).not.toContain('引燃');
+    const scene = JSON.parse(battle) as Array<{ _name?: string; _active?: boolean }>;
+    expect(scene.find((obj) => obj._name === 'Hint_CollectFlame')?._active).toBe(false);
+    expect(scene.find((obj) => obj._name === 'HeroAvatar_Left')?._active).toBe(true);
+    expect(scene.find((obj) => obj._name === 'Btn_Pause')?._active).toBe(true);
     expect(battle).not.toContain('HP 100%');
     expect(battle).not.toContain('非正式训练副本');
     expect(battle).not.toContain('换位');

@@ -91,5 +91,19 @@ export function ensureLabel(parent: Node, name: string, text: string, x: number,
 }
 
 export function bindTap(node: Node | null, handler: () => void): void {
-  node?.on(Node.EventType.TOUCH_END, handler);
+  if (!node || node.active === false) {
+    return;
+  }
+  const ui = node.getComponent(UITransform) ?? node.addComponent(UITransform);
+  const width = ui.contentSize?.width ?? 0;
+  const height = ui.contentSize?.height ?? 0;
+  if (width < 1 || height < 1) {
+    ui.setContentSize(96, 48);
+  }
+  node.off(Node.EventType.TOUCH_END);
+  node.on(Node.EventType.TOUCH_END, handler);
+}
+
+export function unbindTap(node: Node | null): void {
+  node?.off(Node.EventType.TOUCH_END);
 }
