@@ -25,6 +25,34 @@ function cell(element: TileElement | null, extra: Partial<BoardCell> = {}): Boar
   return { element, ...extra };
 }
 
+function portalLevel(portalCount: number, rows: number, cols: number): LevelConfig {
+  return {
+    id: 'spec_portal',
+    name: 'portal',
+    mainlineIndex: 9,
+    moveLimit: 30,
+    recommendedResonance: 'fire',
+    board: { rows, cols },
+    obstacles: { portalCount },
+    objectives: [{ type: 'collectElement', element: 'fire', count: 12 }],
+  };
+}
+
+function portalPairing(portals: BoardCell[]): Array<Array<'a' | 'b'>> {
+  const groups = new Map<number, Array<'a' | 'b'>>();
+  for (const item of portals) {
+    const pair = item.portalPair ?? -1;
+    const sides = groups.get(pair) ?? [];
+    if (item.portalSide === 'a' || item.portalSide === 'b') {
+      sides.push(item.portalSide);
+    }
+    groups.set(pair, sides);
+  }
+  return [...groups.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, sides]) => [...sides].sort());
+}
+
 const GEM_FILES = [
   'gem_fire.png',
   'gem_ice.png',
@@ -36,7 +64,18 @@ const GEM_FILES = [
   'gem_special_line_v.png',
 ] as const;
 
-const OBSTACLE_FILES = ['obs_box.png', 'obs_chain.png', 'obs_ice_1.png', 'obs_ice_2.png'] as const;
+const OBSTACLE_FILES = [
+  'obs_box.png',
+  'obs_chain.png',
+  'obs_ice_1.png',
+  'obs_ice_2.png',
+  'obs_portal.png',
+  'obs_portal_a.png',
+  'obs_portal_b.png',
+  'obstacle_portal.png',
+  'obstacle_portal_a.png',
+  'obstacle_portal_b.png',
+] as const;
 
 describe('board sprites', () => {
   it('maps gems, specials, and obstacle layers onto the shipped filenames', () => {
@@ -61,6 +100,12 @@ describe('board sprites', () => {
     expect(tileVisual(cell(TileElement.Ice, { blocked: true, obstacle: 'ice', obstacleHp: 1 })).overlay).toBe(
       'obs_ice_1.png',
     );
+    expect(
+      tileVisual(cell(null, { blocked: true, obstacle: 'portal', portalSide: 'a', portalPair: 0 })),
+    ).toEqual({ gem: 'obs_portal_a.png', overlay: null });
+    expect(
+      tileVisual(cell(null, { blocked: true, obstacle: 'portal', portalSide: 'b', portalPair: 0 })),
+    ).toEqual({ gem: 'obs_portal_b.png', overlay: null });
     expect(tileVisual(cell(null)).gem).toBeNull();
   });
 
@@ -74,7 +119,7 @@ describe('board sprites', () => {
     expect(obstacles).toEqual([...OBSTACLE_FILES].sort());
     expect(Object.keys(boardIndex).sort()).toEqual([...gems, ...obstacles].sort());
     for (const name of Object.keys(boardIndex)) {
-      const folder = name.startsWith('obs_') ? 'obstacles' : 'gems';
+      const folder = name.startsWith('obs_') || name.startsWith('obstacle_') ? 'obstacles' : 'gems';
       const file = path.join(root, 'assets/textures', folder, name);
       const meta = JSON.parse(fs.readFileSync(`${file}.meta`, 'utf8')) as {
         importer: string;
@@ -228,11 +273,12 @@ describe('BattleSession outcomes', () => {
     expect(after.status).toBe('lose');
   });
 
-  it('places obstacle counts from the level file without inventing portals', () => {
+  it('places obstacle counts from the level file and pairs portals from portalCount', () => {
     const steady = () => 0.2;
     const ice = new BattleSession(main04 as LevelConfig, { random: steady }).getState();
     expect(ice.board.flat().filter((item) => item.obstacle === 'ice' && item.obstacleHp === 2)).toHaveLength(9);
     expect(ice.board.flat().some((item) => item.obstacle === 'chain' || item.obstacle === 'box')).toBe(false);
+    expect(ice.board.flat().some((item) => item.obstacle === 'portal')).toBe(false);
 
     const empty = new BattleSession(main05 as LevelConfig, { random: steady }).getState();
     expect(empty.board.flat().every((item) => !item.obstacle)).toBe(true);
@@ -242,11 +288,44 @@ describe('BattleSession outcomes', () => {
     expect(flat.filter((item) => item.obstacle === 'ice')).toHaveLength(5);
     expect(flat.filter((item) => item.obstacle === 'chain')).toHaveLength(4);
     expect(flat.filter((item) => item.obstacle === 'box')).toHaveLength(4);
-    expect(flat.every((item) => item.obstacle !== ('portal' as BoardCell['obstacle']))).toBe(true);
+    expect(portalPairing(flat.filter((item) => item.obstacle === 'portal'))).toEqual([
+      ['a', 'b'],
+      ['a', 'b'],
+      ['a', 'b'],
+    ]);
+    expect(flat.filter((item) => item.obstacle === 'portal').every((item) => item.blocked && item.element === null)).toBe(
+      true,
+    );
+
+    const chapter = new BattleSession(main10 as LevelConfig, { random: steady }).getState();
+    expect(portalPairing(chapter.board.flat().filter((item) => item.obstacle === 'portal'))).toEqual([
+      ['a', 'b'],
+      ['a', 'b'],
+    ]);
 
     expect(main01.moveLimit).toBe(20);
+    expect(main09.moveLimit).toBe(30);
+    expect(main09.obstacles?.portalCount).toBe(3);
+    expect(main09.objectives[0]?.count).toBe(12);
     expect(main10.moveLimit).toBe(18);
-    expect(main10.objectives[0].bossHp).toBe(220);
+    expect(main10.obstacles?.portalCount).toBe(2);
+    expect(main10.objectives[0]?.bossHp).toBe(220);
+  });
+
+  it('caps portal pairs at 3 and never leaves a lone portal', () => {
+    const steady = () => 0.2;
+    const over = new BattleSession(portalLevel(9, 8, 8), { random: steady }).getState();
+    expect(portalPairing(over.board.flat().filter((item) => item.obstacle === 'portal'))).toEqual([
+      ['a', 'b'],
+      ['a', 'b'],
+      ['a', 'b'],
+    ]);
+
+    const tight = new BattleSession(portalLevel(1, 1, 1), { random: steady }).getState();
+    expect(tight.board.flat().some((item) => item.obstacle === 'portal')).toBe(false);
+
+    const onePair = new BattleSession(portalLevel(4, 1, 2), { random: steady }).getState();
+    expect(portalPairing(onePair.board.flat().filter((item) => item.obstacle === 'portal'))).toEqual([['a', 'b']]);
   });
 });
 
@@ -279,6 +358,38 @@ describe('BoardModel obstacles and specials', () => {
     const boxed = new BoardModel({ rows: 3, cols: 3, seedBoard: seed, random: refill });
     boxed.trySwap({ row: 0, col: 2 }, { row: 1, col: 2 });
     expect(boxed.getCell(1, 0)?.obstacle ?? null).toBeNull();
+  });
+
+  it('keeps a portal pair on the board when a match lands beside it', () => {
+    const seed: BoardCell[][] = [
+      [cell(TileElement.Fire), cell(TileElement.Fire), cell(TileElement.Dark)],
+      [
+        cell(null, { blocked: true, obstacle: 'portal', portalSide: 'a', portalPair: 0 }),
+        cell(TileElement.Wind),
+        cell(TileElement.Fire),
+      ],
+      [
+        cell(TileElement.Ice),
+        cell(TileElement.Dark),
+        cell(null, { blocked: true, obstacle: 'portal', portalSide: 'b', portalPair: 0 }),
+      ],
+    ];
+    const model = new BoardModel({ rows: 3, cols: 3, seedBoard: seed, random: () => 0.45 });
+    expect(model.trySwap({ row: 0, col: 2 }, { row: 1, col: 2 }).ok).toBe(true);
+    expect(model.getCell(1, 0)).toMatchObject({
+      obstacle: 'portal',
+      portalSide: 'a',
+      portalPair: 0,
+      blocked: true,
+    });
+    expect(model.getCell(2, 2)).toMatchObject({
+      obstacle: 'portal',
+      portalSide: 'b',
+      portalPair: 0,
+      blocked: true,
+    });
+    expect(tileVisual(model.getCell(1, 0)!).gem).toBe('obs_portal_a.png');
+    expect(tileVisual(model.getCell(2, 2)!).gem).toBe('obs_portal_b.png');
   });
 
   it('turns a 4-match into a line gem and a 5-match into a bomb', () => {

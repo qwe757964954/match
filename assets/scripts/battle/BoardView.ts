@@ -10,7 +10,7 @@ const BOARD_PX = 640;
 const SPRITE_PX = 72;
 
 /**
- * 棋盘视图：TileRoot 下每格一块宝石，冰/锁链叠在上面，箱子用障碍图。
+ * 棋盘视图：TileRoot 下每格一块宝石，冰/锁链叠在上面，箱子和成对传送门用障碍图。
  * 触摸相邻两格交给对局会话交换。
  */
 @ccclass('BoardView')

@@ -13,10 +13,13 @@ export interface TileVisual {
   overlay: string | null;
 }
 
-/** 宝石层与障碍层用的切图文件名。箱子盖住宝石，冰和锁链叠在宝石上。 */
+/** 宝石层与障碍层用的切图文件名。箱子和传送门盖住格子，冰和锁链叠在宝石上。 */
 export function tileVisual(cell: BoardCell): TileVisual {
   if (cell.obstacle === 'box') {
     return { gem: 'obs_box.png', overlay: null };
+  }
+  if (cell.obstacle === 'portal') {
+    return { gem: cell.portalSide === 'b' ? 'obs_portal_b.png' : 'obs_portal_a.png', overlay: null };
   }
   let gem: string | null = null;
   if (cell.special === 'bomb') {

@@ -109,7 +109,7 @@ export class BoardModel {
     return removed;
   }
 
-  /** 指定障碍掉一层。冰会从完整冰变成裂冰。 */
+  /** 指定障碍掉一层。冰会从完整冰变成裂冰。传送门不参与掉层。 */
   chipObstacles(kind: ObstacleKind): TileElement[] {
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
@@ -391,7 +391,7 @@ export class BoardModel {
 
   private chipObstacle(row: number, col: number): void {
     const cell = this.grid[row][col];
-    if (!cell.obstacle) {
+    if (!cell.obstacle || cell.obstacle === 'portal') {
       return;
     }
     const hp = (cell.obstacleHp ?? 1) - 1;

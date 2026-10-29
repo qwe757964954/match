@@ -11,7 +11,10 @@ export const TILE_ELEMENT_COUNT = 5;
 
 export type GemSpecial = 'bomb' | 'line_h' | 'line_v';
 
-export type ObstacleKind = 'box' | 'chain' | 'ice';
+export type ObstacleKind = 'box' | 'chain' | 'ice' | 'portal';
+
+/** 传送门成对的两端：a 暖金，b 青绿 */
+export type PortalSide = 'a' | 'b';
 
 export interface BoardCell {
   /** null 表示空格（可下落/补子）；障碍格 blocked=true 且 element 可为 null */
@@ -21,6 +24,10 @@ export interface BoardCell {
   obstacle?: ObstacleKind | null;
   /** 冰层 2 为完整冰，1 为裂冰；箱子和锁链为 1 */
   obstacleHp?: number;
+  /** 传送门在一对里的一端 */
+  portalSide?: PortalSide | null;
+  /** 同一对传送门共用的序号，从 0 起 */
+  portalPair?: number;
 }
 
 export interface GridPos {

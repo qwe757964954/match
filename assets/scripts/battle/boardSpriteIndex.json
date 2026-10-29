@@ -82,5 +82,47 @@
     "width": 72,
     "height": 72,
     "bytes": 9892
+  },
+  "obs_portal.png": {
+    "uuid": "7a01d006-79c1-4a4f-a161-5133aa5f6b72",
+    "spriteFrame": "7a01d006-79c1-4a4f-a161-5133aa5f6b72@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 7736
+  },
+  "obs_portal_a.png": {
+    "uuid": "a92b2316-1cbd-48be-ac43-504e605b9801",
+    "spriteFrame": "a92b2316-1cbd-48be-ac43-504e605b9801@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 7736
+  },
+  "obs_portal_b.png": {
+    "uuid": "86ecda94-952e-44ff-a508-c92b4eda06f2",
+    "spriteFrame": "86ecda94-952e-44ff-a508-c92b4eda06f2@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 7954
+  },
+  "obstacle_portal.png": {
+    "uuid": "eb450af2-3a1e-4c96-aec9-2effd18c98cf",
+    "spriteFrame": "eb450af2-3a1e-4c96-aec9-2effd18c98cf@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 7736
+  },
+  "obstacle_portal_a.png": {
+    "uuid": "a6edfbb4-b273-49df-a6c6-303d683e2b7d",
+    "spriteFrame": "a6edfbb4-b273-49df-a6c6-303d683e2b7d@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 7736
+  },
+  "obstacle_portal_b.png": {
+    "uuid": "9183b45d-b8f1-42bc-a2e0-f35e911a333a",
+    "spriteFrame": "9183b45d-b8f1-42bc-a2e0-f35e911a333a@f9941",
+    "width": 72,
+    "height": 72,
+    "bytes": 7954
   }
 }

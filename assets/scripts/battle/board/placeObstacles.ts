@@ -12,9 +12,12 @@ function shuffle(count: number, random: () => number): number[] {
   return order;
 }
 
+/** 定稿：一关传送门最多 3 对，不按关卡文件以外的数量加铺。 */
+const MAX_PORTAL_PAIRS = 3;
+
 /**
- * 按关卡 obstacles 铺箱子、锁链、冰层。百分比向下取整，保证不超过 icePercent。
- * 没有传送门切图，portalCount 只保留在关卡里，不占格子。
+ * 按关卡 obstacles 铺箱子、锁链、冰层和成对传送门。
+ * 冰层百分比向下取整。传送门按 portalCount 成对占格（a 暖金 / b 青绿），最多 3 对；格子不够放下一对就停。
  */
 export function placeObstacles(board: BoardCell[][], level: LevelConfig, random: () => number): BoardCell[][] {
   const spec = level.obstacles;
@@ -72,5 +75,24 @@ export function placeObstacles(board: BoardCell[][], level: LevelConfig, random:
       obstacleHp: 2,
     };
   });
+  const requestedPairs = spec.portalCount ?? 0;
+  const pairs = requestedPairs > 0 ? Math.min(MAX_PORTAL_PAIRS, Math.floor(requestedPairs)) : 0;
+  for (let pair = 0; pair < pairs; pair++) {
+    const slots = take(2);
+    if (slots.length < 2) {
+      break;
+    }
+    const ends: Array<'a' | 'b'> = ['a', 'b'];
+    slots.forEach((index, end) => {
+      const pos = at(index);
+      grid[pos.row][pos.col] = {
+        element: null,
+        blocked: true,
+        obstacle: 'portal',
+        portalSide: ends[end],
+        portalPair: pair,
+      };
+    });
+  }
   return grid;
 }
