@@ -30,6 +30,10 @@ const FILES: LevelConfig[] = [
 
 const KIND = new Map(levelIndex.levels.map((entry) => [entry.id, entry.kind]));
 
+export function campaignChapterName(): string {
+  return levelIndex.chapterName;
+}
+
 export function listCampaignLevels(): CampaignLevel[] {
   return FILES.map((level) => ({
     ...level,

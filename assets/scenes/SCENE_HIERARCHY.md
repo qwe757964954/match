@@ -16,14 +16,19 @@ Canvas
 │   ├── ResourceLabel
 │   └── Btn_Battle         → HeroSelect
 ├── ContentRoot
-│   ├── Panel_Adventure    冒险 Tab 内容
+│   ├── Panel_Adventure    冒险 Tab 内容（无章地图，ChapterPad 色块占位）
+│   │   ├── ChapterPad          章底色块 + 章名
+│   │   └── LevelNode_main_01 … LevelNode_main_10
 │   ├── Panel_Camp         营地 Tab（默认显示）
-│   │   ├── Building_Barracks   兵营
+│   │   ├── Building_Barracks   兵营（色块）
 │   │   ├── Building_MainHall   主殿
 │   │   ├── Building_Tavern     酒馆
 │   │   ├── Building_Blacksmith 铁匠铺
-│   │   └── Building_Warehouse  仓库
+│   │   ├── Building_Warehouse  仓库
+│   │   └── Btn_Deploy          出战（当前主线关 → 选将）
 │   └── Panel_Hero         英雄 Tab
+│       ├── HeroHint            卡壳占位说明
+│       └── HeroRow_<heroId>    现有卡壳列表，立绘下批再换
 └── TabBar                 底栏：冒险 | 营地 | 英雄（无商店）
     ├── Tab_Adventure
     ├── Tab_Camp

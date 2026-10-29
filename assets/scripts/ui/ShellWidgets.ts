@@ -39,6 +39,24 @@ export function ensureNode(parent: Node, name: string, x: number, y: number, w: 
   return node;
 }
 
+/** 纯色块。不挂贴图文件，调用方场景里用引擎白图 + tint。 */
+export function tintBlock(node: Node | null, hex: string, w: number, h: number): void {
+  if (!node) {
+    return;
+  }
+  const sprite = node.getComponent(Sprite) ?? node.addComponent(Sprite);
+  sprite.type = 0;
+  sprite.sizeMode = 0;
+  sprite.color = new Color().fromHEX(hex);
+  const ui = node.getComponent(UITransform) ?? node.addComponent(UITransform);
+  ui.setContentSize(w, h);
+}
+
+export function applySpriteBox(node: Node | null, file: string, library: SpriteLibrary, w: number, h: number): void {
+  applySprite(node, file, library);
+  node?.getComponent(UITransform)?.setContentSize(w, h);
+}
+
 export function applySprite(node: Node | null, file: string, library: SpriteLibrary): void {
   if (!node) {
     return;

@@ -18,6 +18,7 @@ declare module 'cc' {
     on(type: string, cb: () => void): void;
     getChildByName(name: string): Node | null;
     addChild(child: Node): void;
+    setSiblingIndex(index: number): void;
     getComponent<T>(ctor: new (...args: any[]) => T): T | null;
     addComponent<T>(ctor: new (...args: any[]) => T): T;
     static EventType: { TOUCH_END: string };

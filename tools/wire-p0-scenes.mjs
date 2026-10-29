@@ -10,6 +10,15 @@ const LAYOUT = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/p0L
 const HEROES = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/configs/heroes.json'), 'utf8')).heroes;
 const LEVEL_INDEX = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/configs/levels/index.json'), 'utf8'));
 const BUILTIN = 'b730527c-3233-41c2-aaf7-7cdab58f9749@f9941';
+
+function hexRgb(hex) {
+  const h = String(hex).replace('#', '');
+  return {
+    r: parseInt(h.slice(0, 2), 16),
+    g: parseInt(h.slice(2, 4), 16),
+    b: parseInt(h.slice(4, 6), 16),
+  };
+}
 const LAYER = 524288;
 
 function readJson(rel) {
@@ -90,14 +99,14 @@ function makeScene(fill) {
       _anchorPoint: { __type__: 'cc.Vec2', x: 0.5, y: 0.5 },
       _id: `ui_${nodeId}`,
     });
-  const sprite = (nodeId, uuid, w, h) => {
+  const spriteBody = (nodeId, uuid, w, h, rgb) => {
     ui(nodeId, w, h);
     comp(nodeId, {
       __type__: 'cc.Sprite',
       _name: '',
       _srcBlendFactor: 2,
       _dstBlendFactor: 4,
-      _color: { __type__: 'cc.Color', r: 255, g: 255, b: 255, a: 255 },
+      _color: { __type__: 'cc.Color', r: rgb.r, g: rgb.g, b: rgb.b, a: 255 },
       _sharedMaterial: null,
       _spriteFrame: { __uuid__: uuid, __expectedType__: 'cc.SpriteFrame' },
       _type: 0,
@@ -112,6 +121,8 @@ function makeScene(fill) {
       _id: `sp_${nodeId}`,
     });
   };
+  const sprite = (nodeId, uuid, w, h) => spriteBody(nodeId, uuid, w, h, { r: 255, g: 255, b: 255 });
+  const colorSprite = (nodeId, rgb, w, h) => spriteBody(nodeId, BUILTIN, w, h, rgb);
   const label = (nodeId, text, size, w = 280) => {
     ui(nodeId, w, size + 10);
     comp(nodeId, {
@@ -193,7 +204,7 @@ function makeScene(fill) {
     _id: 'bg_sprite',
   });
 
-  const api = { node, ui, sprite, label, script, comp, objs, canvas };
+  const api = { node, ui, sprite, colorSprite, label, script, comp, objs, canvas };
   const rootId = fill(api);
 
   const lib = node('P0SpriteRefs', rootId, 0, 0, false);
@@ -413,6 +424,10 @@ function buildLobby(api) {
   api.ui(content, 720, 860);
   const adventure = api.node('Panel_Adventure', content, 0, 0, false);
   api.ui(adventure, 720, 700);
+  const pad = api.node('ChapterPad', adventure, LAYOUT.chapterPad.pos[0], LAYOUT.chapterPad.pos[1]);
+  api.colorSprite(pad, hexRgb(LAYOUT.chapterPad.color), LAYOUT.chapterPad.size[0], LAYOUT.chapterPad.size[1]);
+  const padCaption = api.node('Caption', pad, LAYOUT.chapterPad.caption[0], LAYOUT.chapterPad.caption[1]);
+  api.label(padCaption, LEVEL_INDEX.chapterName, 22, 280);
   LEVEL_INDEX.levels.forEach((entry, index) => {
     const level = readJson(`assets/configs/levels/${entry.file}`);
     const at = LAYOUT.levelNodes[index];
@@ -425,23 +440,48 @@ function buildLobby(api) {
   });
   const camp = api.node('Panel_Camp', content, 0, 0, true);
   api.ui(camp, 720, 700);
-  const buildings = [
-    ['Building_MainHall', '主殿'],
-    ['Building_Barracks', '兵营'],
-    ['Building_Tavern', '酒馆'],
-    ['Building_Blacksmith', '铁匠铺'],
-    ['Building_Warehouse', '仓库'],
-  ];
-  buildings.forEach(([name, text], index) => {
-    const at = LAYOUT.buildings[index];
-    const item = api.node(name, camp, at[1], at[2]);
+  const buildingCaption = {
+    Building_MainHall: '主殿',
+    Building_Barracks: '兵营',
+    Building_Tavern: '酒馆',
+    Building_Blacksmith: '铁匠铺',
+    Building_Warehouse: '仓库',
+  };
+  LAYOUT.buildings.forEach(([name, x, y]) => {
+    const item = api.node(name, camp, x, y);
+    api.ui(item, LAYOUT.buildingBlock[0], LAYOUT.buildingBlock[1]);
+    const block = api.node('Block', item, 0, 0);
+    api.colorSprite(block, hexRgb(LAYOUT.buildingColors[name]), LAYOUT.buildingBlock[0], LAYOUT.buildingBlock[1]);
     const cap = api.node('Caption', item, 0, 0);
-    api.label(cap, text, 22, 160);
+    api.label(cap, buildingCaption[name], 22, 160);
   });
+  const deploy = api.node('Btn_Deploy', camp, LAYOUT.campDeploy.pos[0], LAYOUT.campDeploy.pos[1]);
+  api.colorSprite(deploy, hexRgb(LAYOUT.campDeploy.color), LAYOUT.campDeploy.size[0], LAYOUT.campDeploy.size[1]);
+  const deployCap = api.node('Caption', deploy, 0, 0);
+  api.label(deployCap, LAYOUT.campDeploy.caption, 24, 200);
   const hero = api.node('Panel_Hero', content, 0, 0, false);
   api.ui(hero, 720, 700);
-  const heroHint = api.node('HeroHint', hero, 0, 80);
-  api.label(heroHint, '英雄在出战页编队', 22, 360);
+  const heroHint = api.node('HeroHint', hero, LAYOUT.heroRoster.hint[0], LAYOUT.heroRoster.hint[1]);
+  api.label(heroHint, '卡壳占位，立绘下批替换', 20, 360);
+  const unlocked = new Set(['jinrui', 'yanren', 'shuangling', 'shuangyu', 'fengxing', 'langge', 'yaoguang']);
+  HEROES.forEach((heroDef, index) => {
+    const at = LAYOUT.heroRoster.slots[index];
+    if (!at) {
+      return;
+    }
+    const locked = heroDef.id === 'yingren_blade' || !unlocked.has(heroDef.id);
+    const file = locked ? 'ui_card_hero_locked.png' : 'ui_card_hero_normal.png';
+    const [w, h] = LAYOUT.heroRoster.size;
+    const item = api.node(`HeroRow_${heroDef.id}`, hero, at[0], at[1]);
+    api.sprite(item, sf(file), w, h);
+    const badgeFile = `badge_element_${heroDef.element}.png`;
+    const badge = api.node('Badge', item, LAYOUT.heroRoster.badge[0], LAYOUT.heroRoster.badge[1]);
+    api.sprite(badge, sf(badgeFile), INDEX[badgeFile].width, INDEX[badgeFile].height);
+    const lock = api.node('LockIcon', item, LAYOUT.heroRoster.lock[0], LAYOUT.heroRoster.lock[1], locked);
+    api.sprite(lock, sf('icon_lock.png'), INDEX['icon_lock.png'].width, INDEX['icon_lock.png'].height);
+    const name = api.node('NameLabel', item, LAYOUT.heroRoster.name[0], LAYOUT.heroRoster.name[1]);
+    api.label(name, locked ? `${heroDef.name}\n未解锁` : heroDef.name, 18, 140);
+  });
   const tabs = api.node('TabBar', root, 0, 0);
   api.ui(tabs, 720, 140);
   const tabFiles = {

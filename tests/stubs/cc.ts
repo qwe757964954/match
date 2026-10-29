@@ -7,6 +7,7 @@ export const _decorator = {
 export class Component {}
 export class Node {
   static EventType = { TOUCH_END: 'touch-end' };
+  setSiblingIndex(_index: number): void {}
 }
 export class Label {}
 export class SpriteFrame {}
