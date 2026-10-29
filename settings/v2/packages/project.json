@@ -1,5 +1,5 @@
 {
-  "__version__": "1.0.4",
+  "__version__": "1.0.6",
   "general": {
     "designResolution": {
       "width": 720,
@@ -12,8 +12,5 @@
     "useDefineForClassFields": true,
     "allowDeclareFields": true,
     "preserveSymlinks": true
-  },
-  "layer": [
-    { "name": "DEFAULT", "value": 1 }
-  ]
+  }
 }
