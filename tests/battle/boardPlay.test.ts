@@ -12,6 +12,8 @@ import { battleObjectiveText, battleTitle, initialObjectiveSnapshot } from '../.
 import { BoardModel } from '../../assets/scripts/battle/board/BoardModel';
 import { tileVisual } from '../../assets/scripts/battle/board/boardSprites';
 import boardIndex from '../../assets/scripts/battle/boardSpriteIndex.json';
+import heroPortraits from '../../assets/scripts/ui/heroPortraitIndex.json';
+import uiIndex from '../../assets/scripts/ui/p0SpriteIndex.json';
 import type { BoardCell } from '../../assets/scripts/battle/board/BoardTypes';
 import { TileElement } from '../../assets/scripts/battle/board/BoardTypes';
 import { skillActionForHero } from '../../assets/scripts/battle/battleSkill';
@@ -22,6 +24,46 @@ import { createDefaultProgress } from '../../assets/scripts/platform/PlatformTyp
 import { P0_SETTLE } from '../../assets/scripts/ui/p0UiMap';
 
 const root = path.resolve(__dirname, '../..');
+
+type SceneNode = {
+  _name?: string;
+  _active?: boolean;
+  _children?: Array<{ __id__: number }>;
+  _components?: Array<{ __id__: number }>;
+  __type__?: string;
+  _string?: string;
+  _spriteFrame?: { __uuid__?: string };
+};
+
+function sceneChild(scene: SceneNode[], node: SceneNode | undefined, name: string): SceneNode | undefined {
+  for (const ref of node?._children ?? []) {
+    const next = scene[ref.__id__];
+    if (next?._name === name) {
+      return next;
+    }
+  }
+  return undefined;
+}
+
+function sceneSprite(scene: SceneNode[], node: SceneNode | undefined): SceneNode | undefined {
+  for (const ref of node?._components ?? []) {
+    const comp = scene[ref.__id__];
+    if (comp?.__type__ === 'cc.Sprite') {
+      return comp;
+    }
+  }
+  return undefined;
+}
+
+function sceneLabel(scene: SceneNode[], node: SceneNode | undefined): SceneNode | undefined {
+  for (const ref of node?._components ?? []) {
+    const comp = scene[ref.__id__];
+    if (comp?.__type__ === 'cc.Label') {
+      return comp;
+    }
+  }
+  return undefined;
+}
 
 function cell(element: TileElement | null, extra: Partial<BoardCell> = {}): BoardCell {
   return { element, ...extra };
@@ -535,10 +577,20 @@ describe('settlement route', () => {
     expect(battle).toContain('Tile_7_7');
     expect(battle).not.toContain('Tile_8_0');
     expect(battle).not.toContain('引燃');
-    const scene = JSON.parse(battle) as Array<{ _name?: string; _active?: boolean }>;
+    const scene = JSON.parse(battle) as SceneNode[];
     expect(scene.find((obj) => obj._name === 'Hint_CollectFlame')?._active).toBe(false);
     expect(scene.find((obj) => obj._name === 'HeroAvatar_Left')?._active).toBe(true);
     expect(scene.find((obj) => obj._name === 'Btn_Pause')?._active).toBe(true);
+    const left = scene.find((obj) => obj._name === 'HeroAvatar_Left');
+    const portrait = sceneChild(scene, left, 'Portrait');
+    const face = heroPortraits['portrait_jinrui.png'].spriteFrame;
+    const blank = uiIndex['ui_card_hero_selected.png'].spriteFrame;
+    expect(portrait?._active).toBe(true);
+    expect(sceneSprite(scene, portrait)?._spriteFrame?.__uuid__).toBe(face);
+    expect(sceneSprite(scene, portrait)?._spriteFrame?.__uuid__).not.toBe(blank);
+    expect(sceneLabel(scene, sceneChild(scene, left, 'Name'))?._string).toBe('烬蕊');
+    expect(scene.find((obj) => obj._name === 'HeroAvatar_Right')?._active).toBe(false);
+    expect(battle).toContain('portrait_jinrui.png');
     expect(battle).not.toContain('HP 100%');
     expect(battle).not.toContain('非正式训练副本');
     expect(battle).not.toContain('换位');

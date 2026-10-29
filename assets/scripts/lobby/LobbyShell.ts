@@ -160,12 +160,21 @@ export class LobbyShell extends Component {
       const kind = pill?.getChildByName('KindLabel')?.getComponent(Label);
       if (kind) {
         kind.string = item.caption;
+        kind.fontSize = 12;
+        kind.lineHeight = 14;
         kind.color = new Color().fromHEX(UiTokens.text.primary);
+        kind.node.setPosition(new Vec3(layout.pillKind[0], layout.pillKind[1], 0));
+        kind.node.getComponent(UITransform)?.setContentSize(70, 16);
       }
       const value = pill?.getChildByName('ValueLabel')?.getComponent(Label);
       if (value) {
         value.string = headerValue(item.id, progress);
+        value.fontSize = 18;
+        value.lineHeight = 20;
+        value.isBold = true;
         value.color = new Color().fromHEX(UiTokens.text.primary);
+        value.node.setPosition(new Vec3(layout.pillLabel[0], layout.pillLabel[1], 0));
+        value.node.getComponent(UITransform)?.setContentSize(78, 20);
       }
     });
   }
@@ -336,8 +345,8 @@ export class LobbyShell extends Component {
       }
       const pill = ensureNode(this.headerBar!, `Pill_${item.id}`, at[0], at[1], PILL_W, PILL_H);
       ensureNode(pill, 'Icon', layout.pillIcon[0], layout.pillIcon[1], 36, 36);
-      ensureLabel(pill, 'KindLabel', item.caption, layout.pillKind[0], layout.pillKind[1], 14);
-      ensureLabel(pill, 'ValueLabel', '', layout.pillLabel[0], layout.pillLabel[1], 16);
+      ensureLabel(pill, 'KindLabel', item.caption, layout.pillKind[0], layout.pillKind[1], 12);
+      ensureLabel(pill, 'ValueLabel', headerValue(item.id, getRun().progress), layout.pillLabel[0], layout.pillLabel[1], 18);
     });
     const summary = this.headerBar.getChildByName('ResourceLabel');
     if (summary) {
@@ -455,7 +464,7 @@ export class LobbyShell extends Component {
   }
 }
 
-function headerValue(id: string, progress: PlayerProgressSnapshot): string {
+export function headerValue(id: string, progress: PlayerProgressSnapshot): string {
   if (id === 'level') {
     return `${progress.level}`;
   }

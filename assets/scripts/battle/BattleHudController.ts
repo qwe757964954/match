@@ -1,4 +1,4 @@
-import { _decorator, Color, Component, Label, Node, UITransform, Vec3 } from 'cc';
+import { _decorator, Color, Component, Label, Node, Sprite, UITransform, Vec3 } from 'cc';
 import {
   battleObjectiveText,
   battleTitle,
@@ -26,6 +26,7 @@ const { ccclass, property } = _decorator;
 
 const READY = '#E8B84A';
 const LOCKED = '#A8A29E';
+const JINRU_PORTRAIT = 'portrait_jinrui.png';
 
 /**
  * 对局 HUD。标题是「主线 · 第 N 关」。目标条写关卡目标 + 进度，不单写 HP。
@@ -220,7 +221,20 @@ export class BattleHudController extends Component {
       return;
     }
     const frame = node.getChildByName('Frame');
-    applySpriteBox(frame, hero.active ? P0_HERO_CARDS.selected : P0_HERO_CARDS.normal, this.library, 96, 120);
+    applySpriteBox(frame, hero.active ? P0_HERO_CARDS.selected : P0_HERO_CARDS.normal, this.library, 96, 108);
+    const portrait = node.getChildByName('Portrait');
+    if (portrait) {
+      const showFace = hero.heroId === 'jinrui';
+      portrait.active = showFace;
+      if (showFace) {
+        portrait.setPosition(new Vec3(0, 36, 0));
+        applySpriteBox(portrait, JINRU_PORTRAIT, this.library, 80, 100);
+        const face = portrait.getComponent(Sprite);
+        if (face) {
+          face.color = new Color(255, 255, 255, 255);
+        }
+      }
+    }
     const badge = node.getChildByName('Badge');
     const badgeFile = P0_ELEMENT_BADGES[hero.element as ElementBadge];
     if (badge && badgeFile) {
@@ -412,8 +426,11 @@ export class BattleHudController extends Component {
 
   private mountAvatar(existing: Node | null, name: string, x: number, y: number): Node {
     const node = existing ?? this.node.getChildByName(name) ?? ensureNode(this.node, name, x, y, 120, 160);
-    ensureNode(node, 'Frame', 0, 20, 96, 120);
-    ensureNode(node, 'Badge', -28, 52, 28, 28);
+    ensureNode(node, 'Frame', 0, 28, 96, 108);
+    if (!node.getChildByName('Portrait')) {
+      ensureNode(node, 'Portrait', 0, 36, 80, 100);
+    }
+    ensureNode(node, 'Badge', -28, 58, 28, 28);
     ensureLabel(node, 'Name', '', 0, -40, 16);
     ensureLabel(node, 'Rage', '', 0, -58, 14);
     const track = node.getChildByName('RageTrack') ?? ensureNode(node, 'RageTrack', 0, -76, 96, 12);

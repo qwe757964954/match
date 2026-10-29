@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import heroesJson from '../../assets/configs/heroes.json';
 import main01 from '../../assets/configs/levels/main_01.json';
 import { createDefaultProgress } from '../../assets/scripts/platform/PlatformTypes';
+import { headerValue } from '../../assets/scripts/lobby/LobbyShell';
 import {
   CAMP_DEPLOY,
   CHAPTER_PAD,
@@ -98,6 +99,16 @@ function spriteOf(scene: SceneObj[], node: SceneObj): SceneObj | null {
   for (const ref of node._components ?? []) {
     const comp = scene[ref.__id__];
     if (comp?.__type__ === 'cc.Sprite') {
+      return comp;
+    }
+  }
+  return null;
+}
+
+function labelOf(scene: SceneObj[], node: SceneObj): SceneObj | null {
+  for (const ref of node._components ?? []) {
+    const comp = scene[ref.__id__];
+    if (comp?.__type__ === 'cc.Label') {
       return comp;
     }
   }
@@ -367,6 +378,27 @@ describe('Lobby scene shell', () => {
     const levelPill = findNode(scene, 'Pill_level');
     expect(child(scene, levelPill, 'KindLabel')).toBeTruthy();
     expect(text).toContain('等级');
+    const progress = createDefaultProgress();
+    for (const [id, sample] of [
+      ['level', headerValue('level', progress)],
+      ['wood', headerValue('wood', progress)],
+      ['ore', headerValue('ore', progress)],
+    ] as const) {
+      const pill = findNode(scene, `Pill_${id}`);
+      const kind = child(scene, pill, 'KindLabel');
+      const value = child(scene, pill, 'ValueLabel');
+      expect(kind?._lpos?.y).toBe(layout.pillKind[1]);
+      expect(value?._lpos?.y).toBe(layout.pillLabel[1]);
+      expect(labelOf(scene, value!)._string).toBe(sample);
+      const box = uiOf(scene, value!);
+      const bottom = (value?._lpos?.y ?? 0) - (box?._contentSize?.height ?? 0) / 2;
+      const top = (kind?._lpos?.y ?? 0) + (uiOf(scene, kind!)?._contentSize?.height ?? 0) / 2;
+      expect(bottom).toBeGreaterThan(-18);
+      expect(top).toBeLessThan(20);
+    }
+    expect(headerValue('level', progress)).toBe('8');
+    expect(headerValue('wood', progress)).toBe('1200');
+    expect(headerValue('ore', progress)).toBe('340');
     expect(findNode(scene, 'Btn_Deploy')._name).toBe('Btn_Deploy');
     expect(spriteOf(scene, findNode(scene, 'Btn_Deploy'))?._color).toMatchObject({ r: 232, g: 184, b: 74 });
 

@@ -2,9 +2,9 @@
   "headerTitle": [0, 528],
   "battleEntry": [250, 528],
   "pills": [[-240, 456], [0, 456], [240, 456]],
-  "pillIcon": [-52, 0],
-  "pillKind": [16, 10],
-  "pillLabel": [16, -10],
+  "pillIcon": [-50, 0],
+  "pillKind": [22, 9],
+  "pillLabel": [22, -7],
   "tabs": [[-210, -550], [0, -550], [210, -550]],
   "tabCaption": [0, -46],
   "levelNodes": [
