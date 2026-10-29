@@ -45,7 +45,7 @@ export function createDefaultProgress(): PlayerProgressSnapshot {
     level: 8,
     wood: 1200,
     ore: 340,
-    unlockedHeroIds: ['jinrui', 'yanren', 'shuangling', 'shuangyu', 'fengxing', 'langge', 'yaoguang'],
+    unlockedHeroIds: ['jinrui'],
     selectedHeroIds: [],
     mainlineStage: 1,
     firstDefeatBlacksmithUsed: false,

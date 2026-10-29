@@ -1,26 +1,36 @@
-import { _decorator, Component, director } from 'cc';
+import { _decorator, Component, Director, director } from 'cc';
 import { SceneNames } from './SceneNames';
 
 const { ccclass, property } = _decorator;
 
+/**
+ * 切场景延到本帧结束。点击回调里立刻 loadScene 会拆掉 Camera，
+ * 鼠标离开预览时 PointerEventDispatcher 仍按 cameraPriority 排序，读到 null。
+ */
+function loadWhenPointerSettles(scene: string): void {
+  director.once(Director.EVENT_END_FRAME, () => {
+    director.loadScene(scene);
+  });
+}
+
 @ccclass('SceneRouter')
 export class SceneRouter extends Component {
   static goLobby(): void {
-    director.loadScene(SceneNames.Lobby);
+    loadWhenPointerSettles(SceneNames.Lobby);
   }
 
   static goHeroSelect(): void {
-    director.loadScene(SceneNames.HeroSelect);
+    loadWhenPointerSettles(SceneNames.HeroSelect);
   }
 
   static goBattle(): void {
-    director.loadScene(SceneNames.Battle);
+    loadWhenPointerSettles(SceneNames.Battle);
   }
 
   @property
   targetScene = SceneNames.Lobby;
 
   loadTarget(): void {
-    director.loadScene(this.targetScene);
+    loadWhenPointerSettles(this.targetScene);
   }
 }

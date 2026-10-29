@@ -4,13 +4,18 @@ import { describe, expect, it } from 'vitest';
 import heroesJson from '../../assets/configs/heroes.json';
 import main01 from '../../assets/configs/levels/main_01.json';
 import { createDefaultProgress } from '../../assets/scripts/platform/PlatformTypes';
+import { headerValue } from '../../assets/scripts/lobby/LobbyShell';
 import {
   CAMP_DEPLOY,
   CHAPTER_PAD,
+  CAMP_BUILDING_ART,
+  CAMP_SKY_ART,
   buildAdventureNodes,
   buildCampBuildings,
   buildHeroRoster,
+  campCaptionOffset,
   deployTargetLevelId,
+  upgradeNeedLine,
   openAdventureNode,
   panelActive,
   tabBarItems,
@@ -18,6 +23,7 @@ import {
 import { confirmDeploy, createRun } from '../../assets/scripts/lobby/runRoute';
 import layout from '../../assets/scripts/ui/p0Layout.json';
 import spriteIndex from '../../assets/scripts/ui/p0SpriteIndex.json';
+import campSprites from '../../assets/scripts/ui/campSpriteIndex.json';
 
 const root = path.resolve(__dirname, '../..');
 const BUILTIN = 'b730527c-3233-41c2-aaf7-7cdab58f9749@f9941';
@@ -73,6 +79,12 @@ function findNode(scene: SceneObj[], name: string): SceneObj {
   return node;
 }
 
+function parentName(scene: SceneObj[], node: SceneObj): string | null {
+  const id = scene.indexOf(node);
+  const parent = scene.find((obj) => obj._children?.some((ref) => ref.__id__ === id));
+  return parent?._name ?? null;
+}
+
 function child(scene: SceneObj[], node: SceneObj, name: string): SceneObj | null {
   for (const ref of node._children ?? []) {
     const next = scene[ref.__id__];
@@ -87,6 +99,16 @@ function spriteOf(scene: SceneObj[], node: SceneObj): SceneObj | null {
   for (const ref of node._components ?? []) {
     const comp = scene[ref.__id__];
     if (comp?.__type__ === 'cc.Sprite') {
+      return comp;
+    }
+  }
+  return null;
+}
+
+function labelOf(scene: SceneObj[], node: SceneObj): SceneObj | null {
+  for (const ref of node._components ?? []) {
+    const comp = scene[ref.__id__];
+    if (comp?.__type__ === 'cc.Label') {
       return comp;
     }
   }
@@ -133,7 +155,8 @@ describe('adventure chapter nodes', () => {
     const nodes = buildAdventureNodes(1);
     expect(nodes.map((node) => node.levelId)).toEqual([...LEVEL_IDS]);
     expect(nodes.map((node) => node.nodeName)).toEqual(LEVEL_IDS.map((id) => `LevelNode_${id}`));
-    expect(main01.objectives.some((objective) => objective.type === 'defeatBoss')).toBe(true);
+    expect(main01.objectives.some((objective) => objective.type === 'defeatBoss')).toBe(false);
+    expect(main01.objectives[0]).toMatchObject({ type: 'collectElement', element: 'fire', count: 8 });
     expect(nodes.find((node) => node.levelId === 'main_01')).toMatchObject({
       visual: 'current',
       sprite: 'ui_level_node_current.png',
@@ -229,6 +252,19 @@ describe('lobby tabs, camp, and hero roster', () => {
       'Building_Warehouse',
     ]);
     expect(buildCampBuildings().every((building) => building.color.startsWith('#'))).toBe(true);
+    expect(buildCampBuildings().map((building) => building.sprite)).toEqual([
+      'bld_main_hall.png',
+      'bld_barracks.png',
+      'bld_tavern.png',
+      'bld_blacksmith.png',
+      'bld_warehouse.png',
+    ]);
+    const hall = buildCampBuildings().find((building) => building.nodeName === 'Building_MainHall');
+    expect(hall).toMatchObject({
+      sprite: CAMP_BUILDING_ART.Building_MainHall,
+      width: campSprites['bld_main_hall.png'].width,
+      height: campSprites['bld_main_hall.png'].height,
+    });
     expect(CAMP_DEPLOY.caption).toBe('出战');
     expect(deployTargetLevelId(1)).toBe('main_01');
     expect(deployTargetLevelId(10)).toBe('main_10');
@@ -245,16 +281,32 @@ describe('lobby tabs, camp, and hero roster', () => {
       sprite: 'ui_card_hero_normal.png',
       nodeName: 'HeroRow_jinrui',
     });
+    expect(rows.filter((row) => !row.locked).map((row) => row.heroId)).toEqual(['jinrui']);
+    expect(rows.find((row) => row.heroId === 'shuangling')).toMatchObject({
+      locked: true,
+      caption: '霜铃\n通关第5关',
+    });
+    expect(rows.find((row) => row.heroId === 'langge')?.locked).toBe(true);
+    expect(rows.find((row) => row.heroId === 'yaoguang')?.locked).toBe(true);
     expect(rows.find((row) => row.heroId === 'yingren_blade')).toMatchObject({
       locked: true,
       sprite: 'ui_card_hero_locked.png',
-      caption: '影刃\n未解锁',
+      caption: '影刃\n通关第25关',
     });
+    const atFive = buildHeroRoster(heroesJson.heroes, 5, progress.unlockedHeroIds);
+    expect(atFive.find((row) => row.heroId === 'shuangling')?.locked).toBe(false);
+    expect(atFive.find((row) => row.heroId === 'yanren')?.locked).toBe(true);
+  });
+
+  it('labels an upgrade quote only when the cost is not a copy of stock', () => {
+    expect(upgradeNeedLine(null, { wood: 1200, ore: 340 })).toBeNull();
+    expect(upgradeNeedLine({ wood: 1200, ore: 340 }, { wood: 1200, ore: 340 })).toBeNull();
+    expect(upgradeNeedLine({ wood: 80, ore: 20 }, { wood: 1200, ore: 340 })).toBe('升级需 木材 80 · 矿石 20');
   });
 });
 
 describe('Lobby scene shell', () => {
-  it('bakes the chapter map under the ten level nodes and leaves camp on color blocks', () => {
+  it('bakes the chapter map under the ten level nodes and a sky camp of standees', () => {
     const scene = loadLobby();
     const text = fs.readFileSync(path.join(root, 'assets/scenes/Lobby.scene'), 'utf8');
     expect(text).not.toMatch(/bigmap|Demo3\.8|chapter_map|map_bg/);
@@ -283,9 +335,78 @@ describe('Lobby scene shell', () => {
       expect(uiOf(scene, node)?._contentSize).toMatchObject({ width: 72, height: 72 });
     });
 
+    const sky = findNode(scene, 'CampSky');
+    const skyFrame = campSprites[CAMP_SKY_ART].spriteFrame;
+    expect(spriteOf(scene, sky)?._spriteFrame?.__uuid__).toBe(skyFrame);
+    expect(spriteOf(scene, sky)?._spriteFrame?.__uuid__).not.toBe(BUILTIN);
+    expect(spriteOf(scene, sky)?._color).toMatchObject({ r: 255, g: 255, b: 255 });
+    expect(uiOf(scene, sky)?._contentSize).toMatchObject({
+      width: campSprites[CAMP_SKY_ART].width,
+      height: campSprites[CAMP_SKY_ART].height,
+    });
+    expect(parentName(scene, sky)).toBe('LobbyRoot');
+    expect(findNode(scene, 'CampGround')._active).toBe(false);
     for (const name of ['Building_MainHall', 'Building_Barracks', 'Building_Tavern', 'Building_Blacksmith', 'Building_Warehouse']) {
-      expect(child(scene, findNode(scene, name), 'Block')).toBeTruthy();
+      const file = CAMP_BUILDING_ART[name];
+      const standee = child(scene, findNode(scene, name), 'Standee');
+      expect(standee).toBeTruthy();
+      expect(spriteOf(scene, standee!)?._spriteFrame?.__uuid__).toBe(campSprites[file].spriteFrame);
+      expect(spriteOf(scene, standee!)?._color).toMatchObject({ r: 255, g: 255, b: 255 });
+      expect(uiOf(scene, standee!)?._contentSize).toMatchObject({
+        width: campSprites[file].width,
+        height: campSprites[file].height,
+      });
+      const caption = child(scene, findNode(scene, name), 'Caption');
+      expect(caption?._lpos?.y).toBe(campCaptionOffset(file));
+      const lock = child(scene, findNode(scene, name), 'LockIcon');
+      if (name === 'Building_Blacksmith') {
+        expect(lock?._active).toBe(true);
+        expect(child(scene, findNode(scene, name), 'LockLabel')).toBeTruthy();
+      } else {
+        expect(lock == null || lock._active === false).toBe(true);
+      }
     }
+    expect(findNode(scene, 'TabPlate')._name).toBe('TabPlate');
+    expect(text).not.toMatch(/视想|遥视怒/);
+    expect(text).toContain(skyFrame);
+    expect(child(scene, findNode(scene, 'P0SpriteRefs'), 'bld_main_hall.png')).toBeTruthy();
+    expect(child(scene, findNode(scene, 'P0SpriteRefs'), CAMP_SKY_ART)).toBeTruthy();
+    expect(scene.some((obj) => obj._name === 'Btn_Battle')).toBe(false);
+    expect(text).not.toContain('等级 8 · 木材 1200 · 矿石 340');
+    expect(text).toContain('第10关后开启');
+    expect(scene.filter((obj) => obj.__type__ === 'cc.Label' && obj._string === '出战')).toHaveLength(1);
+    const levelPill = findNode(scene, 'Pill_level');
+    expect(child(scene, levelPill, 'KindLabel')).toBeTruthy();
+    expect(text).toContain('等级');
+    const progress = createDefaultProgress();
+    for (const [id, sample] of [
+      ['level', headerValue('level', progress)],
+      ['wood', headerValue('wood', progress)],
+      ['ore', headerValue('ore', progress)],
+    ] as const) {
+      const pill = findNode(scene, `Pill_${id}`);
+      const kind = child(scene, pill, 'KindLabel');
+      const value = child(scene, pill, 'ValueLabel');
+      expect(kind?._lpos?.y).toBe(layout.pillKind[1]);
+      expect(value?._lpos?.y).toBe(layout.pillLabel[1]);
+      expect(value?._active).toBe(true);
+      const valueLabel = labelOf(scene, value!);
+      const kindLabel = labelOf(scene, kind!);
+      expect(valueLabel?._string).toBe(sample);
+      expect(valueLabel?._overflow).toBe(0);
+      expect(valueLabel?._isBold).toBe(false);
+      expect(valueLabel?._fontSize).toBe(16);
+      expect(valueLabel?._color).toMatchObject({ r: 61, g: 52, b: 41, a: 255 });
+      const box = uiOf(scene, value!);
+      expect(valueLabel?._lineHeight ?? 0).toBeLessThan(box?._contentSize?.height ?? 0);
+      const glyphBottom = (value?._lpos?.y ?? 0) - (valueLabel?._lineHeight ?? 0) / 2;
+      const glyphTop = (kind?._lpos?.y ?? 0) + (kindLabel?._lineHeight ?? 0) / 2;
+      expect(glyphBottom).toBeGreaterThan(-18);
+      expect(glyphTop).toBeLessThan(20);
+    }
+    expect(headerValue('level', progress)).toBe('8');
+    expect(headerValue('wood', progress)).toBe('1200');
+    expect(headerValue('ore', progress)).toBe('340');
     expect(findNode(scene, 'Btn_Deploy')._name).toBe('Btn_Deploy');
     expect(spriteOf(scene, findNode(scene, 'Btn_Deploy'))?._color).toMatchObject({ r: 232, g: 184, b: 74 });
 

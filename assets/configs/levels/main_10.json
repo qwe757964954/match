@@ -34,6 +34,7 @@
       "type": "defeatBoss",
       "bossId": "frost_guard",
       "bossHp": 220,
+      "label": "击败冰霜守卫",
       "description": "击败冰霜守卫（章末）；紧但有路径；无新障碍；失败送免费铁匠再战且不扣进度"
     }
   ]

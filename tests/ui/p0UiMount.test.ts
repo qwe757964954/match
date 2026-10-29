@@ -19,6 +19,26 @@ import { compressUuid } from '../../tools/cocos-uuid.mjs';
 const root = path.resolve(__dirname, '../..');
 
 describe('P0 UI mount', () => {
+  it('keeps the teaching protagonist named 烬蕊', () => {
+    const readTree = (dir: string): string =>
+      fs
+        .readdirSync(dir, { withFileTypes: true })
+        .map((entry) => {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            return readTree(full);
+          }
+          if (!/\.(ts|json|scene)$/.test(entry.name)) {
+            return '';
+          }
+          return fs.readFileSync(full, 'utf8');
+        })
+        .join('\n');
+    const blob = ['assets/configs', 'assets/scripts', 'assets/scenes'].map((rel) => readTree(path.join(root, rel))).join('\n');
+    expect(blob).not.toMatch(/炽蕊|织蓝/);
+    expect(blob).toContain('烬蕊');
+  });
+
   it('keeps header resources to level, wood, and ore', () => {
     const files = headerResourceFiles();
     expect(files).toEqual(['icon_res_level.png', 'icon_res_wood.png', 'icon_res_ore.png', 'ui_pill_res_bg.png']);
@@ -76,6 +96,11 @@ describe('P0 UI mount', () => {
   it('uses card, tab, and level-node sprites from the mounted set', () => {
     const progress = createDefaultProgress();
     const cards = buildHeroSelectCards(heroesJson.heroes, progress.mainlineStage, progress.unlockedHeroIds);
+    expect(cards).toHaveLength(8);
+    expect(cards.filter((card) => !card.locked).map((card) => card.heroId)).toEqual(['jinrui']);
+    expect(cards.find((card) => card.heroId === 'jinrui')?.rarity).toBe('N');
+    expect(cards.find((card) => card.heroId === 'langge')?.locked).toBe(true);
+    expect(cards.find((card) => card.heroId === 'yaoguang')?.locked).toBe(true);
     expect(cards.map((card) => card.sprite)).toContain('ui_card_hero_selected.png');
     expect(cards.map((card) => card.sprite)).toContain('ui_card_hero_locked.png');
     expect(cards.some((card) => card.heroId === 'yingren_blade' && card.locked)).toBe(true);
@@ -84,7 +109,9 @@ describe('P0 UI mount', () => {
     expect(visualForLevel({ mainlineIndex: 3, progressStage: 3, hasBossObjective: true })).toBe('boss');
     expect(visualForLevel({ mainlineIndex: 3, progressStage: 4, hasBossObjective: true })).toBe('cleared');
     const flame = listCampaignLevels().filter((level) => levelCollectsFlame(level)).map((level) => level.id);
-    expect(flame).toContain('main_03');
+    expect(flame).toContain('main_01');
+    expect(flame).toContain('main_02');
+    expect(flame).not.toContain('main_03');
     expect(flame).not.toContain('main_10');
   });
 });

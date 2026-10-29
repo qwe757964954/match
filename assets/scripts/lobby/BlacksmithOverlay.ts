@@ -1,5 +1,5 @@
 import { _decorator, Component, Label, Node } from 'cc';
-import { applySprite, bindTap, captureSpriteLibrary, ensureLabel, ensureNode } from '../ui/ShellWidgets';
+import { applySprite, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, unbindTap } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
 import { P0_SMITH, P0_SPRITE_LIB_NODE } from '../ui/p0UiMap';
 import { SceneRouter } from './SceneRouter';
@@ -26,6 +26,11 @@ export class BlacksmithOverlay extends Component {
 
   onLoad(): void {
     this.mount();
+  }
+
+  onDestroy(): void {
+    unbindTap(this.goButton);
+    unbindTap(this.skipButton);
   }
 
   showFromDefeat(): void {

@@ -1,7 +1,7 @@
-import { _decorator, Color, Component, Label, Node, Sprite, UITransform } from 'cc';
+import { _decorator, Color, Component, Label, Node, Sprite, UITransform, Vec3 } from 'cc';
 import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
 import { SafeAreaHelper } from '../ui/SafeAreaHelper';
-import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, spriteSize, tintBlock } from '../ui/ShellWidgets';
+import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, spriteSize, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import { UiTokens } from '../ui/UiTokens';
 import layout from '../ui/p0Layout.json';
@@ -17,8 +17,11 @@ import heroesJson from '../../configs/heroes.json';
 import { listCampaignLevels } from './campaignLevels';
 import {
   CAMP_DEPLOY,
+  CAMP_SKY_ART,
   CHAPTER_PAD,
   HERO_ROSTER_HINT,
+  campArtSize,
+  campCaptionOffset,
   buildAdventureNodes,
   buildCampBuildings,
   buildHeroRoster,
@@ -26,6 +29,7 @@ import {
   openAdventureNode,
   panelActive,
   tabBarItems,
+  upgradeNeedLine,
 } from './lobbyPlay';
 import { LobbyTabId } from './SceneNames';
 import { SceneRouter } from './SceneRouter';
@@ -37,7 +41,7 @@ const PILL_W = 160;
 const PILL_H = 48;
 
 /**
- * 大厅三 Tab：顶栏仅等级 / 木材 / 矿石，底栏 冒险|营地|英雄，冒险页关卡节点。
+ * 大厅三 Tab：顶栏仅等级 / 木材 / 矿石。营地是天空底 + 五栋立牌，出战只留营地一颗。
  */
 @ccclass('LobbyShell')
 export class LobbyShell extends Component {
@@ -62,12 +66,6 @@ export class LobbyShell extends Component {
   @property(Label)
   titleLabel: Label | null = null;
 
-  @property(Label)
-  resourceLabel: Label | null = null;
-
-  @property(Node)
-  battleEntryButton: Node | null = null;
-
   private activeTab: LobbyTabId = 'camp';
   private library: SpriteLibrary = new Map();
 
@@ -78,9 +76,14 @@ export class LobbyShell extends Component {
     this.refreshHeader();
     this.refreshChapterPad();
     this.refreshLevelNodes();
+    this.refreshCamp();
+    this.paintCampSky();
     this.refreshHeroRoster();
     this.switchTab(this.activeTab);
-    bindTap(this.battleEntryButton, () => this.enterCurrentLevel());
+    const legacyBattle = this.headerBar?.getChildByName('Btn_Battle') ?? null;
+    if (legacyBattle) {
+      legacyBattle.active = false;
+    }
     bindTap(this.panelCamp?.getChildByName(CAMP_DEPLOY.nodeName) ?? null, () => this.enterCurrentLevel());
     this.bindLevelNodes();
     P0_TAB_ORDER.forEach((tab) => {
@@ -100,6 +103,10 @@ export class LobbyShell extends Component {
     if (this.panelHero) {
       this.panelHero.active = panels.hero;
     }
+    const sky = this.node.getChildByName('CampSky');
+    if (sky) {
+      sky.active = tab === 'camp';
+    }
     this.refreshTabs();
     this.refreshHeader();
   }
@@ -116,7 +123,7 @@ export class LobbyShell extends Component {
     this.switchTab('hero');
   }
 
-  /** 营地出战 / 顶栏出战：当前主线关进选人。 */
+  /** 营地出战：当前主线关进选人。顶栏不再放第二颗出战。 */
   enterCurrentLevel(): void {
     const levelId = deployTargetLevelId(getRun().progress.mainlineStage);
     if (!levelId) {
@@ -140,19 +147,43 @@ export class LobbyShell extends Component {
     if (this.titleLabel) {
       this.titleLabel.string = title;
     }
-    if (this.resourceLabel) {
-      this.resourceLabel.string = headerLine(progress);
+    const summary = this.headerBar?.getChildByName('ResourceLabel');
+    if (summary) {
+      summary.active = false;
     }
-    P0_HEADER_RESOURCES.forEach((item, index) => {
+    P0_HEADER_RESOURCES.forEach((item) => {
       const pill = this.headerBar?.getChildByName(`Pill_${item.id}`) ?? null;
       applySprite(pill, P0_PILL_BG, this.library);
       const size = spriteSize(P0_PILL_BG);
       pill?.getComponent(UITransform)?.setContentSize(size.width, size.height);
-      applySprite(pill?.getChildByName('Icon') ?? null, item.icon, this.library);
+      applySpriteBox(pill?.getChildByName('Icon') ?? null, item.icon, this.library, 36, 36);
+      const kind = pill?.getChildByName('KindLabel')?.getComponent(Label);
+      if (kind) {
+        kind.string = item.caption;
+        kind.fontSize = 12;
+        kind.lineHeight = 16;
+        kind.overflow = 0;
+        kind.enableWrapText = false;
+        kind.isBold = false;
+        kind.color = new Color().fromHEX(UiTokens.text.primary);
+        kind.node.active = true;
+        kind.node.setPosition(new Vec3(layout.pillKind[0], layout.pillKind[1], 0));
+        kind.node.getComponent(UITransform)?.setContentSize(72, 18);
+      }
       const value = pill?.getChildByName('ValueLabel')?.getComponent(Label);
       if (value) {
+        // CLAMP (overflow 1) drops the glyphs when lineHeight >= the label height.
+        // That hid 8 / 1200 / 340 even though the string was already assigned.
         value.string = headerValue(item.id, progress);
+        value.fontSize = 16;
+        value.lineHeight = 20;
+        value.overflow = 0;
+        value.enableWrapText = false;
+        value.isBold = false;
         value.color = new Color().fromHEX(UiTokens.text.primary);
+        value.node.active = true;
+        value.node.setPosition(new Vec3(layout.pillLabel[0], layout.pillLabel[1], 0));
+        value.node.getComponent(UITransform)?.setContentSize(84, 24);
       }
     });
   }
@@ -219,6 +250,68 @@ export class LobbyShell extends Component {
       if (name) {
         name.string = row.caption;
       }
+      const rarity = node?.getChildByName('RarityLabel')?.getComponent(Label);
+      if (rarity) {
+        rarity.string = row.rarity;
+      }
+    });
+  }
+
+  onDestroy(): void {
+    unbindTap(this.panelCamp?.getChildByName(CAMP_DEPLOY.nodeName) ?? null);
+    P0_TAB_ORDER.forEach((tab) => unbindTap(this.tabBar?.getChildByName(`Tab_${tab}`) ?? null));
+    listCampaignLevels().forEach((level) => unbindTap(this.panelAdventure?.getChildByName(`LevelNode_${level.id}`) ?? null));
+  }
+
+  private paintCampSky(): void {
+    const sky = this.node.getChildByName('CampSky');
+    const size = campArtSize(CAMP_SKY_ART);
+    this.paintCampSprite(sky, CAMP_SKY_ART, size.width, size.height);
+  }
+
+  private paintCampSprite(node: Node | null, file: string, w: number, h: number): void {
+    applySpriteBox(node, file, this.library, w, h);
+    const sprite = node?.getComponent(Sprite);
+    if (sprite) {
+      sprite.color = new Color(255, 255, 255, 255);
+    }
+  }
+
+  private refreshCamp(): void {
+    const progress = getRun().progress;
+    buildCampBuildings(progress.mainlineStage).forEach((building) => {
+      const node = this.panelCamp?.getChildByName(building.nodeName) ?? null;
+      const standee = node?.getChildByName('Standee') ?? node?.getChildByName('Block') ?? null;
+      this.paintCampSprite(standee, building.sprite, building.width, building.height);
+      const captionY = campCaptionOffset(building.sprite);
+      node?.getChildByName('Caption')?.setPosition(new Vec3(0, captionY, 0));
+      const lockLabel = node?.getChildByName('LockLabel') ?? null;
+      if (lockLabel) {
+        lockLabel.setPosition(new Vec3(0, captionY - 24, 0));
+        lockLabel.active = building.locked;
+      }
+      const caption = node?.getChildByName('Caption')?.getComponent(Label);
+      if (caption) {
+        caption.string = building.caption;
+      }
+      const lock = node?.getChildByName('LockIcon') ?? null;
+      if (lock) {
+        lock.active = building.locked;
+        if (building.locked) {
+          applySprite(lock, P0_HERO_CARDS.lockIcon, this.library);
+        }
+      }
+      const reason = node?.getChildByName('LockLabel')?.getComponent(Label);
+      if (reason) {
+        reason.string = building.lockText ?? '';
+        reason.node.active = !!building.lockText;
+      }
+      const upgrade = node?.getChildByName('UpgradeLabel')?.getComponent(Label);
+      if (upgrade) {
+        const line = building.nodeName === 'Building_MainHall' ? upgradeNeedLine(null, progress) : null;
+        upgrade.string = line ?? '';
+        upgrade.node.active = !!line;
+      }
     });
   }
 
@@ -250,10 +343,9 @@ export class LobbyShell extends Component {
     }
     this.titleLabel =
       this.titleLabel ?? ensureLabel(this.headerBar, 'TitleLabel', '英雄营地', layout.headerTitle[0], layout.headerTitle[1], 28);
-    this.battleEntryButton = this.battleEntryButton ?? this.headerBar.getChildByName('Btn_Battle');
-    if (!this.battleEntryButton) {
-      this.battleEntryButton = ensureNode(this.headerBar, 'Btn_Battle', layout.battleEntry[0], layout.battleEntry[1], 120, 48);
-      ensureLabel(this.battleEntryButton, 'Caption', '出战', 0, 0, 22);
+    const legacyBattle = this.headerBar.getChildByName('Btn_Battle');
+    if (legacyBattle) {
+      legacyBattle.active = false;
     }
     P0_HEADER_RESOURCES.forEach((item, index) => {
       const at = layout.pills[index];
@@ -261,11 +353,19 @@ export class LobbyShell extends Component {
         return;
       }
       const pill = ensureNode(this.headerBar!, `Pill_${item.id}`, at[0], at[1], PILL_W, PILL_H);
-      ensureNode(pill, 'Icon', layout.pillIcon[0], layout.pillIcon[1], 48, 48);
-      ensureLabel(pill, 'ValueLabel', '', layout.pillLabel[0], layout.pillLabel[1], 18);
+      ensureNode(pill, 'Icon', layout.pillIcon[0], layout.pillIcon[1], 36, 36);
+      ensureLabel(pill, 'KindLabel', item.caption, layout.pillKind[0], layout.pillKind[1], 12);
+      ensureLabel(pill, 'ValueLabel', headerValue(item.id, getRun().progress), layout.pillLabel[0], layout.pillLabel[1], 16);
     });
-    const summary = ensureLabel(this.headerBar, 'ResourceLabel', '', 0, 8, 18);
-    this.resourceLabel = summary;
+    const summary = this.headerBar.getChildByName('ResourceLabel');
+    if (summary) {
+      summary.active = false;
+    }
+    if (this.tabBar && !this.tabBar.getChildByName('TabPlate')) {
+      const plate = ensureNode(this.tabBar, 'TabPlate', 0, layout.tabs[1]?.[1] ?? -550, 720, 120);
+      tintBlock(plate, '#E7D3B0', 720, 120);
+      plate.setSiblingIndex(0);
+    }
     P0_TAB_ORDER.forEach((tab, index) => {
       const at = layout.tabs[index];
       if (!at || !this.tabBar) {
@@ -297,15 +397,51 @@ export class LobbyShell extends Component {
       ensureLabel(node, 'Caption', `${level.mainlineIndex}`, layout.levelCaption[0], layout.levelCaption[1], 18);
     });
     this.panelAdventure?.getChildByName(CHAPTER_PAD.nodeName)?.setSiblingIndex(0);
-    const [blockW, blockH] = layout.buildingBlock;
+    const skySize = campArtSize(CAMP_SKY_ART);
+    let sky = this.node.getChildByName('CampSky') ?? this.panelCamp?.getChildByName('CampSky') ?? null;
+    if (!sky) {
+      sky = ensureNode(this.node, 'CampSky', 0, 0, skySize.width, skySize.height);
+    } else if (sky.parent !== this.node) {
+      sky.removeFromParent();
+      this.node.addChild(sky);
+    }
+    sky.setPosition(new Vec3(0, 0, 0));
+    sky.setSiblingIndex(0);
+    const ground = this.panelCamp?.getChildByName('CampGround') ?? null;
+    if (ground) {
+      ground.active = false;
+    }
     buildCampBuildings().forEach((building) => {
       if (!this.panelCamp) {
         return;
       }
-      const node = ensureNode(this.panelCamp, building.nodeName, building.x, building.y, blockW, blockH);
-      const block = ensureNode(node, 'Block', 0, 0, blockW, blockH);
-      tintBlock(block, building.color, blockW, blockH);
-      ensureLabel(node, 'Caption', building.caption, 0, 0, 22);
+      const captionY = campCaptionOffset(building.sprite);
+      const node = ensureNode(this.panelCamp, building.nodeName, building.x, building.y, building.width, building.height + 48);
+      const standee = node.getChildByName('Standee') ?? node.getChildByName('Block');
+      const body = standee ?? ensureNode(node, 'Standee', 0, 0, building.width, building.height);
+      if (body.name === 'Block') {
+        body.name = 'Standee';
+      }
+      body.setPosition(new Vec3(0, 0, 0));
+      ensureLabel(node, 'Caption', building.caption, 0, captionY, 22);
+      const lock = node.getChildByName('LockIcon');
+      const lockLabel = node.getChildByName('LockLabel');
+      if (building.nodeName === 'Building_Blacksmith') {
+        const icon = lock ?? ensureNode(node, 'LockIcon', 0, 8, 44, 44);
+        icon.active = true;
+        const reason = lockLabel ?? ensureLabel(node, 'LockLabel', '', 0, captionY - 24, 16);
+        reason.node.active = true;
+      } else {
+        if (lock) {
+          lock.active = false;
+        }
+        if (lockLabel) {
+          lockLabel.active = false;
+        }
+      }
+      if (building.nodeName === 'Building_MainHall') {
+        ensureLabel(node, 'UpgradeLabel', '', 0, -150, 16);
+      }
     });
     if (this.panelCamp) {
       const deploy = ensureNode(
@@ -330,13 +466,14 @@ export class LobbyShell extends Component {
         const node = ensureNode(this.panelHero!, row.nodeName, at[0], at[1], w, h);
         ensureNode(node, 'Badge', layout.heroRoster.badge[0], layout.heroRoster.badge[1], 40, 40);
         ensureNode(node, 'LockIcon', layout.heroRoster.lock[0], layout.heroRoster.lock[1], 44, 44);
+        ensureLabel(node, 'RarityLabel', row.rarity, layout.heroRoster.rarity[0], layout.heroRoster.rarity[1], 16);
         ensureLabel(node, 'NameLabel', row.name, layout.heroRoster.name[0], layout.heroRoster.name[1], 18);
       });
     }
   }
 }
 
-function headerValue(id: string, progress: PlayerProgressSnapshot): string {
+export function headerValue(id: string, progress: PlayerProgressSnapshot): string {
   if (id === 'level') {
     return `${progress.level}`;
   }

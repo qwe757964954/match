@@ -14,38 +14,36 @@ function noDigits(text: string): void {
 }
 
 describe('hero select resonance hint', () => {
-  it('tells a solo hero the resonance condition and that there is no pair', () => {
+  it('tells a solo hero the resonance color and that dual play is closed', () => {
     const level = getCampaignLevel('main_01');
     const text = resonanceHintText(level, [jinrui], 1);
-    expect(text).toContain('烬蕊可共鸣火系');
-    expect(text).toContain('消火色攒怒');
-    expect(text).toContain('暂无双人共鸣');
+    expect(text).toBe('烬蕊 · 火 · 共鸣红 · 消红加速攒怒\n暂未开放双人共鸣');
     expect(text).not.toContain('点头像');
+    expect(text).not.toMatch(/视想|遥视怒|消耗加速/);
     noDigits(text);
   });
 
-  it('keeps the level recommendation when the solo hero is off-element', () => {
+  it('keeps the same readable line when the solo hero is off-element', () => {
     const level = getCampaignLevel('main_05');
     const text = resonanceHintText(level, [jinrui], 1);
-    expect(text).toContain('烬蕊共鸣火系');
-    expect(text).toContain('本关推荐冰系');
-    expect(text).toContain('暂无双人共鸣');
+    expect(text).toBe('烬蕊 · 火 · 共鸣红 · 消红加速攒怒\n暂未开放双人共鸣');
     noDigits(text);
   });
 
-  it('names an ice-biased stage without inventing counts', () => {
+  it('does not pile obstacle jargon onto the resonance line', () => {
     const level = getCampaignLevel('main_04');
     const text = resonanceHintText(level, [jinrui], 1);
-    expect(text).toContain('本关障碍偏冰');
-    expect(text).toContain('烬蕊可共鸣火系');
-    expect(text).toContain('暂无双人共鸣');
+    expect(text).toContain('烬蕊 · 火 · 共鸣红');
+    expect(text).toContain('暂未开放双人共鸣');
+    expect(text).not.toContain('本关障碍');
     noDigits(text);
   });
 
-  it('stays solo when a dual slot is open but only one hero is selected', () => {
+  it('stays on the one hero when a dual slot is open but only one is selected', () => {
     const level = getCampaignLevel('main_08');
     const text = resonanceHintText(level, [jinrui], 2);
-    expect(text).toContain('暂无双人共鸣');
+    expect(text).toBe('烬蕊 · 火 · 共鸣红 · 消红加速攒怒');
+    expect(text).not.toContain('暂未开放');
     expect(text).not.toContain('点头像');
     noDigits(text);
   });
@@ -53,26 +51,38 @@ describe('hero select resonance hint', () => {
   it('tells main_08 烬蕊+霜铃 to switch avatars', () => {
     const level = getCampaignLevel('main_08');
     const text = resonanceHintText(level, [jinrui, shuangling], 2);
-    expect(text).toContain('烬蕊火');
-    expect(text).toContain('霜铃冰');
+    expect(text).toContain('烬蕊 · 火 · 共鸣红');
+    expect(text).toContain('霜铃 · 冰 · 共鸣蓝');
     expect(text).toContain('本关点头像切换技能');
-    expect(text).not.toContain('暂无双人共鸣');
+    expect(text).not.toContain('暂未开放');
     noDigits(text);
   });
 
   it('names a same-element pair and still points at the avatar switch', () => {
     const level = getCampaignLevel('main_10');
     const text = resonanceHintText(level, [jinrui, yanren], 2);
-    expect(text).toContain('烬蕊、炎刃同系火共鸣');
+    expect(text).toContain('烬蕊 · 火 · 共鸣红');
+    expect(text).toContain('炎刃 · 火 · 共鸣红');
     expect(text).toContain('点头像切换技能');
     expect(text).not.toContain('本关点头像');
-    expect(text).not.toContain('暂无双人共鸣');
+    expect(text).not.toContain('暂未开放');
     noDigits(text);
   });
 
   it('falls back without a level or a hero', () => {
-    expect(resonanceHintText(null, [], 1)).toBe('选择出战英雄 · 暂无双人共鸣');
-    expect(resonanceHintText(null, [jinrui], 1)).toBe('烬蕊共鸣火系 · 消火色攒怒 · 暂无双人共鸣');
+    expect(resonanceHintText(null, [], 1)).toBe('选择出战英雄\n暂未开放双人共鸣');
+    expect(resonanceHintText(null, [jinrui], 1)).toBe('烬蕊 · 火 · 共鸣红 · 消红加速攒怒\n暂未开放双人共鸣');
+  });
+});
+
+describe('hero select scene copy', () => {
+  it('bakes the approved rage line and not the misread skill phrase', () => {
+    const text = fs.readFileSync(path.join(root, 'assets/scenes/HeroSelect.scene'), 'utf8');
+    expect(text).toContain('消红加速攒怒');
+    expect(text).toContain('暂未开放双人共鸣');
+    expect(text).toContain('通关第5关');
+    expect(text).toContain('通关第25关');
+    expect(text).not.toMatch(/视想|遥视怒|消红加遥视怒|引燃/);
   });
 });
 

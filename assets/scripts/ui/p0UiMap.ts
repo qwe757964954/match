@@ -33,6 +33,11 @@ export const P0_ELEMENT_BADGES = {
   dark: 'badge_element_dark.png',
 } as const;
 
+/** 对局头像。文件在 assets/textures/ui，和徽章同一套索引。 */
+export const P0_PORTRAIT = {
+  jinrui: 'portrait_jinrui.png',
+} as const;
+
 export const P0_SMITH = {
   panel: 'ui_panel_smith.png',
   go: 'ui_btn_smith_go.png',
@@ -95,6 +100,7 @@ export function allMountedP0Files(): string[] {
   });
   Object.values(P0_HERO_CARDS).forEach((file) => files.add(file));
   Object.values(P0_ELEMENT_BADGES).forEach((file) => files.add(file));
+  Object.values(P0_PORTRAIT).forEach((file) => files.add(file));
   Object.values(P0_SMITH).forEach((file) => files.add(file));
   Object.values(P0_SETTLE).forEach((file) => files.add(file));
   Object.values(P0_LEVEL_NODES).forEach((file) => files.add(file));

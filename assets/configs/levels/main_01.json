@@ -8,18 +8,19 @@
   "board": { "rows": 8, "cols": 8 },
   "teaching": {
     "soloHeroId": "jinrui",
-    "forceSkillOnMove": 0
+    "forceSkillOnMove": 0,
+    "lessonKey": "match3_collect"
   },
+  "deployHeroIds": ["jinrui"],
+  "defaultHeroId": "jinrui",
+  "maxDeploy": 1,
   "objectives": [
     {
-      "type": "tutorialRage",
-      "description": "烬蕊单人教学：消对应色攒怒气"
-    },
-    {
-      "type": "defeatBoss",
-      "bossId": "tutorial_guard",
-      "bossHpPercentStart": 100,
-      "description": "击败训练木人"
+      "type": "collectElement",
+      "element": "fire",
+      "count": 8,
+      "label": "收集火焰",
+      "description": "收集火焰 ×8"
     }
   ]
 }

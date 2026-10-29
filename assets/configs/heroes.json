@@ -5,7 +5,7 @@
       "id": "jinrui",
       "name": "烬蕊",
       "element": "fire",
-      "rarity": "SR",
+      "rarity": "N",
       "resonanceElement": "fire",
       "skillId": "skill_jinrui_bloom",
       "unlock": { "type": "default" }
@@ -17,16 +17,16 @@
       "rarity": "SR",
       "resonanceElement": "fire",
       "skillId": "skill_yanren_burn_row",
-      "unlock": { "type": "default" }
+      "unlock": { "type": "locked", "reason": "主线解锁" }
     },
     {
       "id": "shuangling",
       "name": "霜铃",
       "element": "ice",
-      "rarity": "R",
+      "rarity": "N",
       "resonanceElement": "ice",
       "skillId": "skill_shuangling_frost_chime",
-      "unlock": { "type": "stageGift", "stage": 5 }
+      "unlock": { "type": "stageGift", "stage": 5, "reason": "通关第5关" }
     },
     {
       "id": "shuangyu",
@@ -35,7 +35,7 @@
       "rarity": "R",
       "resonanceElement": "ice",
       "skillId": "skill_shuangyu_ice_line",
-      "unlock": { "type": "default" }
+      "unlock": { "type": "locked", "reason": "主线解锁" }
     },
     {
       "id": "fengxing",
@@ -44,16 +44,16 @@
       "rarity": "N",
       "resonanceElement": "wind",
       "skillId": "skill_fengxing_gust",
-      "unlock": { "type": "default" }
+      "unlock": { "type": "locked", "reason": "酒馆解锁" }
     },
     {
       "id": "langge",
       "name": "岚歌",
       "element": "wind",
-      "rarity": "SR",
+      "rarity": "R",
       "resonanceElement": "wind",
       "skillId": "skill_langge_typhoon",
-      "unlock": { "type": "default" }
+      "unlock": { "type": "locked", "reason": "主线章末" }
     },
     {
       "id": "yaoguang",
@@ -62,7 +62,7 @@
       "rarity": "R",
       "resonanceElement": "light",
       "skillId": "skill_yaoguang_radiance",
-      "unlock": { "type": "default" }
+      "unlock": { "type": "locked", "reason": "酒馆解锁" }
     },
     {
       "id": "yingren_blade",
@@ -71,7 +71,7 @@
       "rarity": "SR",
       "resonanceElement": "dark",
       "skillId": "skill_yingren_shadow_slash",
-      "unlock": { "type": "stage", "stage": 25 }
+      "unlock": { "type": "stage", "stage": 25, "reason": "通关第25关" }
     }
   ]
 }

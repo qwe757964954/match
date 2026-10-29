@@ -4,20 +4,23 @@
   "mainlineIndex": 3,
   "moveLimit": 18,
   "recommendedResonance": "fire",
-  "obstacleBias": "ice",
+  "obstacleBias": "none",
   "board": { "rows": 8, "cols": 8 },
+  "teaching": {
+    "soloHeroId": "jinrui",
+    "forceSkillOnMove": 0,
+    "lessonKey": "camp_invader"
+  },
+  "deployHeroIds": ["jinrui"],
+  "defaultHeroId": "jinrui",
+  "maxDeploy": 1,
   "objectives": [
     {
-      "type": "collectElement",
-      "element": "fire",
-      "count": 12,
-      "description": "收集火焰 ×12"
-    },
-    {
       "type": "defeatBoss",
-      "bossId": "frost_guardian",
-      "bossHpPercentStart": 62,
-      "description": "击败冰霜守卫"
+      "bossId": "camp_invader",
+      "bossHp": 96,
+      "label": "击败营地入侵者",
+      "description": "击败营地入侵者"
     }
   ]
 }

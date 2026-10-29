@@ -4,22 +4,23 @@
   "mainlineIndex": 2,
   "moveLimit": 18,
   "recommendedResonance": "fire",
-  "obstacleBias": "ice",
+  "obstacleBias": "none",
   "board": { "rows": 8, "cols": 8 },
   "teaching": {
     "soloHeroId": "jinrui",
-    "forceSkillOnMove": 8
+    "forceSkillOnMove": 8,
+    "lessonKey": "force_skill"
   },
+  "deployHeroIds": ["jinrui"],
+  "defaultHeroId": "jinrui",
+  "maxDeploy": 1,
   "objectives": [
     {
-      "type": "tutorialRage",
-      "description": "怒气满后强制释放一次技能"
-    },
-    {
-      "type": "defeatBoss",
-      "bossId": "frost_guardian_lite",
-      "bossHpPercentStart": 80,
-      "description": "击败冰霜守卫（弱化）"
+      "type": "collectElement",
+      "element": "fire",
+      "count": 10,
+      "label": "收集火焰",
+      "description": "收集火焰 ×10"
     }
   ]
 }

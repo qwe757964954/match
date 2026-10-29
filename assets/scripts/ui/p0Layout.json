@@ -2,8 +2,9 @@
   "headerTitle": [0, 528],
   "battleEntry": [250, 528],
   "pills": [[-240, 456], [0, 456], [240, 456]],
-  "pillIcon": [-52, 0],
-  "pillLabel": [22, 0],
+  "pillIcon": [-50, 0],
+  "pillKind": [20, 9],
+  "pillLabel": [20, -6],
   "tabs": [[-210, -550], [0, -550], [210, -550]],
   "tabCaption": [0, -46],
   "levelNodes": [
@@ -26,12 +27,22 @@
     "color": "#C4A574",
     "caption": [0, 400]
   },
+  "campSky": {
+    "pos": [0, 80],
+    "size": [720, 760],
+    "color": "#9ED4F0"
+  },
+  "campGround": {
+    "pos": [0, -240],
+    "size": [720, 460],
+    "color": "#E7D3B0"
+  },
   "buildings": [
-    ["Building_MainHall", 0, 80],
-    ["Building_Barracks", -180, -20],
-    ["Building_Tavern", 180, -20],
-    ["Building_Blacksmith", -180, -140],
-    ["Building_Warehouse", 180, -140]
+    ["Building_MainHall", 0, 220],
+    ["Building_Barracks", -230, 40],
+    ["Building_Tavern", 230, 40],
+    ["Building_Blacksmith", -200, -230],
+    ["Building_Warehouse", 200, -240]
   ],
   "buildingColors": {
     "Building_MainHall": "#C4A574",
@@ -40,10 +51,11 @@
     "Building_Blacksmith": "#A8A29E",
     "Building_Warehouse": "#E4CFA8"
   },
-  "buildingBlock": [168, 108],
+  "buildingBlock": [148, 188],
+  "buildingCaption": [0, -118],
   "campDeploy": {
-    "pos": [0, -280],
-    "size": [220, 72],
+    "pos": [0, -430],
+    "size": [280, 72],
     "color": "#E8B84A",
     "caption": "出战"
   },
@@ -51,22 +63,25 @@
     "size": [160, 148],
     "badge": [-52, 36],
     "lock": [48, 36],
+    "rarity": [48, -8],
     "name": [0, -44],
     "hint": [0, 330],
     "slots": [[-170, 210], [170, 210], [-170, 50], [170, 50], [-170, -110], [170, -110], [-170, -270], [170, -270]]
   },
   "heroSelect": {
-    "title": [0, 540],
-    "hint": [0, 486],
-    "resonance": [0, 486],
-    "resonanceSize": [640, 52],
+    "title": [0, 560],
+    "hint": [0, 496],
+    "resonance": [0, 496],
+    "resonanceSize": [660, 70],
     "resonanceColor": "#E7D3B0",
-    "status": [0, 438],
-    "cards": [[-220, 150], [0, 150], [220, 150], [-220, -150], [0, -150], [220, -150]],
-    "badge": [-70, 96],
-    "lock": [0, 10],
-    "name": [0, -96],
-    "confirm": [0, -470]
+    "status": [0, 408],
+    "cardSize": [156, 196],
+    "cards": [[-270, 170], [-90, 170], [90, 170], [270, 170], [-270, -50], [-90, -50], [90, -50], [270, -50]],
+    "badge": [-48, 68],
+    "rarity": [48, 68],
+    "lock": [0, 6],
+    "name": [0, -70],
+    "confirm": [0, -430]
   },
   "smith": {
     "title": [0, 190],
@@ -75,15 +90,17 @@
     "skip": [0, -170]
   },
   "battle": {
-    "level": [-40, 560],
-    "moves": [-40, 516],
-    "pause": [280, 560],
-    "objective": [0, 430],
-    "flameHint": [0, 360],
-    "boss": [0, 310],
-    "skill": [0, -520],
-    "avatarL": [-180, -580],
-    "avatarR": [180, -580],
+    "level": [0, 590],
+    "moves": [0, 548],
+    "pause": [280, 590],
+    "objective": [0, 478],
+    "flameHint": [250, 478],
+    "boss": [0, 430],
+    "board": [0, -40],
+    "boardSize": [640, 640],
+    "skill": [0, -590],
+    "avatarL": [-230, -460],
+    "avatarR": [-90, -460],
     "settleTitle": [0, 250],
     "drops": [[-180, 20], [-60, 20], [60, 20], [180, 20]],
     "settleButtons": [[0, -90], [0, -180], [0, -270]]

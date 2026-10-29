@@ -64,7 +64,7 @@ export function levelCollectsFlame(level: LevelConfig | null): boolean {
   return level.objectives.some((objective) => objective.type === 'collectElement' && objective.element === 'fire');
 }
 
-const ELEMENT_LABEL: Record<string, string> = {
+const ELEMENT_WORD: Record<string, string> = {
   fire: '火',
   ice: '冰',
   wind: '风',
@@ -72,10 +72,20 @@ const ELEMENT_LABEL: Record<string, string> = {
   dark: '暗',
 };
 
-const BIAS_LABEL: Record<string, string> = {
+const RESONANCE_COLOR: Record<string, string> = {
+  fire: '红',
+  ice: '蓝',
+  wind: '绿',
+  light: '黄',
+  dark: '紫',
+};
+
+const COLLECT_NOUN: Record<string, string> = {
+  fire: '火焰',
   ice: '冰',
-  fire: '火',
   wind: '风',
+  light: '光',
+  dark: '暗',
 };
 
 export interface ResonanceHintHero {
@@ -83,94 +93,134 @@ export interface ResonanceHintHero {
   element: string;
 }
 
-function biasPhrase(level: LevelConfig | null): string | null {
-  if (!level?.obstacleBias || level.obstacleBias === 'none') {
-    return null;
-  }
-  const bias = BIAS_LABEL[level.obstacleBias];
-  return bias ? `本关障碍偏${bias}` : null;
+export interface BattleObjectiveSnapshot {
+  collected: Partial<Record<string, number>>;
+  bossHp: number | null;
+  bossMax: number;
 }
 
-function elementName(element: string): string | null {
-  return ELEMENT_LABEL[element] ?? null;
+function heroResonanceLine(hero: ResonanceHintHero): string {
+  const word = ELEMENT_WORD[hero.element] ?? hero.element;
+  const color = RESONANCE_COLOR[hero.element] ?? word;
+  return `${hero.name} · ${word} · 共鸣${color} · 消${color}加速攒怒`;
 }
 
 /**
- * 选将共鸣条。文案只复用策划里的定性说法（消共鸣色攒怒、推荐系、点头像切技能），不写怒气数值。
- * 单人：当前英雄的共鸣条件，并说明还没有双人共鸣。
- * 双人：同系或分系，并提示进局点头像切换技能。关 8 的 teachAvatarSwitch 写成「本关」。
+ * 选将共鸣条。双人未开放时固定附「暂未开放双人共鸣」。
+ * 双人已选出两名时提示点头像切换技能，不再写未开放。
  */
 export function resonanceHintText(
   level: LevelConfig | null,
   selected: readonly ResonanceHintHero[],
   maxSlots: number,
 ): string {
-  const bias = biasPhrase(level);
-  const recommended = level ? ELEMENT_LABEL[level.recommendedResonance] : undefined;
-  if (maxSlots >= 2 && selected.length >= 2) {
-    const [first, second] = selected;
-    const firstLabel = first ? elementName(first.element) : null;
-    const secondLabel = second ? elementName(second.element) : null;
-    const pair =
-      first && second && firstLabel && secondLabel && first.element === second.element
-        ? `${first.name}、${second.name}同系${firstLabel}共鸣`
-        : selected
-            .slice(0, 2)
-            .map((hero) => {
-              const label = elementName(hero.element);
-              return label ? `${hero.name}${label}` : hero.name;
-            })
-            .join(' · ');
-    const switchLine = level?.teaching?.teachAvatarSwitch ? '本关点头像切换技能' : '点头像切换技能';
-    return [bias, pair, switchLine].filter((part): part is string => !!part).join(' · ');
+  const dualOpen = maxSlots >= 2;
+  if (dualOpen && selected.length >= 2) {
+    const pair = selected
+      .slice(0, 2)
+      .map((hero) => {
+        const word = ELEMENT_WORD[hero.element] ?? hero.element;
+        const color = RESONANCE_COLOR[hero.element] ?? word;
+        return `${hero.name} · ${word} · 共鸣${color}`;
+      })
+      .join('  ');
+    const tip = level?.teaching?.teachAvatarSwitch ? '本关点头像切换技能' : '点头像切换技能';
+    return `${pair}\n${tip}`;
   }
-
-  const hero = selected[0];
-  const parts: string[] = [];
-  if (bias) {
-    parts.push(bias);
+  const line = selected[0] ? heroResonanceLine(selected[0]) : '选择出战英雄';
+  if (!dualOpen) {
+    return `${line}\n暂未开放双人共鸣`;
   }
-  const label = hero ? elementName(hero.element) : null;
-  if (hero && label && recommended && label === recommended) {
-    parts.push(`${hero.name}可共鸣${label}系`);
-    parts.push(`消${label}色攒怒`);
-  } else if (hero && label) {
-    parts.push(`${hero.name}共鸣${label}系`);
-    if (recommended) {
-      parts.push(`本关推荐${recommended}系`);
-    }
-    parts.push(`消${label}色攒怒`);
-  } else if (recommended) {
-    parts.push(`推荐${recommended}系共鸣`);
-  } else {
-    parts.push('选择出战英雄');
-  }
-  parts.push('暂无双人共鸣');
-  return parts.join(' · ');
+  return line;
 }
 
 export function heroSelectHint(level: LevelConfig | null): string {
   return resonanceHintText(level, [], 1);
 }
 
-export function objectiveCaption(level: LevelConfig | null): string {
+export function battleTitle(level: LevelConfig | null): string {
   if (!level) {
-    return '请从冒险选择关卡';
+    return '主线';
   }
-  const lines = level.objectives.map((objective) => objective.description).filter((line): line is string => !!line);
-  return lines.join('\n') || level.name;
+  return `主线 · 第 ${level.mainlineIndex} 关`;
 }
 
-export function bossHpCaption(level: LevelConfig | null): string {
+export function bossObjectiveTitle(level: LevelConfig | null): string {
   const boss = level?.objectives.find((objective) => objective.type === 'defeatBoss');
   if (!boss) {
     return '';
   }
+  if (boss.label && boss.label.trim()) {
+    return boss.label.trim();
+  }
+  const raw = boss.description ?? '';
+  const cut = raw.split(/[（(；;]/)[0]?.trim() ?? '';
+  if (cut.startsWith('击败')) {
+    return cut;
+  }
+  return '击败目标';
+}
+
+/** 主目标（击败… + HP）在上，收集进度在下。没有目标时不单写 HP。 */
+export function battleObjectiveText(level: LevelConfig | null, snap: BattleObjectiveSnapshot): string {
+  if (!level) {
+    return '请从冒险选择关卡';
+  }
+  const lines: string[] = [];
+  const bossTitle = bossObjectiveTitle(level);
+  if (bossTitle) {
+    lines.push(bossTitle);
+    if (snap.bossHp !== null && snap.bossMax > 0) {
+      lines.push(`HP ${Math.max(0, Math.round(snap.bossHp))}/${Math.max(1, Math.round(snap.bossMax))}`);
+    }
+  }
+  level.objectives.forEach((objective) => {
+    if (objective.type !== 'collectElement') {
+      return;
+    }
+    const element = objective.element ?? 'fire';
+    const current = snap.collected[element] ?? 0;
+    const noun = COLLECT_NOUN[element] ?? element;
+    lines.push(`收集${noun} ${current}/${objective.count ?? 0}`);
+  });
+  if (lines.length > 0) {
+    return lines.join('\n');
+  }
+  const note = level.objectives.map((objective) => objective.description).find((line) => !!line);
+  return note || level.name;
+}
+
+export function initialObjectiveSnapshot(level: LevelConfig | null): BattleObjectiveSnapshot {
+  const boss = level?.objectives.find((objective) => objective.type === 'defeatBoss');
+  if (!boss) {
+    return { collected: {}, bossHp: null, bossMax: 0 };
+  }
   if (typeof boss.bossHp === 'number') {
-    return `HP ${boss.bossHp}`;
+    return { collected: {}, bossHp: boss.bossHp, bossMax: boss.bossHp };
   }
-  if (typeof boss.bossHpPercentStart === 'number') {
-    return `HP ${boss.bossHpPercentStart}%`;
+  const percent = boss.bossHpPercentStart ?? 100;
+  return { collected: {}, bossHp: percent, bossMax: percent };
+}
+
+export function objectiveCaption(level: LevelConfig | null): string {
+  return battleObjectiveText(level, initialObjectiveSnapshot(level));
+}
+
+/** 直接进 Battle 场景时，用关卡表上的默认出战，而不是空编队。 */
+export function deployParty(level: LevelConfig, selectedIds: readonly string[]): string[] {
+  const cap = level.maxDeploy && level.maxDeploy > 0 ? level.maxDeploy : 2;
+  const picked = selectedIds.filter((id) => id.length > 0).slice(0, cap);
+  if (picked.length > 0) {
+    return picked;
   }
-  return '';
+  if (level.deployHeroIds && level.deployHeroIds.length > 0) {
+    return level.deployHeroIds.slice(0, cap);
+  }
+  if (level.teaching?.soloHeroId) {
+    return [level.teaching.soloHeroId];
+  }
+  if (level.defaultHeroId) {
+    return [level.defaultHeroId];
+  }
+  return ['jinrui'];
 }

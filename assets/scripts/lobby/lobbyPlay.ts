@@ -1,9 +1,10 @@
 import type { HeroSelectSource } from './heroSelectCards';
 import { elementBadgeFile } from './heroSelectCards';
-import { isHeroUnlocked } from '../domain/ProgressRules';
+import { heroUnlockReason, isHeroUnlocked, ProgressRules } from '../domain/ProgressRules';
 import type { LevelNodeVisual } from '../ui/p0UiMap';
 import { P0_TAB_ORDER, P0_TABS, heroCardSprite, levelNodeSprite, tabSprite } from '../ui/p0UiMap';
 import layout from '../ui/p0Layout.json';
+import campSprites from '../ui/campSpriteIndex.json';
 import type { LobbyTabId } from './SceneNames';
 import { campaignChapterName, listCampaignLevels } from './campaignLevels';
 import { visualForLevel } from '../ui/levelNodeVisual';
@@ -47,6 +48,38 @@ const CAMP_CAPTION: Record<string, string> = {
   Building_Warehouse: '仓库',
 };
 
+/** 营地天空与五栋立牌。文件在 assets/textures/camp/。 */
+export const CAMP_SKY_ART = 'bg_camp_sky.jpg';
+
+export const CAMP_BUILDING_ART: Record<string, string> = {
+  Building_MainHall: 'bld_main_hall.png',
+  Building_Barracks: 'bld_barracks.png',
+  Building_Tavern: 'bld_tavern.png',
+  Building_Blacksmith: 'bld_blacksmith.png',
+  Building_Warehouse: 'bld_warehouse.png',
+};
+
+type CampSpriteEntry = { width: number; height: number; foot?: number };
+
+const CAMP_SPRITE_SIZES = campSprites as Record<string, CampSpriteEntry>;
+
+export function campArtSize(file: string): CampSpriteEntry {
+  const size = CAMP_SPRITE_SIZES[file];
+  if (!size) {
+    return { width: 64, height: 64 };
+  }
+  return { width: size.width, height: size.height };
+}
+
+/** 标题贴在立绘不透明区域的脚下，不贴在透明画布底边，避免漂到草地或别的建筑上。 */
+export function campCaptionOffset(file: string): number {
+  const foot = CAMP_SPRITE_SIZES[file]?.foot;
+  if (typeof foot !== 'number') {
+    return -40;
+  }
+  return foot - 16;
+}
+
 export interface AdventureNodeView {
   levelId: string;
   mainlineIndex: number;
@@ -59,16 +92,24 @@ export interface AdventureNodeView {
 export interface CampBuildingView {
   nodeName: string;
   caption: string;
+  sprite: string;
   color: string;
   x: number;
   y: number;
+  width: number;
+  height: number;
+  locked: boolean;
+  lockText: string | null;
+  upgradeText: string | null;
 }
 
 export interface HeroRosterRow {
   heroId: string;
   name: string;
+  rarity: string;
   nodeName: string;
   locked: boolean;
+  lockReason: string | null;
   sprite: string;
   badge: string | null;
   caption: string;
@@ -129,15 +170,47 @@ export function tabBarItems(active: LobbyTabId): TabBarItem[] {
   }));
 }
 
-export function buildCampBuildings(): CampBuildingView[] {
+/** 主殿下的升级消耗。和顶栏库存相同的数字不当作报价，避免对不上。 */
+export function upgradeNeedLine(
+  cost: { wood: number; ore: number } | null,
+  stock: { wood: number; ore: number },
+): string | null {
+  if (!cost) {
+    return null;
+  }
+  if (cost.wood === stock.wood && cost.ore === stock.ore) {
+    return null;
+  }
+  return `升级需 木材 ${cost.wood} · 矿石 ${cost.ore}`;
+}
+
+export function blacksmithLockText(mainlineStage: number): string | null {
+  if (mainlineStage >= ProgressRules.firstDefeatBlacksmithStage) {
+    return null;
+  }
+  return '第10关后开启';
+}
+
+export function buildCampBuildings(mainlineStage = 1): CampBuildingView[] {
   const colors = layout.buildingColors as Record<string, string>;
-  return (layout.buildings as [string, number, number][]).map(([nodeName, x, y]) => ({
-    nodeName,
-    x,
-    y,
-    caption: CAMP_CAPTION[nodeName] ?? nodeName,
-    color: colors[nodeName] ?? CHAPTER_PAD.color,
-  }));
+  return (layout.buildings as [string, number, number][]).map(([nodeName, x, y]) => {
+    const lockText = nodeName === 'Building_Blacksmith' ? blacksmithLockText(mainlineStage) : null;
+    const sprite = CAMP_BUILDING_ART[nodeName] ?? 'bld_main_hall.png';
+    const size = campArtSize(sprite);
+    return {
+      nodeName,
+      x,
+      y,
+      width: size.width,
+      height: size.height,
+      sprite,
+      caption: CAMP_CAPTION[nodeName] ?? nodeName,
+      color: colors[nodeName] ?? CHAPTER_PAD.color,
+      locked: lockText !== null,
+      lockText,
+      upgradeText: null,
+    };
+  });
 }
 
 export function buildHeroRoster(
@@ -147,14 +220,17 @@ export function buildHeroRoster(
 ): HeroRosterRow[] {
   return heroes.slice(0, layout.heroRoster.slots.length).map((hero) => {
     const locked = !isHeroUnlocked(hero.id, mainlineStage, [...unlockedIds]);
+    const lockReason = locked ? heroUnlockReason(hero.id, mainlineStage, [...unlockedIds]) : null;
     return {
       heroId: hero.id,
       name: hero.name,
+      rarity: hero.rarity ?? 'N',
       nodeName: `HeroRow_${hero.id}`,
       locked,
+      lockReason,
       sprite: heroCardSprite(locked ? 'locked' : 'normal'),
       badge: elementBadgeFile(hero.element),
-      caption: locked ? `${hero.name}\n未解锁` : hero.name,
+      caption: locked ? `${hero.name}\n${lockReason ?? '未解锁'}` : hero.name,
     };
   });
 }
