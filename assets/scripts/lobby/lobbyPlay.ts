@@ -11,9 +11,11 @@ import type { RunState } from './runRoute';
 import { selectLevel } from './runRoute';
 
 /**
- * 冒险章可玩数据：节点读 main_01–main_10，章底是色块不是地图贴图。
+ * 冒险章可玩数据：节点读 main_01–main_10，章底是章 1 营地地图。
  * Boss 皮只跟关卡索引 kind。main_01 的训练木人仍算当前关，不画 Boss 节点。
  */
+export const ADVENTURE_CHAPTER_BG = 'bg_adventure_ch1.jpg';
+
 export const CHAPTER_PAD = {
   nodeName: 'ChapterPad',
   color: layout.chapterPad.color,
@@ -22,7 +24,7 @@ export const CHAPTER_PAD = {
   x: layout.chapterPad.pos[0],
   y: layout.chapterPad.pos[1],
   caption: campaignChapterName(),
-  artFile: null as null,
+  artFile: ADVENTURE_CHAPTER_BG,
 };
 
 export const CAMP_DEPLOY = {

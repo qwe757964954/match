@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { writeSpriteMeta } from './image-meta.mjs';
+import { writeJpegSpriteMeta, writeSpriteMeta } from './image-meta.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const ASSETS = path.join(ROOT, 'assets');
@@ -69,6 +69,12 @@ function walk(dir) {
         if (!fs.existsSync(metaPath)) {
           const assetKey = path.relative(ASSETS, full).split(path.sep).join('/');
           writeSpriteMeta(full, assetKey);
+        }
+      } else if (entry.name.endsWith('.jpg') || entry.name.endsWith('.jpeg')) {
+        const metaPath = `${full}.meta`;
+        if (!fs.existsSync(metaPath)) {
+          const assetKey = path.relative(ASSETS, full).split(path.sep).join('/');
+          writeJpegSpriteMeta(full, assetKey);
         }
       }
     }

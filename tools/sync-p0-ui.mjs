@@ -9,7 +9,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { directoryMeta, pngSize, uuidForAssetKey, writeSpriteMeta } from './image-meta.mjs';
+import { directoryMeta, pngSize, uuidForAssetKey, writeJpegSpriteMeta, writeSpriteMeta } from './image-meta.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DEST = path.join(ROOT, 'assets/textures/ui');
@@ -46,9 +46,14 @@ copyPngs(SRC);
 copyPngs(POLISH);
 
 const index = {};
-for (const name of fs.readdirSync(DEST).filter((n) => n.endsWith('.png')).sort()) {
+for (const name of fs.readdirSync(DEST).filter((n) => n.endsWith('.png') || n.endsWith('.jpg')).sort()) {
   const full = path.join(DEST, name);
   const assetKey = `textures/ui/${name}`;
+  if (name.endsWith('.jpg')) {
+    const meta = writeJpegSpriteMeta(full, assetKey);
+    index[name] = meta;
+    continue;
+  }
   const meta = writeSpriteMeta(full, assetKey);
   const size = pngSize(full);
   index[name] = { ...meta, bytes: size.bytes };
