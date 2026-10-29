@@ -1,0 +1,18 @@
+{
+  "__version__": "3.0.3",
+  "game": {
+    "name": "英雄营地消消",
+    "app_id": "UNKNOW",
+    "c_id": "0"
+  },
+  "appConfigMaps": [{ "app_id": "UNKNOW", "config_id": "hero_camp" }],
+  "configs": [
+    {
+      "app_id": "UNKNOW",
+      "config_id": "hero_camp",
+      "config_name": "Default",
+      "config_remarks": "",
+      "services": []
+    }
+  ]
+}

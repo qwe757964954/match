@@ -1,0 +1,25 @@
+{
+  "id": "main_01",
+  "name": "主线 · 第 1 关",
+  "mainlineIndex": 1,
+  "moveLimit": 20,
+  "recommendedResonance": "fire",
+  "obstacleBias": "none",
+  "board": { "rows": 8, "cols": 8 },
+  "teaching": {
+    "soloHeroId": "jinrui",
+    "forceSkillOnMove": 0
+  },
+  "objectives": [
+    {
+      "type": "tutorialRage",
+      "description": "烬蕊单人教学：消对应色攒怒气"
+    },
+    {
+      "type": "defeatBoss",
+      "bossId": "tutorial_guard",
+      "bossHpPercentStart": 100,
+      "description": "击败训练木人"
+    }
+  ]
+}

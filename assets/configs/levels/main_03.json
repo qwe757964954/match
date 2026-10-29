@@ -1,0 +1,23 @@
+{
+  "id": "main_03",
+  "name": "主线 · 第 3 关",
+  "mainlineIndex": 3,
+  "moveLimit": 18,
+  "recommendedResonance": "fire",
+  "obstacleBias": "ice",
+  "board": { "rows": 8, "cols": 8 },
+  "objectives": [
+    {
+      "type": "collectElement",
+      "element": "fire",
+      "count": 12,
+      "description": "收集火焰 ×12"
+    },
+    {
+      "type": "defeatBoss",
+      "bossId": "frost_guardian",
+      "bossHpPercentStart": 62,
+      "description": "击败冰霜守卫"
+    }
+  ]
+}

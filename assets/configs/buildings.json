@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "buildings": [
+    { "id": "barracks", "name": "兵营", "slot": "camp_top_left" },
+    { "id": "main_hall", "name": "主殿", "slot": "camp_top_center" },
+    { "id": "tavern", "name": "酒馆", "slot": "camp_top_right" },
+    { "id": "blacksmith", "name": "铁匠铺", "slot": "camp_bottom_left" },
+    { "id": "warehouse", "name": "仓库", "slot": "camp_bottom_right" }
+  ]
+}

@@ -1,0 +1,9 @@
+library/
+local/
+build/
+profiles/
+node_modules/
+.DS_Store
+temp/*
+!temp/tsconfig.cocos.json
+!temp/declarations/

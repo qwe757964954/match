@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hero-camp-level.schema.json",
+  "title": "HeroCampLevel",
+  "type": "object",
+  "required": ["id", "name", "mainlineIndex", "moveLimit", "board", "objectives", "recommendedResonance"],
+  "properties": {
+    "id": { "type": "string" },
+    "name": { "type": "string" },
+    "mainlineIndex": { "type": "integer", "minimum": 1 },
+    "moveLimit": { "type": "integer", "minimum": 1 },
+    "recommendedResonance": {
+      "type": "string",
+      "enum": ["fire", "ice", "wind", "light", "dark"]
+    },
+    "board": {
+      "type": "object",
+      "required": ["rows", "cols"],
+      "properties": {
+        "rows": { "type": "integer", "minimum": 5, "maximum": 10 },
+        "cols": { "type": "integer", "minimum": 5, "maximum": 10 }
+      }
+    },
+    "objectives": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["defeatBoss", "collectElement", "tutorialRage"]
+          },
+          "bossId": { "type": "string" },
+          "bossHpPercentStart": { "type": "number" },
+          "element": { "type": "string" },
+          "count": { "type": "integer" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "teaching": {
+      "type": "object",
+      "properties": {
+        "forceSkillOnMove": { "type": "integer" },
+        "soloHeroId": { "type": "string" }
+      }
+    },
+    "obstacleBias": {
+      "type": "string",
+      "enum": ["none", "ice", "fire", "wind"]
+    }
+  }
+}

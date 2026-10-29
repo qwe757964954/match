@@ -1,0 +1,25 @@
+{
+  "id": "main_02",
+  "name": "主线 · 第 2 关",
+  "mainlineIndex": 2,
+  "moveLimit": 18,
+  "recommendedResonance": "fire",
+  "obstacleBias": "ice",
+  "board": { "rows": 8, "cols": 8 },
+  "teaching": {
+    "soloHeroId": "jinrui",
+    "forceSkillOnMove": 8
+  },
+  "objectives": [
+    {
+      "type": "tutorialRage",
+      "description": "怒气满后强制释放一次技能"
+    },
+    {
+      "type": "defeatBoss",
+      "bossId": "frost_guardian_lite",
+      "bossHpPercentStart": 80,
+      "description": "击败冰霜守卫（弱化）"
+    }
+  ]
+}

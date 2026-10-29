@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "heroes": [
+    {
+      "id": "jinrui",
+      "name": "烬蕊",
+      "element": "fire",
+      "rarity": "SR",
+      "resonanceElement": "fire",
+      "skillId": "skill_jinrui_bloom",
+      "unlock": { "type": "default" }
+    },
+    {
+      "id": "yanren",
+      "name": "炎刃",
+      "element": "fire",
+      "rarity": "SR",
+      "resonanceElement": "fire",
+      "skillId": "skill_yanren_burn_row",
+      "unlock": { "type": "default" }
+    },
+    {
+      "id": "shuangling",
+      "name": "霜铃",
+      "element": "ice",
+      "rarity": "R",
+      "resonanceElement": "ice",
+      "skillId": "skill_shuangling_frost_chime",
+      "unlock": { "type": "stageGift", "stage": 5 }
+    },
+    {
+      "id": "shuangyu",
+      "name": "霜羽",
+      "element": "ice",
+      "rarity": "R",
+      "resonanceElement": "ice",
+      "skillId": "skill_shuangyu_ice_line",
+      "unlock": { "type": "default" }
+    },
+    {
+      "id": "fengxing",
+      "name": "风行",
+      "element": "wind",
+      "rarity": "N",
+      "resonanceElement": "wind",
+      "skillId": "skill_fengxing_gust",
+      "unlock": { "type": "default" }
+    },
+    {
+      "id": "langge",
+      "name": "岚歌",
+      "element": "wind",
+      "rarity": "SR",
+      "resonanceElement": "wind",
+      "skillId": "skill_langge_typhoon",
+      "unlock": { "type": "default" }
+    },
+    {
+      "id": "yaoguang",
+      "name": "曜光",
+      "element": "light",
+      "rarity": "R",
+      "resonanceElement": "light",
+      "skillId": "skill_yaoguang_radiance",
+      "unlock": { "type": "default" }
+    },
+    {
+      "id": "yingren_blade",
+      "name": "影刃",
+      "element": "dark",
+      "rarity": "SR",
+      "resonanceElement": "dark",
+      "skillId": "skill_yingren_shadow_slash",
+      "unlock": { "type": "stage", "stage": 25 }
+    }
+  ]
+}
