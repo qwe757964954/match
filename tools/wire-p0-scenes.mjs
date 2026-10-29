@@ -210,7 +210,11 @@ function makeScene(fill) {
 
   const lib = node('P0SpriteRefs', rootId, 0, 0, false);
   ui(lib, 4, 4);
+  const lobbyOnly = objs[rootId]._name === 'LobbyRoot';
   for (const file of Object.keys(INDEX).sort()) {
+    if (file.endsWith('.jpg') && !lobbyOnly) {
+      continue;
+    }
     const child = node(file, lib, 0, 0, true);
     const size = INDEX[file];
     sprite(child, size.spriteFrame, size.width, size.height);
@@ -426,16 +430,18 @@ function buildLobby(api) {
   const adventure = api.node('Panel_Adventure', content, 0, 0, false);
   api.ui(adventure, 720, 700);
   const pad = api.node('ChapterPad', adventure, LAYOUT.chapterPad.pos[0], LAYOUT.chapterPad.pos[1]);
-  api.colorSprite(pad, hexRgb(LAYOUT.chapterPad.color), LAYOUT.chapterPad.size[0], LAYOUT.chapterPad.size[1]);
+  const chapterBg = 'bg_adventure_ch1.jpg';
+  api.sprite(pad, sf(chapterBg), LAYOUT.chapterPad.size[0], LAYOUT.chapterPad.size[1]);
   const padCaption = api.node('Caption', pad, LAYOUT.chapterPad.caption[0], LAYOUT.chapterPad.caption[1]);
   api.label(padCaption, LEVEL_INDEX.chapterName, 22, 280);
+  const [nodeW, nodeH] = LAYOUT.levelNodeSize;
   LEVEL_INDEX.levels.forEach((entry, index) => {
     const level = readJson(`assets/configs/levels/${entry.file}`);
     const at = LAYOUT.levelNodes[index];
     const state = visual(level.mainlineIndex, 1, entry.kind === 'boss');
     const file = NODE_FILE[state];
     const item = api.node(`LevelNode_${entry.id}`, adventure, at[0], at[1]);
-    api.sprite(item, sf(file), INDEX[file].width, INDEX[file].height);
+    api.sprite(item, sf(file), nodeW, nodeH);
     const cap = api.node('Caption', item, LAYOUT.levelCaption[0], LAYOUT.levelCaption[1]);
     api.label(cap, String(level.mainlineIndex), 18, 80);
   });

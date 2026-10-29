@@ -1,4 +1,4 @@
-import { _decorator, Color, Component, Label, Node, UITransform } from 'cc';
+import { _decorator, Color, Component, Label, Node, Sprite, UITransform } from 'cc';
 import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
 import { SafeAreaHelper } from '../ui/SafeAreaHelper';
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, spriteSize, tintBlock } from '../ui/ShellWidgets';
@@ -76,6 +76,7 @@ export class LobbyShell extends Component {
     this.ensureTree();
     this.library = captureSpriteLibrary(this.node.getChildByName(P0_SPRITE_LIB_NODE));
     this.refreshHeader();
+    this.refreshChapterPad();
     this.refreshLevelNodes();
     this.refreshHeroRoster();
     this.switchTab(this.activeTab);
@@ -163,10 +164,25 @@ export class LobbyShell extends Component {
     });
   }
 
+  private refreshChapterPad(): void {
+    const pad = this.panelAdventure?.getChildByName(CHAPTER_PAD.nodeName) ?? null;
+    applySpriteBox(pad, CHAPTER_PAD.artFile, this.library, CHAPTER_PAD.width, CHAPTER_PAD.height);
+    const sprite = pad?.getComponent(Sprite);
+    if (sprite) {
+      sprite.color = new Color().fromHEX('#FFFFFF');
+    }
+    const caption = pad?.getChildByName('Caption')?.getComponent(Label);
+    if (caption) {
+      caption.string = CHAPTER_PAD.caption;
+    }
+    pad?.setSiblingIndex(0);
+  }
+
   private refreshLevelNodes(): void {
+    const [w, h] = layout.levelNodeSize;
     buildAdventureNodes(getRun().progress.mainlineStage).forEach((level) => {
       const node = this.panelAdventure?.getChildByName(level.nodeName) ?? null;
-      applySprite(node, level.sprite, this.library);
+      applySpriteBox(node, level.sprite, this.library, w, h);
       const caption = node?.getChildByName('Caption')?.getComponent(Label);
       if (caption) {
         caption.string = `${level.mainlineIndex}`;
@@ -268,16 +284,16 @@ export class LobbyShell extends Component {
         CHAPTER_PAD.width,
         CHAPTER_PAD.height,
       );
-      tintBlock(pad, CHAPTER_PAD.color, CHAPTER_PAD.width, CHAPTER_PAD.height);
       ensureLabel(pad, 'Caption', CHAPTER_PAD.caption, layout.chapterPad.caption[0], layout.chapterPad.caption[1], 22);
       pad.setSiblingIndex(0);
     }
+    const [nodeW, nodeH] = layout.levelNodeSize;
     listCampaignLevels().forEach((level, index) => {
       const at = layout.levelNodes[index];
       if (!at || !this.panelAdventure) {
         return;
       }
-      const node = ensureNode(this.panelAdventure, `LevelNode_${level.id}`, at[0], at[1], 96, 96);
+      const node = ensureNode(this.panelAdventure, `LevelNode_${level.id}`, at[0], at[1], nodeW, nodeH);
       ensureLabel(node, 'Caption', `${level.mainlineIndex}`, layout.levelCaption[0], layout.levelCaption[1], 18);
     });
     this.panelAdventure?.getChildByName(CHAPTER_PAD.nodeName)?.setSiblingIndex(0);

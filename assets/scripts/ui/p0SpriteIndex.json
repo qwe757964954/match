@@ -34,6 +34,13 @@
     "height": 40,
     "bytes": 3459
   },
+  "bg_adventure_ch1.jpg": {
+    "uuid": "7975f0bd-9508-4330-a525-ac868a0ccdfd",
+    "spriteFrame": "7975f0bd-9508-4330-a525-ac868a0ccdfd@f9941",
+    "width": 720,
+    "height": 960,
+    "bytes": 102097
+  },
   "icon_buff_extra_step.png": {
     "uuid": "32ce0e20-0258-4c15-a3a8-4f7870e0ffcf",
     "spriteFrame": "32ce0e20-0258-4c15-a3a8-4f7870e0ffcf@f9941",
@@ -104,19 +111,19 @@
     "height": 48,
     "bytes": 3241
   },
-  "ui_btn_confirm_deploy.png": {
-    "uuid": "de59448c-07f0-46bf-a2d4-2b5d243bebe2",
-    "spriteFrame": "de59448c-07f0-46bf-a2d4-2b5d243bebe2@f9941",
-    "width": 640,
-    "height": 88,
-    "bytes": 65823
-  },
   "ui_btn_confirm_deploy_disabled.png": {
     "uuid": "3450a298-ee45-46b0-ab1c-be29856f523a",
     "spriteFrame": "3450a298-ee45-46b0-ab1c-be29856f523a@f9941",
     "width": 640,
     "height": 88,
     "bytes": 40250
+  },
+  "ui_btn_confirm_deploy.png": {
+    "uuid": "de59448c-07f0-46bf-a2d4-2b5d243bebe2",
+    "spriteFrame": "de59448c-07f0-46bf-a2d4-2b5d243bebe2@f9941",
+    "width": 640,
+    "height": 88,
+    "bytes": 65823
   },
   "ui_btn_next_level.png": {
     "uuid": "c61a9d7e-be61-41c3-a8fd-7f7b84430e57",

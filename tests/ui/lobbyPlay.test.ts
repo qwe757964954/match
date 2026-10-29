@@ -16,6 +16,7 @@ import {
   tabBarItems,
 } from '../../assets/scripts/lobby/lobbyPlay';
 import { confirmDeploy, createRun } from '../../assets/scripts/lobby/runRoute';
+import layout from '../../assets/scripts/ui/p0Layout.json';
 import spriteIndex from '../../assets/scripts/ui/p0SpriteIndex.json';
 
 const root = path.resolve(__dirname, '../..');
@@ -42,7 +43,23 @@ type SceneObj = {
   _color?: { r: number; g: number; b: number };
   _spriteFrame?: { __uuid__?: string };
   _string?: string;
+  _lpos?: { x: number; y: number };
+  _contentSize?: { width: number; height: number };
 };
+
+/** 章1地图上沿小路石垫的节点位（相对冒险面板中心）。 */
+const CHAPTER_NODE_SLOTS = [
+  [-55, -176],
+  [65, -188],
+  [5, -236],
+  [62, -278],
+  [-30, -312],
+  [75, -351],
+  [-60, -400],
+  [45, -432],
+  [-40, -454],
+  [15, -492],
+] as const;
 
 function loadLobby(): SceneObj[] {
   return JSON.parse(fs.readFileSync(path.join(root, 'assets/scenes/Lobby.scene'), 'utf8')) as SceneObj[];
@@ -74,6 +91,41 @@ function spriteOf(scene: SceneObj[], node: SceneObj): SceneObj | null {
     }
   }
   return null;
+}
+
+function uiOf(scene: SceneObj[], node: SceneObj): SceneObj | null {
+  for (const ref of node._components ?? []) {
+    const comp = scene[ref.__id__];
+    if (comp?.__type__ === 'cc.UITransform') {
+      return comp;
+    }
+  }
+  return null;
+}
+
+function jpegSize(buf: Buffer): { width: number; height: number } {
+  let i = 2;
+  while (i + 8 < buf.length) {
+    if (buf[i] !== 0xff) {
+      break;
+    }
+    const marker = buf[i + 1];
+    if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      i += 2;
+      continue;
+    }
+    const len = buf.readUInt16BE(i + 2);
+    const sof =
+      (marker >= 0xc0 && marker <= 0xc3) ||
+      (marker >= 0xc5 && marker <= 0xc7) ||
+      (marker >= 0xc9 && marker <= 0xcb) ||
+      (marker >= 0xcd && marker <= 0xcf);
+    if (sof) {
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + len;
+  }
+  throw new Error('jpeg has no size marker');
 }
 
 describe('adventure chapter nodes', () => {
@@ -135,12 +187,23 @@ describe('adventure chapter nodes', () => {
     expect(openAdventureNode(state, 'missing').phase).toBe('lobby');
   });
 
-  it('uses a color block for the chapter pad', () => {
+  it('uses the chapter 1 map as the adventure pad', () => {
     expect(CHAPTER_PAD.nodeName).toBe('ChapterPad');
-    expect(CHAPTER_PAD.artFile).toBeNull();
-    expect(CHAPTER_PAD.color).toBe('#C4A574');
+    expect(CHAPTER_PAD.artFile).toBe('bg_adventure_ch1.jpg');
     expect(CHAPTER_PAD.caption).toBe('营地初章');
-    expect(CHAPTER_PAD.color.endsWith('.png')).toBe(false);
+    expect(CHAPTER_PAD.width).toBe(720);
+    expect(CHAPTER_PAD.height).toBe(960);
+    expect(CHAPTER_PAD.x).toBe(0);
+    expect(CHAPTER_PAD.y).toBe(-56);
+    expect(layout.levelNodes).toEqual(CHAPTER_NODE_SLOTS.map((slot) => [...slot]));
+    expect(layout.levelNodeSize).toEqual([72, 72]);
+    const jpg = fs.readFileSync(path.join(root, 'assets/textures/ui/bg_adventure_ch1.jpg'));
+    expect(jpegSize(jpg)).toEqual({ width: 720, height: 960 });
+    expect(spriteIndex['bg_adventure_ch1.jpg']).toMatchObject({
+      width: 720,
+      height: 960,
+      bytes: jpg.length,
+    });
   });
 });
 
@@ -191,7 +254,7 @@ describe('lobby tabs, camp, and hero roster', () => {
 });
 
 describe('Lobby scene shell', () => {
-  it('bakes the chapter pad, ten nodes, camp, and hero rows without a map texture', () => {
+  it('bakes the chapter map under the ten level nodes and leaves camp on color blocks', () => {
     const scene = loadLobby();
     const text = fs.readFileSync(path.join(root, 'assets/scenes/Lobby.scene'), 'utf8');
     expect(text).not.toMatch(/bigmap|Demo3\.8|chapter_map|map_bg/);
@@ -201,17 +264,24 @@ describe('Lobby scene shell', () => {
 
     const pad = findNode(scene, 'ChapterPad');
     const padSprite = spriteOf(scene, pad);
-    expect(padSprite?._color).toMatchObject({ r: 196, g: 165, b: 116 });
-    expect(padSprite?._spriteFrame?.__uuid__).toBe(BUILTIN);
+    const chapterFrame = spriteIndex['bg_adventure_ch1.jpg'].spriteFrame;
+    expect(pad._lpos).toMatchObject({ x: 0, y: -56 });
+    expect(uiOf(scene, pad)?._contentSize).toMatchObject({ width: 720, height: 960 });
+    expect(padSprite?._color).toMatchObject({ r: 255, g: 255, b: 255 });
+    expect(padSprite?._spriteFrame?.__uuid__).toBe(chapterFrame);
+    expect(padSprite?._spriteFrame?.__uuid__).not.toBe(BUILTIN);
     expect(text).toContain('营地初章');
+    expect(text).toContain(chapterFrame);
 
     const frame = (file: string) => spriteIndex[file as keyof typeof spriteIndex].spriteFrame;
     expect(spriteOf(scene, findNode(scene, 'LevelNode_main_01'))?._spriteFrame?.__uuid__).toBe(frame('ui_level_node_current.png'));
     expect(spriteOf(scene, findNode(scene, 'LevelNode_main_03'))?._spriteFrame?.__uuid__).toBe(frame('ui_level_node_locked.png'));
     expect(spriteOf(scene, findNode(scene, 'LevelNode_main_10'))?._spriteFrame?.__uuid__).toBe(frame('ui_level_node_locked.png'));
-    for (const id of LEVEL_IDS) {
-      expect(findNode(scene, `LevelNode_${id}`)._name).toBe(`LevelNode_${id}`);
-    }
+    LEVEL_IDS.forEach((id, index) => {
+      const node = findNode(scene, `LevelNode_${id}`);
+      expect(node._lpos).toMatchObject({ x: CHAPTER_NODE_SLOTS[index][0], y: CHAPTER_NODE_SLOTS[index][1] });
+      expect(uiOf(scene, node)?._contentSize).toMatchObject({ width: 72, height: 72 });
+    });
 
     for (const name of ['Building_MainHall', 'Building_Barracks', 'Building_Tavern', 'Building_Blacksmith', 'Building_Warehouse']) {
       expect(child(scene, findNode(scene, name), 'Block')).toBeTruthy();

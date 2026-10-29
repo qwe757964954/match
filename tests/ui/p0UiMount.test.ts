@@ -43,7 +43,17 @@ describe('P0 UI mount', () => {
       .filter((name) => name.endsWith('.png'))
       .sort();
     expect(allMountedP0Files()).toEqual(onDisk);
-    expect(Object.keys(spriteIndex).sort()).toEqual(onDisk);
+    expect(Object.keys(spriteIndex).filter((name) => name.endsWith('.png')).sort()).toEqual(onDisk);
+    expect(spriteIndex['bg_adventure_ch1.jpg']).toMatchObject({ width: 720, height: 960 });
+    const chapterMeta = JSON.parse(
+      fs.readFileSync(path.join(root, 'assets/textures/ui/bg_adventure_ch1.jpg.meta'), 'utf8'),
+    );
+    expect(chapterMeta.importer).toBe('image');
+    expect(chapterMeta.userData.type).toBe('sprite-frame');
+    expect(chapterMeta.userData.hasAlpha).toBe(false);
+    expect(chapterMeta.files).toContain('.jpg');
+    expect(chapterMeta.subMetas.f9941.importer).toBe('sprite-frame');
+    expect(chapterMeta.uuid).toBe(spriteIndex['bg_adventure_ch1.jpg'].uuid);
     expect(fs.statSync(path.join(root, 'assets/textures/ui/icon_res_ore.png')).size).toBe(4329);
     expect(fs.statSync(path.join(root, 'assets/textures/ui/icon_drop_ore.png')).size).toBe(7015);
     expect(fs.statSync(path.join(root, 'assets/textures/ui/ui_settle_title_lose.png')).size).toBe(56570);
@@ -155,6 +165,9 @@ describe('scenes reference P0 sprites', () => {
       const scene = JSON.parse(text);
       expect(Array.isArray(scene)).toBe(true);
       for (const file of Object.keys(spriteIndex)) {
+        if (!file.endsWith('.png')) {
+          continue;
+        }
         const frame = spriteIndex[file as keyof typeof spriteIndex].spriteFrame;
         expect(text).toContain(frame);
       }
@@ -173,5 +186,9 @@ describe('scenes reference P0 sprites', () => {
     expect(hero).toContain(spriteIndex['ui_card_hero_locked.png'].spriteFrame);
     expect(hero).toContain(spriteIndex['ui_btn_smith_go.png'].spriteFrame);
     expect(hero).toContain(spriteIndex['ui_btn_smith_skip.png'].spriteFrame);
+    const chapterFrame = spriteIndex['bg_adventure_ch1.jpg'].spriteFrame;
+    expect(lobby).toContain(chapterFrame);
+    expect(battle).not.toContain(chapterFrame);
+    expect(hero).not.toContain(chapterFrame);
   });
 });
