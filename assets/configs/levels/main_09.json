@@ -1,0 +1,32 @@
+{
+  "id": "main_09",
+  "name": "主线 · 第 9 关",
+  "mainlineIndex": 9,
+  "moveLimit": 30,
+  "difficultyBand": "medium",
+  "recommendedResonance": "fire",
+  "recommendedHeroIds": ["jinrui", "shuangling"],
+  "defaultHeroId": "jinrui",
+  "maxDeploy": 2,
+  "obstacleBias": "portal",
+  "obstacles": {
+    "icePercent": 8,
+    "chainCount": 4,
+    "boxCount": 4,
+    "portalCount": 3,
+    "noStack": true
+  },
+  "board": { "rows": 8, "cols": 8 },
+  "teaching": {
+    "forceSkillOnMove": 0,
+    "lessonKey": "portal_first"
+  },
+  "objectives": [
+    {
+      "type": "collectElement",
+      "element": "fire",
+      "count": 12,
+      "description": "收集火焰 ×12 + 轻障碍混合；传送门首秀 ≤3；其余只复用已教（冰/锁/盒），不叠新机制"
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { createDefaultProgress } from '../../assets/scripts/platform/PlatformTypes';
+import { ProgressRules } from '../../assets/scripts/domain/ProgressRules';
+import heroesJson from '../../assets/configs/heroes.json';
+import main01 from '../../assets/configs/levels/main_01.json';
+import main10 from '../../assets/configs/levels/main_10.json';
+import { headerLine } from '../../assets/scripts/lobby/LobbyShell';
+import { resolveDefeatFlow, withSmithOfferConsumed } from '../../assets/scripts/lobby/DefeatFlow';
+import { buildHeroSelectCards } from '../../assets/scripts/lobby/heroSelectCards';
+import { getCampaignLevel, levelCollectsFlame, listCampaignLevels } from '../../assets/scripts/lobby/campaignLevels';
+import { confirmDeploy, createRun, dismissSmith, loseBattle, openSmith, selectLevel } from '../../assets/scripts/lobby/runRoute';
+import { visualForLevel } from '../../assets/scripts/ui/levelNodeVisual';
+import { allMountedP0Files, headerResourceFiles, P0_SETTLE, P0_SMITH } from '../../assets/scripts/ui/p0UiMap';
+import spriteIndex from '../../assets/scripts/ui/p0SpriteIndex.json';
+import { compressUuid } from '../../tools/cocos-uuid.mjs';
+
+const root = path.resolve(__dirname, '../..');
+
+describe('P0 UI mount', () => {
+  it('keeps header resources to level, wood, and ore', () => {
+    const files = headerResourceFiles();
+    expect(files).toEqual(['icon_res_level.png', 'icon_res_wood.png', 'icon_res_ore.png', 'ui_pill_res_bg.png']);
+    const line = headerLine(createDefaultProgress());
+    expect(line).toContain('等级');
+    expect(line).toContain('木材');
+    expect(line).toContain('矿石');
+    expect(line).not.toMatch(/金币|能量|gold|energy/i);
+    const sources = [
+      'assets/scripts/lobby/LobbyShell.ts',
+      'assets/scripts/battle/BattleHudController.ts',
+      'assets/scripts/ui/p0UiMap.ts',
+    ]
+      .map((file) => fs.readFileSync(path.join(root, file), 'utf8'))
+      .join('\n');
+    expect(sources).not.toMatch(/金币|能量/);
+  });
+
+  it('mounts every ui png, including the polished ore, lose title, and flame hint', () => {
+    const onDisk = fs
+      .readdirSync(path.join(root, 'assets/textures/ui'))
+      .filter((name) => name.endsWith('.png'))
+      .sort();
+    expect(allMountedP0Files()).toEqual(onDisk);
+    expect(Object.keys(spriteIndex).sort()).toEqual(onDisk);
+    expect(fs.statSync(path.join(root, 'assets/textures/ui/icon_res_ore.png')).size).toBe(4329);
+    expect(fs.statSync(path.join(root, 'assets/textures/ui/icon_drop_ore.png')).size).toBe(7015);
+    expect(fs.statSync(path.join(root, 'assets/textures/ui/ui_settle_title_lose.png')).size).toBe(56570);
+    expect(fs.statSync(path.join(root, 'assets/textures/ui/ui_hint_collect_flame.png')).size).toBe(940);
+    expect(P0_SETTLE.titleLose).toBe('ui_settle_title_lose.png');
+    expect(P0_SETTLE.dropOre).toBe('icon_drop_ore.png');
+    expect(P0_SETTLE.collectFlameHint).toBe('ui_hint_collect_flame.png');
+    expect(P0_SMITH.panel).toBe('ui_panel_smith.png');
+    expect(P0_SMITH.go).toBe('ui_btn_smith_go.png');
+    expect(P0_SMITH.skip).toBe('ui_btn_smith_skip.png');
+    for (const name of onDisk) {
+      const meta = JSON.parse(fs.readFileSync(path.join(root, 'assets/textures/ui', `${name}.meta`), 'utf8'));
+      expect(meta.importer).toBe('image');
+      expect(meta.userData.type).toBe('sprite-frame');
+      expect(meta.subMetas.f9941.importer).toBe('sprite-frame');
+      expect(meta.uuid).toBe(spriteIndex[name as keyof typeof spriteIndex].uuid);
+    }
+  });
+
+  it('uses card, tab, and level-node sprites from the mounted set', () => {
+    const progress = createDefaultProgress();
+    const cards = buildHeroSelectCards(heroesJson.heroes, progress.mainlineStage, progress.unlockedHeroIds);
+    expect(cards.map((card) => card.sprite)).toContain('ui_card_hero_selected.png');
+    expect(cards.map((card) => card.sprite)).toContain('ui_card_hero_locked.png');
+    expect(cards.some((card) => card.heroId === 'yingren_blade' && card.locked)).toBe(true);
+    expect(visualForLevel({ mainlineIndex: 1, progressStage: 1, hasBossObjective: false })).toBe('current');
+    expect(visualForLevel({ mainlineIndex: 3, progressStage: 1, hasBossObjective: true })).toBe('locked');
+    expect(visualForLevel({ mainlineIndex: 3, progressStage: 3, hasBossObjective: true })).toBe('boss');
+    expect(visualForLevel({ mainlineIndex: 3, progressStage: 4, hasBossObjective: true })).toBe('cleared');
+    const flame = listCampaignLevels().filter((level) => levelCollectsFlame(level)).map((level) => level.id);
+    expect(flame).toContain('main_03');
+    expect(flame).not.toContain('main_10');
+  });
+});
+
+describe('lose flow', () => {
+  it('walks select → battle → lose settlement → smith without spending progress', () => {
+    expect(ProgressRules.firstDefeatBlacksmithStage).toBe(10);
+    const base = { ...createDefaultProgress(), mainlineStage: 10 };
+    let state = createRun(base);
+    state = selectLevel(state, 'main_10');
+    expect(state.phase).toBe('heroSelect');
+    expect(state.levelId).toBe('main_10');
+    state = confirmDeploy(state, ['jinrui', 'shuangling']);
+    expect(state.phase).toBe('battle');
+    state = loseBattle(state);
+    expect(state.phase).toBe('settleLose');
+    expect(state.settleTitle).toBe('ui_settle_title_lose.png');
+    expect(state.smithOffer).toBe(true);
+    expect(state.progress.mainlineStage).toBe(10);
+    expect(state.progress.level).toBe(base.level);
+    expect(state.progress.wood).toBe(base.wood);
+    expect(state.progress.ore).toBe(base.ore);
+    state = openSmith(state);
+    expect(state.phase).toBe('smith');
+    const retry = dismissSmith(state, true);
+    expect(retry.phase).toBe('battle');
+    expect(retry.progress.mainlineStage).toBe(10);
+    expect(retry.progress.wood).toBe(base.wood);
+    expect(retry.progress.ore).toBe(base.ore);
+    expect(retry.progress.level).toBe(base.level);
+    expect(retry.progress.firstDefeatBlacksmithUsed).toBe(true);
+    const again = loseBattle(retry);
+    expect(again.smithOffer).toBe(false);
+    expect(again.progress.mainlineStage).toBe(10);
+  });
+
+  it('does not open the first-defeat smith before stage 10', () => {
+    const progress = { ...createDefaultProgress(), mainlineStage: 9 };
+    const flow = resolveDefeatFlow(progress, getCampaignLevel('main_09'));
+    expect(flow.openBlacksmith).toBe(false);
+    expect(flow.mainlineStage).toBe(9);
+    expect(withSmithOfferConsumed(progress).mainlineStage).toBe(9);
+    expect(withSmithOfferConsumed(progress).wood).toBe(progress.wood);
+  });
+
+  it('keeps published level numbers', () => {
+    expect(main01.moveLimit).toBe(20);
+    expect(main10.moveLimit).toBe(18);
+    expect(main10.loseFlow).toEqual({ openBlacksmith: true, preserveProgress: true });
+    expect(main10.objectives[0].bossHp).toBe(220);
+    expect(listCampaignLevels().map((level) => level.id)).toEqual([
+      'main_01',
+      'main_02',
+      'main_03',
+      'main_04',
+      'main_05',
+      'main_06',
+      'main_07',
+      'main_08',
+      'main_09',
+      'main_10',
+    ]);
+    const moves = [20, 18, 18, 28, 40, 28, 24, 40, 30, 18];
+    expect(listCampaignLevels().map((level) => level.moveLimit)).toEqual(moves);
+  });
+});
+
+describe('scenes reference P0 sprites', () => {
+  it('compresses script uuids the way Creator 3.8 scenes do', () => {
+    expect(compressUuid('5372d6f5-721e-43f6-b004-d30da1c8a9a0', false)).toBe('5372db1ch5D9rAE0w2hyKmg');
+  });
+
+  it('points Lobby, HeroSelect, and Battle at the polished frames', () => {
+    const lobbyMeta = JSON.parse(fs.readFileSync(path.join(root, 'assets/scripts/lobby/LobbyShell.ts.meta'), 'utf8'));
+    const lobbyCid = compressUuid(lobbyMeta.uuid, false);
+    for (const sceneName of ['Lobby.scene', 'HeroSelect.scene', 'Battle.scene']) {
+      const text = fs.readFileSync(path.join(root, 'assets/scenes', sceneName), 'utf8');
+      const scene = JSON.parse(text);
+      expect(Array.isArray(scene)).toBe(true);
+      for (const file of Object.keys(spriteIndex)) {
+        const frame = spriteIndex[file as keyof typeof spriteIndex].spriteFrame;
+        expect(text).toContain(frame);
+      }
+      expect(text).not.toMatch(/金币|能量/);
+    }
+    const lobby = fs.readFileSync(path.join(root, 'assets/scenes/Lobby.scene'), 'utf8');
+    expect(lobby).toContain(lobbyCid);
+    expect(lobby).toContain(spriteIndex['icon_res_ore.png'].spriteFrame);
+    expect(lobby).toContain(spriteIndex['ui_tab_camp_on.png'].spriteFrame);
+    const battle = fs.readFileSync(path.join(root, 'assets/scenes/Battle.scene'), 'utf8');
+    expect(battle).toContain(spriteIndex['ui_settle_title_lose.png'].spriteFrame);
+    expect(battle).toContain(spriteIndex['ui_hint_collect_flame.png'].spriteFrame);
+    expect(battle).toContain(spriteIndex['icon_drop_ore.png'].spriteFrame);
+    expect(battle).toContain(spriteIndex['ui_panel_smith.png'].spriteFrame);
+    const hero = fs.readFileSync(path.join(root, 'assets/scenes/HeroSelect.scene'), 'utf8');
+    expect(hero).toContain(spriteIndex['ui_card_hero_locked.png'].spriteFrame);
+    expect(hero).toContain(spriteIndex['ui_btn_smith_go.png'].spriteFrame);
+    expect(hero).toContain(spriteIndex['ui_btn_smith_skip.png'].spriteFrame);
+  });
+});

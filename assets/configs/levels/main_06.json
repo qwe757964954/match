@@ -1,0 +1,33 @@
+{
+  "id": "main_06",
+  "name": "主线 · 第 6 关",
+  "mainlineIndex": 6,
+  "moveLimit": 28,
+  "difficultyBand": "generous",
+  "recommendedResonance": "ice",
+  "recommendedHeroIds": ["jinrui", "shuangling"],
+  "deployHeroIds": ["jinrui"],
+  "defaultHeroId": "jinrui",
+  "maxDeploy": 1,
+  "obstacleBias": "chain",
+  "obstacles": {
+    "icePercent": 0,
+    "chainCount": 6,
+    "boxCount": 0,
+    "portalCount": 0,
+    "noStack": true
+  },
+  "board": { "rows": 8, "cols": 8 },
+  "teaching": {
+    "forceSkillOnMove": 0,
+    "lessonKey": "chain_first"
+  },
+  "objectives": [
+    {
+      "type": "collectElement",
+      "element": "fire",
+      "count": 10,
+      "description": "解开锁链并收集火焰 ×10（锁链首秀；铺量少，可选霜铃体验解障）"
+    }
+  ]
+}

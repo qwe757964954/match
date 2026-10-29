@@ -1,0 +1,40 @@
+{
+  "id": "main_10",
+  "name": "主线 · 第 10 关",
+  "mainlineIndex": 10,
+  "moveLimit": 18,
+  "difficultyBand": "tight",
+  "recommendedResonance": "fire",
+  "recommendedHeroIds": ["jinrui", "shuangling"],
+  "deployHeroIds": ["jinrui", "shuangling"],
+  "defaultHeroId": "jinrui",
+  "maxDeploy": 2,
+  "obstacleBias": "mixed",
+  "obstacles": {
+    "icePercent": 12,
+    "chainCount": 4,
+    "boxCount": 4,
+    "portalCount": 2,
+    "noStack": true
+  },
+  "board": { "rows": 8, "cols": 8 },
+  "teaching": {
+    "forceSkillOnMove": 0,
+    "lessonKey": "chapter_end_frost_guard"
+  },
+  "loseFlow": {
+    "openBlacksmith": true,
+    "preserveProgress": true
+  },
+  "postClear": {
+    "narrative": "章末通关立刻兑现叙事；铁匠浮层此后正式可用"
+  },
+  "objectives": [
+    {
+      "type": "defeatBoss",
+      "bossId": "frost_guard",
+      "bossHp": 220,
+      "description": "击败冰霜守卫（章末）；紧但有路径；无新障碍；失败送免费铁匠再战且不扣进度"
+    }
+  ]
+}

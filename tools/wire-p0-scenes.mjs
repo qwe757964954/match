@@ -1,0 +1,594 @@
+#!/usr/bin/env node
+/** Build Lobby / HeroSelect / Battle scenes that reference P0 sprite frames. Does not touch level JSON. */
+import fs from 'node:fs';
+import path from 'node:path';
+import { compressUuid } from './cocos-uuid.mjs';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const INDEX = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/p0SpriteIndex.json'), 'utf8'));
+const LAYOUT = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/scripts/ui/p0Layout.json'), 'utf8'));
+const HEROES = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/configs/heroes.json'), 'utf8')).heroes;
+const LEVEL_INDEX = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/configs/levels/index.json'), 'utf8'));
+const BUILTIN = 'b730527c-3233-41c2-aaf7-7cdab58f9749@f9941';
+const LAYER = 524288;
+
+function readJson(rel) {
+  return JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+}
+
+function scriptCid(rel) {
+  const meta = JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+  return compressUuid(meta.uuid, false);
+}
+
+const CID = {
+  bootstrap: scriptCid('assets/scripts/GameBootstrap.ts.meta'),
+  lobby: scriptCid('assets/scripts/lobby/LobbyShell.ts.meta'),
+  hero: scriptCid('assets/scripts/lobby/HeroSelectController.ts.meta'),
+  smith: scriptCid('assets/scripts/lobby/BlacksmithOverlay.ts.meta'),
+  battle: scriptCid('assets/scripts/battle/BattleHudController.ts.meta'),
+  board: scriptCid('assets/scripts/battle/BoardView.ts.meta'),
+};
+
+function sf(file) {
+  const entry = INDEX[file];
+  if (!entry) {
+    throw new Error(`missing sprite ${file}`);
+  }
+  return entry.spriteFrame;
+}
+
+function vec3(x, y, z = 0) {
+  return { __type__: 'cc.Vec3', x, y, z };
+}
+function quat() {
+  return { __type__: 'cc.Quat', x: 0, y: 0, z: 0, w: 1 };
+}
+
+function makeScene(fill) {
+  const objs = [];
+  const add = (obj) => {
+    objs.push(obj);
+    return objs.length - 1;
+  };
+  const linkChild = (parentId, childId) => {
+    objs[parentId]._children.push({ __id__: childId });
+  };
+  const node = (name, parentId, x, y, active = true) => {
+    const id = add({
+      __type__: 'cc.Node',
+      _name: name,
+      _objFlags: 0,
+      _parent: parentId === null ? null : { __id__: parentId },
+      _children: [],
+      _active: active,
+      _components: [],
+      _prefab: null,
+      _lpos: vec3(x, y, 0),
+      _lrot: quat(),
+      _lscale: vec3(1, 1, 1),
+      _layer: LAYER,
+      _euler: vec3(0, 0, 0),
+      _id: `n_${name}_${objs.length}`,
+    });
+    if (parentId !== null) {
+      linkChild(parentId, id);
+    }
+    return id;
+  };
+  const comp = (nodeId, body) => {
+    const id = add({ ...body, node: { __id__: nodeId }, _objFlags: 0, _enabled: true });
+    objs[nodeId]._components.push({ __id__: id });
+    return id;
+  };
+  const ui = (nodeId, w, h) =>
+    comp(nodeId, {
+      __type__: 'cc.UITransform',
+      _name: '',
+      _priority: 0,
+      _contentSize: { __type__: 'cc.Size', width: w, height: h },
+      _anchorPoint: { __type__: 'cc.Vec2', x: 0.5, y: 0.5 },
+      _id: `ui_${nodeId}`,
+    });
+  const sprite = (nodeId, uuid, w, h) => {
+    ui(nodeId, w, h);
+    comp(nodeId, {
+      __type__: 'cc.Sprite',
+      _name: '',
+      _srcBlendFactor: 2,
+      _dstBlendFactor: 4,
+      _color: { __type__: 'cc.Color', r: 255, g: 255, b: 255, a: 255 },
+      _sharedMaterial: null,
+      _spriteFrame: { __uuid__: uuid, __expectedType__: 'cc.SpriteFrame' },
+      _type: 0,
+      _fillType: 0,
+      _sizeMode: 0,
+      _fillCenter: { __type__: 'cc.Vec2', x: 0, y: 0 },
+      _fillStart: 0,
+      _fillRange: 0,
+      _isTrimmedMode: true,
+      _useGrayscale: false,
+      _atlas: null,
+      _id: `sp_${nodeId}`,
+    });
+  };
+  const label = (nodeId, text, size, w = 280) => {
+    ui(nodeId, w, size + 10);
+    comp(nodeId, {
+      __type__: 'cc.Label',
+      _name: '',
+      _srcBlendFactor: 2,
+      _dstBlendFactor: 4,
+      _color: { __type__: 'cc.Color', r: 61, g: 52, b: 41, a: 255 },
+      _sharedMaterial: null,
+      _string: text,
+      _horizontalAlign: 1,
+      _verticalAlign: 1,
+      _actualFontSize: size,
+      _fontSize: size,
+      _fontFamily: 'Arial',
+      _lineHeight: size + 6,
+      _overflow: 1,
+      _enableWrapText: true,
+      _font: null,
+      _isSystemFontUsed: true,
+      _isItalic: false,
+      _isBold: false,
+      _isUnderline: false,
+      _cacheMode: 0,
+      _id: `lb_${nodeId}`,
+    });
+  };
+  const script = (nodeId, cid) =>
+    comp(nodeId, {
+      __type__: cid,
+      _name: '',
+      __prefab: null,
+      _id: `sc_${nodeId}`,
+    });
+
+  const sceneAsset = add({
+    __type__: 'cc.SceneAsset',
+    _name: '',
+    _objFlags: 0,
+    _native: '',
+    scene: null,
+    asyncLoadAssets: false,
+  });
+  const sceneId = add({
+    __type__: 'cc.Scene',
+    _name: '',
+    _objFlags: 0,
+    _parent: null,
+    _children: [],
+    _active: true,
+    _components: [],
+    _prefab: null,
+    autoReleaseAssets: false,
+    _globals: null,
+    _id: 'scene-root',
+  });
+  objs[sceneAsset].scene = { __id__: sceneId };
+  const canvas = node('Canvas', sceneId, 360, 640);
+
+  const bg = node('bg', canvas, 0, 0);
+  ui(bg, 720, 1280);
+  comp(bg, {
+    __type__: 'cc.Sprite',
+    _name: '',
+    _srcBlendFactor: 2,
+    _dstBlendFactor: 4,
+    _color: { __type__: 'cc.Color', r: 245, g: 237, b: 224, a: 255 },
+    _sharedMaterial: null,
+    _spriteFrame: { __uuid__: BUILTIN, __expectedType__: 'cc.SpriteFrame' },
+    _type: 0,
+    _fillType: 0,
+    _sizeMode: 0,
+    _fillCenter: { __type__: 'cc.Vec2', x: 0, y: 0 },
+    _fillStart: 0,
+    _fillRange: 0,
+    _isTrimmedMode: true,
+    _useGrayscale: false,
+    _atlas: null,
+    _id: 'bg_sprite',
+  });
+
+  const api = { node, ui, sprite, label, script, comp, objs, canvas };
+  const rootId = fill(api);
+
+  const lib = node('P0SpriteRefs', rootId, 0, 0, false);
+  ui(lib, 4, 4);
+  for (const file of Object.keys(INDEX).sort()) {
+    const child = node(file, lib, 0, 0, true);
+    const size = INDEX[file];
+    sprite(child, size.spriteFrame, size.width, size.height);
+  }
+
+  const camNode = node('UICamera_Canvas', canvas, 0, 0);
+  const cam = comp(camNode, {
+    __type__: 'cc.Camera',
+    _name: '',
+    __prefab: null,
+    _projection: 0,
+    _priority: 1073741824,
+    _fov: 45,
+    _fovAxis: 0,
+    _orthoHeight: 640,
+    _near: 1,
+    _far: 2000,
+    _color: { __type__: 'cc.Color', r: 0, g: 0, b: 0, a: 0 },
+    _depth: 1,
+    _stencil: 0,
+    _clearFlags: 7,
+    _rect: { x: 0, y: 0, width: 1, height: 1 },
+    _aperture: 19,
+    _shutter: 7,
+    _iso: 0,
+    _screenScale: 1,
+    _visibility: 42467328,
+    _targetTexture: null,
+    _id: 'ui_camera',
+  });
+  comp(canvas, {
+    __type__: 'cc.UITransform',
+    _name: 'Canvas<UITransform>',
+    _priority: 0,
+    _contentSize: { __type__: 'cc.Size', width: 720, height: 1280 },
+    _anchorPoint: { __type__: 'cc.Vec2', x: 0.5, y: 0.5 },
+    _id: 'canvas_ui',
+  });
+  comp(canvas, {
+    __type__: 'cc.Canvas',
+    _name: 'Canvas<Canvas>',
+    _priority: 0,
+    _targetTexture: null,
+    _clearFlag: 7,
+    _color: { __type__: 'cc.Color', r: 0, g: 0, b: 0, a: 0 },
+    _renderMode: 0,
+    _id: 'canvas_canvas',
+    _cameraComponent: { __id__: cam },
+    _alignCanvasWithScreen: true,
+  });
+  comp(canvas, {
+    __type__: 'cc.Widget',
+    _alignFlags: 45,
+    _target: null,
+    _left: 0,
+    _right: 0,
+    _top: 0,
+    _bottom: 0,
+    _horizontalCenter: 0,
+    _verticalCenter: 0,
+    _isAbsLeft: true,
+    _isAbsRight: true,
+    _isAbsTop: true,
+    _isAbsBottom: true,
+    _isAbsHorizontalCenter: true,
+    _isAbsVerticalCenter: true,
+    _originalWidth: 0,
+    _originalHeight: 0,
+    _alignMode: 2,
+    _lockFlags: 0,
+  });
+
+  const globals = add({
+    __type__: 'cc.SceneGlobals',
+    ambient: null,
+    _skybox: null,
+    shadows: null,
+  });
+  const ambient = add({
+    __type__: 'cc.AmbientInfo',
+    _skyColor: { __type__: 'cc.Vec4', x: 0.2, y: 0.5019607843137255, z: 0.8, w: 0.520833125 },
+    _skyIllum: 20000,
+    _groundAlbedo: { __type__: 'cc.Vec4', x: 0.2, y: 0.2, z: 0.2, w: 1 },
+    _skyColorLDR: { __type__: 'cc.Vec4', x: 0.2, y: 0.5019607843137255, z: 0.8, w: 0.520833125 },
+    _skyColorHDR: { __type__: 'cc.Vec4', x: 0.2, y: 0.5019607843137255, z: 0.8, w: 0.520833125 },
+    _groundAlbedoLDR: { __type__: 'cc.Vec4', x: 0.2, y: 0.2, z: 0.2, w: 1 },
+    _groundAlbedoHDR: { __type__: 'cc.Vec4', x: 0.2, y: 0.2, z: 0.2, w: 1 },
+    _skyIllumLDR: 0.78125,
+    _skyIllumHDR: 20000,
+  });
+  const sky = add({
+    __type__: 'cc.SkyboxInfo',
+    _envmap: null,
+    _enabled: false,
+    _useHDR: true,
+    _envmapLDR: null,
+    _envmapHDR: null,
+    _diffuseMapLDR: null,
+    _diffuseMapHDR: null,
+    _envLightingType: 0,
+  });
+  const shadows = add({
+    __type__: 'cc.ShadowsInfo',
+    _enabled: false,
+    _normal: { __type__: 'cc.Vec3', x: 0, y: 1, z: 0 },
+    _distance: 0,
+    _shadowColor: { __type__: 'cc.Color', r: 0, g: 0, b: 0, a: 76 },
+  });
+  objs[globals].ambient = { __id__: ambient };
+  objs[globals]._skybox = { __id__: sky };
+  objs[globals].shadows = { __id__: shadows };
+  objs[sceneId]._globals = { __id__: globals };
+  const prefab = add({ __type__: 'cc.PrefabInfo', fileId: 'p0-scene' });
+  objs[sceneId]._prefab = { __id__: prefab };
+
+  for (const obj of objs) {
+    const visit = (value) => {
+      if (!value || typeof value !== 'object') {
+        return;
+      }
+      if (Array.isArray(value)) {
+        value.forEach(visit);
+        return;
+      }
+      if (Object.prototype.hasOwnProperty.call(value, '__id__')) {
+        const id = value.__id__;
+        if (typeof id !== 'number' || !objs[id]) {
+          throw new Error(`bad ref ${id}`);
+        }
+      }
+      Object.values(value).forEach(visit);
+    };
+    visit(obj);
+  }
+  return objs;
+}
+
+function visual(mainlineIndex, stage, boss) {
+  if (mainlineIndex > stage) {
+    return 'locked';
+  }
+  if (mainlineIndex < stage) {
+    return 'cleared';
+  }
+  return boss ? 'boss' : 'current';
+}
+
+const NODE_FILE = {
+  locked: 'ui_level_node_locked.png',
+  current: 'ui_level_node_current.png',
+  cleared: 'ui_level_node_cleared.png',
+  boss: 'ui_level_node_boss.png',
+};
+
+function selectCards() {
+  let shown = HEROES.slice(0, 6);
+  const blade = HEROES.find((hero) => hero.id === 'yingren_blade');
+  if (blade && !shown.some((hero) => hero.id === blade.id)) {
+    shown = [...shown.slice(0, 5), blade];
+  }
+  const unlocked = new Set(['jinrui', 'yanren', 'shuangling', 'shuangyu', 'fengxing', 'langge', 'yaoguang']);
+  const max = 1;
+  let picked = 0;
+  return shown.map((hero) => {
+    const locked = hero.id === 'yingren_blade' ? true : !unlocked.has(hero.id);
+    const selected = !locked && picked < max;
+    if (selected) {
+      picked += 1;
+    }
+    const state = locked ? 'locked' : selected ? 'selected' : 'normal';
+    const file =
+      state === 'locked'
+        ? 'ui_card_hero_locked.png'
+        : state === 'selected'
+          ? 'ui_card_hero_selected.png'
+          : 'ui_card_hero_normal.png';
+    return { ...hero, locked, selected, file };
+  });
+}
+
+function buildLobby(api) {
+  const boot = api.node('GameBootstrap', api.canvas, 0, 0);
+  api.ui(boot, 8, 8);
+  api.script(boot, CID.bootstrap);
+  const root = api.node('LobbyRoot', api.canvas, 0, 0);
+  api.ui(root, 720, 1280);
+  api.script(root, CID.lobby);
+  const header = api.node('HeaderBar', root, 0, 0);
+  api.ui(header, 720, 200);
+  const title = api.node('TitleLabel', header, LAYOUT.headerTitle[0], LAYOUT.headerTitle[1]);
+  api.label(title, '英雄营地', 28, 320);
+  const battle = api.node('Btn_Battle', header, LAYOUT.battleEntry[0], LAYOUT.battleEntry[1]);
+  const battleCap = api.node('Caption', battle, 0, 0);
+  api.label(battleCap, '出战', 22, 120);
+  const pills = [
+    ['level', 'icon_res_level.png', '8'],
+    ['wood', 'icon_res_wood.png', '1200'],
+    ['ore', 'icon_res_ore.png', '340'],
+  ];
+  pills.forEach(([id, icon, text], index) => {
+    const at = LAYOUT.pills[index];
+    const pill = api.node(`Pill_${id}`, header, at[0], at[1]);
+    api.sprite(pill, sf('ui_pill_res_bg.png'), INDEX['ui_pill_res_bg.png'].width, INDEX['ui_pill_res_bg.png'].height);
+    const iconNode = api.node('Icon', pill, LAYOUT.pillIcon[0], LAYOUT.pillIcon[1]);
+    api.sprite(iconNode, sf(icon), INDEX[icon].width, INDEX[icon].height);
+    const value = api.node('ValueLabel', pill, LAYOUT.pillLabel[0], LAYOUT.pillLabel[1]);
+    api.label(value, text, 18, 90);
+  });
+  const summary = api.node('ResourceLabel', header, 0, 8);
+  api.label(summary, '等级 8 · 木材 1200 · 矿石 340', 18, 520);
+  const content = api.node('ContentRoot', root, 0, 0);
+  api.ui(content, 720, 860);
+  const adventure = api.node('Panel_Adventure', content, 0, 0, false);
+  api.ui(adventure, 720, 700);
+  LEVEL_INDEX.levels.forEach((entry, index) => {
+    const level = readJson(`assets/configs/levels/${entry.file}`);
+    const at = LAYOUT.levelNodes[index];
+    const state = visual(level.mainlineIndex, 1, entry.kind === 'boss');
+    const file = NODE_FILE[state];
+    const item = api.node(`LevelNode_${entry.id}`, adventure, at[0], at[1]);
+    api.sprite(item, sf(file), INDEX[file].width, INDEX[file].height);
+    const cap = api.node('Caption', item, LAYOUT.levelCaption[0], LAYOUT.levelCaption[1]);
+    api.label(cap, String(level.mainlineIndex), 18, 80);
+  });
+  const camp = api.node('Panel_Camp', content, 0, 0, true);
+  api.ui(camp, 720, 700);
+  const buildings = [
+    ['Building_MainHall', '主殿'],
+    ['Building_Barracks', '兵营'],
+    ['Building_Tavern', '酒馆'],
+    ['Building_Blacksmith', '铁匠铺'],
+    ['Building_Warehouse', '仓库'],
+  ];
+  buildings.forEach(([name, text], index) => {
+    const at = LAYOUT.buildings[index];
+    const item = api.node(name, camp, at[1], at[2]);
+    const cap = api.node('Caption', item, 0, 0);
+    api.label(cap, text, 22, 160);
+  });
+  const hero = api.node('Panel_Hero', content, 0, 0, false);
+  api.ui(hero, 720, 700);
+  const heroHint = api.node('HeroHint', hero, 0, 80);
+  api.label(heroHint, '英雄在出战页编队', 22, 360);
+  const tabs = api.node('TabBar', root, 0, 0);
+  api.ui(tabs, 720, 140);
+  const tabFiles = {
+    adventure: 'ui_tab_adventure_off.png',
+    camp: 'ui_tab_camp_on.png',
+    hero: 'ui_tab_hero_off.png',
+  };
+  const captions = { adventure: '冒险', camp: '营地', hero: '英雄' };
+  ['adventure', 'camp', 'hero'].forEach((tab, index) => {
+    const at = LAYOUT.tabs[index];
+    const item = api.node(`Tab_${tab}`, tabs, at[0], at[1]);
+    api.ui(item, 120, 100);
+    const icon = api.node('Icon', item, 0, 16);
+    const file = tabFiles[tab];
+    api.sprite(icon, sf(file), INDEX[file].width, INDEX[file].height);
+    const cap = api.node('Caption', item, 0, -46);
+    api.label(cap, captions[tab], 18, 80);
+  });
+  return root;
+}
+
+function smithChildren(api, overlay) {
+  api.sprite(overlay, sf('ui_panel_smith.png'), INDEX['ui_panel_smith.png'].width, INDEX['ui_panel_smith.png'].height);
+  const title = api.node('TitleLabel', overlay, LAYOUT.smith.title[0], LAYOUT.smith.title[1]);
+  api.label(title, '铁匠铺 · 首败免费强化', 22, 420);
+  [
+    ['Buff_ExtraStep', 'icon_buff_extra_step.png'],
+    ['Buff_StartBomb', 'icon_buff_start_bomb.png'],
+  ].forEach(([name, file], index) => {
+    const at = LAYOUT.smith.buffs[index];
+    const item = api.node(name, overlay, at[0], at[1]);
+    api.sprite(item, sf(file), INDEX[file].width, INDEX[file].height);
+  });
+  const go = api.node('Btn_SmithGo', overlay, LAYOUT.smith.go[0], LAYOUT.smith.go[1]);
+  api.sprite(go, sf('ui_btn_smith_go.png'), INDEX['ui_btn_smith_go.png'].width, INDEX['ui_btn_smith_go.png'].height);
+  const skip = api.node('Btn_SmithSkip', overlay, LAYOUT.smith.skip[0], LAYOUT.smith.skip[1]);
+  api.sprite(skip, sf('ui_btn_smith_skip.png'), INDEX['ui_btn_smith_skip.png'].width, INDEX['ui_btn_smith_skip.png'].height);
+}
+
+function buildHero(api) {
+  const root = api.node('HeroSelectRoot', api.canvas, 0, 0);
+  api.ui(root, 720, 1280);
+  api.script(root, CID.hero);
+  const title = api.node('TitleLabel', root, LAYOUT.heroSelect.title[0], LAYOUT.heroSelect.title[1]);
+  api.label(title, '选择出战', 28, 320);
+  const hint = api.node('HintLabel', root, LAYOUT.heroSelect.hint[0], LAYOUT.heroSelect.hint[1]);
+  api.label(hint, '选择出战英雄', 20, 640);
+  const status = api.node('StatusLabel', root, LAYOUT.heroSelect.status[0], LAYOUT.heroSelect.status[1]);
+  api.label(status, '可选 1 名英雄 · 已选 1/1', 20, 480);
+  const grid = api.node('HeroGrid', root, 0, 0);
+  api.ui(grid, 700, 640);
+  selectCards().forEach((card, index) => {
+    const at = LAYOUT.heroSelect.cards[index];
+    const item = api.node(`HeroCard_${index}`, grid, at[0], at[1]);
+    api.sprite(item, sf(card.file), INDEX[card.file].width, INDEX[card.file].height);
+    const badgeFile = `badge_element_${card.element}.png`;
+    const badge = api.node('Badge', item, LAYOUT.heroSelect.badge[0], LAYOUT.heroSelect.badge[1]);
+    api.sprite(badge, sf(badgeFile), INDEX[badgeFile].width, INDEX[badgeFile].height);
+    const lock = api.node('LockIcon', item, LAYOUT.heroSelect.lock[0], LAYOUT.heroSelect.lock[1], card.locked);
+    api.sprite(lock, sf('icon_lock.png'), INDEX['icon_lock.png'].width, INDEX['icon_lock.png'].height);
+    const name = api.node('NameLabel', item, LAYOUT.heroSelect.name[0], LAYOUT.heroSelect.name[1]);
+    api.label(name, card.locked ? `${card.name}\n未解锁` : card.name, 20, 180);
+  });
+  const confirm = api.node('Btn_Confirm', root, LAYOUT.heroSelect.confirm[0], LAYOUT.heroSelect.confirm[1]);
+  api.sprite(
+    confirm,
+    sf('ui_btn_confirm_deploy.png'),
+    INDEX['ui_btn_confirm_deploy.png'].width,
+    INDEX['ui_btn_confirm_deploy.png'].height,
+  );
+  const overlay = api.node('Overlay_Blacksmith', root, 0, 20, false);
+  api.script(overlay, CID.smith);
+  smithChildren(api, overlay);
+  return root;
+}
+
+function buildBattle(api) {
+  const root = api.node('BattleHUD', api.canvas, 0, 0);
+  api.ui(root, 720, 1280);
+  api.script(root, CID.battle);
+  const b = LAYOUT.battle;
+  const level = api.node('LevelLabel', root, b.level[0], b.level[1]);
+  api.label(level, '主线', 24, 420);
+  const moves = api.node('MoveLabel', root, b.moves[0], b.moves[1]);
+  api.label(moves, '', 22, 240);
+  const pause = api.node('Btn_Pause', root, b.pause[0], b.pause[1]);
+  const pauseCap = api.node('Caption', pause, 0, 0);
+  api.label(pauseCap, '暂停', 20, 96);
+  const objective = api.node('ObjectiveLabel', root, b.objective[0], b.objective[1]);
+  api.label(objective, '请从冒险选择关卡', 20, 640);
+  const flame = api.node('Hint_CollectFlame', root, b.flameHint[0], b.flameHint[1], false);
+  api.sprite(flame, sf('ui_hint_collect_flame.png'), INDEX['ui_hint_collect_flame.png'].width, INDEX['ui_hint_collect_flame.png'].height);
+  const boss = api.node('BossHpLabel', root, b.boss[0], b.boss[1]);
+  api.label(boss, '', 20, 240);
+  const skill = api.node('Btn_Skill', root, b.skill[0], b.skill[1]);
+  const skillCap = api.node('Caption', skill, 0, 0);
+  api.label(skillCap, '技能', 18, 420);
+  const left = api.node('HeroAvatar_Left', root, b.avatarL[0], b.avatarL[1]);
+  api.ui(left, 96, 96);
+  const right = api.node('HeroAvatar_Right', root, b.avatarR[0], b.avatarR[1]);
+  api.ui(right, 96, 96);
+  const board = api.node('BoardContainer', root, 0, -40);
+  api.ui(board, 640, 640);
+  api.script(board, CID.board);
+  const settle = api.node('Overlay_Settle', root, 0, 20, false);
+  api.ui(settle, 640, 720);
+  const panel = api.node('SettlePanel', settle, 0, 0);
+  api.sprite(panel, sf('ui_settle_panel.png'), INDEX['ui_settle_panel.png'].width, INDEX['ui_settle_panel.png'].height);
+  const title = api.node('SettleTitle', settle, b.settleTitle[0], b.settleTitle[1]);
+  api.sprite(title, sf('ui_settle_title_lose.png'), INDEX['ui_settle_title_lose.png'].width, INDEX['ui_settle_title_lose.png'].height);
+  const drops = [
+    ['Drop_Exp', 'icon_drop_exp.png'],
+    ['Drop_Shard', 'icon_drop_shard.png'],
+    ['Drop_Wood', 'icon_drop_wood.png'],
+    ['Drop_Ore', 'icon_drop_ore.png'],
+  ];
+  drops.forEach(([name, file], index) => {
+    const at = b.drops[index];
+    const item = api.node(name, settle, at[0], at[1]);
+    api.sprite(item, sf(file), INDEX[file].width, INDEX[file].height);
+  });
+  const buttons = [
+    ['Btn_NextLevel', 'ui_btn_next_level.png'],
+    ['Btn_ToCamp', 'ui_btn_to_camp.png'],
+    ['Btn_ToUpgrade', 'ui_btn_to_upgrade.png'],
+  ];
+  buttons.forEach(([name, file], index) => {
+    const at = b.settleButtons[index];
+    const item = api.node(name, settle, at[0], at[1]);
+    api.sprite(item, sf(file), INDEX[file].width, INDEX[file].height);
+  });
+  const smith = api.node('Overlay_Blacksmith', root, 0, 20, false);
+  api.script(smith, CID.smith);
+  smithChildren(api, smith);
+  const winRef = api.node('SettleTitleWinRef', settle, 0, 400, false);
+  api.sprite(winRef, sf('ui_settle_title_win.png'), INDEX['ui_settle_title_win.png'].width, INDEX['ui_settle_title_win.png'].height);
+  return root;
+}
+
+const scenes = {
+  'assets/scenes/Lobby.scene': buildLobby,
+  'assets/scenes/HeroSelect.scene': buildHero,
+  'assets/scenes/Battle.scene': buildBattle,
+};
+
+for (const [rel, fill] of Object.entries(scenes)) {
+  const data = makeScene(fill);
+  fs.writeFileSync(path.join(ROOT, rel), `${JSON.stringify(data, null, 2)}\n`);
+  console.log(`${rel} objects=${data.length}`);
+}

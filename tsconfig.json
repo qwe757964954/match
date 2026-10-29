@@ -6,7 +6,9 @@
     "strict": true,
     "lib": ["ES2019", "DOM"],
     "skipLibCheck": true,
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true
   },
 
   "include": ["assets/**/*.ts"],

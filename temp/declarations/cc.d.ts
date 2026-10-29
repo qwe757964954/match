@@ -2,7 +2,7 @@
 declare module 'cc' {
   export const _decorator: {
     ccclass: (name?: string) => ClassDecorator;
-    property: (options?: unknown) => PropertyDecorator;
+    property: PropertyDecorator & ((options?: unknown) => PropertyDecorator);
   };
   export class Component {
     node: Node;
@@ -11,15 +11,32 @@ declare module 'cc' {
   export class Node {
     name: string;
     active: boolean;
+    parent: Node | null;
     children: Node[];
+    constructor(name?: string);
     setPosition(v: Vec3): void;
     on(type: string, cb: () => void): void;
-    getComponent<T>(ctor: new () => T): T | null;
-    addComponent<T>(ctor: new () => T): T;
+    getChildByName(name: string): Node | null;
+    addChild(child: Node): void;
+    getComponent<T>(ctor: new (...args: any[]) => T): T | null;
+    addComponent<T>(ctor: new (...args: any[]) => T): T;
+    static EventType: { TOUCH_END: string };
   }
   export class Label {
     string: string;
     fontSize: number;
+    lineHeight: number;
+    color: Color;
+    horizontalAlign: number;
+    verticalAlign: number;
+    overflow: number;
+    enableWrapText: boolean;
+  }
+  export class SpriteFrame {}
+  export class Sprite {
+    spriteFrame: SpriteFrame | null;
+    sizeMode: number;
+    type: number;
     color: Color;
   }
   export class Color {

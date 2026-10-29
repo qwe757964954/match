@@ -1,0 +1,34 @@
+{
+  "id": "main_04",
+  "name": "主线 · 第 4 关",
+  "mainlineIndex": 4,
+  "moveLimit": 28,
+  "difficultyBand": "generous",
+  "recommendedResonance": "fire",
+  "recommendedHeroIds": ["jinrui"],
+  "deployHeroIds": ["jinrui"],
+  "defaultHeroId": "jinrui",
+  "maxDeploy": 1,
+  "obstacleBias": "ice",
+  "obstacles": {
+    "icePercent": 15,
+    "chainCount": 0,
+    "boxCount": 0,
+    "portalCount": 0,
+    "noStack": true
+  },
+  "board": { "rows": 8, "cols": 8 },
+  "teaching": {
+    "soloHeroId": "jinrui",
+    "forceSkillOnMove": 0,
+    "lessonKey": "ice_layer_first"
+  },
+  "objectives": [
+    {
+      "type": "collectElement",
+      "element": "fire",
+      "count": 12,
+      "description": "收集火焰 ×12（冰层首秀；覆盖 ≤15%）"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+import { Color, Label, Node, Sprite, SpriteFrame, UITransform, Vec3 } from 'cc';
+import spriteIndex from './p0SpriteIndex.json';
+import { UiTokens } from './UiTokens';
+
+type SpriteEntry = { width: number; height: number };
+
+const SIZES = spriteIndex as Record<string, SpriteEntry>;
+
+export type SpriteLibrary = Map<string, SpriteFrame>;
+
+export function captureSpriteLibrary(refRoot: Node | null): SpriteLibrary {
+  const library: SpriteLibrary = new Map();
+  if (!refRoot) {
+    return library;
+  }
+  for (const child of refRoot.children) {
+    const frame = child.getComponent(Sprite)?.spriteFrame ?? null;
+    if (frame) {
+      library.set(child.name, frame);
+    }
+  }
+  return library;
+}
+
+export function spriteSize(file: string): { width: number; height: number } {
+  return SIZES[file] ?? { width: 64, height: 64 };
+}
+
+export function ensureNode(parent: Node, name: string, x: number, y: number, w: number, h: number): Node {
+  let node = parent.getChildByName(name);
+  if (!node) {
+    node = new Node(name);
+    node.active = true;
+    parent.addChild(node);
+  }
+  node.setPosition(new Vec3(x, y, 0));
+  const ui = node.getComponent(UITransform) ?? node.addComponent(UITransform);
+  ui.setContentSize(w, h);
+  return node;
+}
+
+export function applySprite(node: Node | null, file: string, library: SpriteLibrary): void {
+  if (!node) {
+    return;
+  }
+  const sprite = node.getComponent(Sprite) ?? node.addComponent(Sprite);
+  sprite.type = 0;
+  sprite.sizeMode = 0;
+  const frame = library.get(file);
+  if (frame) {
+    sprite.spriteFrame = frame;
+  }
+  const size = spriteSize(file);
+  const ui = node.getComponent(UITransform) ?? node.addComponent(UITransform);
+  ui.setContentSize(size.width, size.height);
+}
+
+export function ensureLabel(parent: Node, name: string, text: string, x: number, y: number, size = 20): Label {
+  const node = ensureNode(parent, name, x, y, 280, size + 8);
+  const label = node.getComponent(Label) ?? node.addComponent(Label);
+  label.string = text;
+  label.fontSize = size;
+  label.lineHeight = size + 6;
+  label.color = new Color().fromHEX(UiTokens.text.primary);
+  label.horizontalAlign = 1;
+  label.verticalAlign = 1;
+  label.overflow = 1;
+  label.enableWrapText = true;
+  return label;
+}
+
+export function bindTap(node: Node | null, handler: () => void): void {
+  node?.on(Node.EventType.TOUCH_END, handler);
+}

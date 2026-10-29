@@ -5,10 +5,16 @@ export type ResonanceElement = 'fire' | 'ice' | 'wind' | 'light' | 'dark';
 export interface LevelObjective {
   type: 'defeatBoss' | 'collectElement' | 'tutorialRage';
   bossId?: string;
+  bossHp?: number;
   bossHpPercentStart?: number;
   element?: ResonanceElement;
   count?: number;
   description?: string;
+}
+
+export interface LevelLoseFlow {
+  openBlacksmith?: boolean;
+  preserveProgress?: boolean;
 }
 
 export interface LevelConfig {
@@ -17,10 +23,13 @@ export interface LevelConfig {
   mainlineIndex: number;
   moveLimit: number;
   recommendedResonance: ResonanceElement;
-  obstacleBias?: 'none' | 'ice' | 'fire' | 'wind';
+  obstacleBias?: 'none' | 'ice' | 'fire' | 'wind' | 'chain' | 'box' | 'portal' | 'mixed';
   board: { rows: number; cols: number };
-  teaching?: { soloHeroId?: string; forceSkillOnMove?: number };
+  teaching?: { soloHeroId?: string; forceSkillOnMove?: number; lessonKey?: string };
   objectives: LevelObjective[];
+  loseFlow?: LevelLoseFlow;
+  maxDeploy?: number;
+  defaultHeroId?: string;
 }
 
 /** 元素名 → Board TileElement */

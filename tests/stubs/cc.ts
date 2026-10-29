@@ -5,8 +5,12 @@ export const _decorator = {
 };
 
 export class Component {}
-export class Node {}
+export class Node {
+  static EventType = { TOUCH_END: 'touch-end' };
+}
 export class Label {}
+export class SpriteFrame {}
+export class Sprite {}
 export class Color {
   fromHEX(_hex: string): this {
     return this;

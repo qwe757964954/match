@@ -1,5 +1,9 @@
 # 场景节点命名（对照效果图 battle / camp / select）
 
+P0 切图在 `assets/textures/ui/`。三个场景都有隐藏节点 `P0SpriteRefs`（子节点名即 png 文件名），运行时按文件名把 SpriteFrame 赋到下面这些节点。顶栏只有等级 / 木材 / 矿石。
+
+主路径：冒险页 `LevelNode_*` → 选人确认 → `Battle` → `BattleHudController.presentDefeat()` 显示 `ui_settle_title_lose` → `Btn_ToUpgrade` 打开 `Overlay_Blacksmith`。第 10 关 `loseFlow`（且 `ProgressRules` 首败铁匠）不改主线进度、等级、木材、矿石。
+
 > M0 场景文件为可打开的 Creator 竖屏 Canvas 模板。请在 Creator 中按下列层级补全/重命名节点，并将脚本组件挂到对应根节点（属性拖拽绑定子节点）。
 
 ## Lobby.scene（大厅 · 默认营地 Tab）

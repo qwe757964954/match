@@ -1,18 +1,21 @@
 import { _decorator, Component, Label, Node } from 'cc';
 import heroesJson from '../../configs/heroes.json';
 import { maxSelectableHeroes } from '../domain/ProgressRules';
+import { applySprite, bindTap, captureSpriteLibrary, ensureLabel, ensureNode } from '../ui/ShellWidgets';
+import type { SpriteLibrary } from '../ui/ShellWidgets';
+import layout from '../ui/p0Layout.json';
+import { P0_HERO_CARDS, P0_SPRITE_LIB_NODE } from '../ui/p0UiMap';
+import { getCampaignLevel, heroSelectHint } from './campaignLevels';
+import { buildHeroSelectCards, elementBadgeFile, toggleHeroCard } from './heroSelectCards';
+import type { HeroSelectCard } from './heroSelectCards';
 import { SceneRouter } from './SceneRouter';
+import { commitRun, confirmDeploy, getRun } from './runRoute';
 
 const { ccclass, property } = _decorator;
 
-interface HeroCardState {
-  heroId: string;
-  selected: boolean;
-  locked: boolean;
-}
-
 /**
- * 出战选人空壳：3×2 HeroCard 栅格 + 确认出战 → 铁匠浮层（可跳过）→ Battle
+ * 出战选人：3×2 卡（普通 / 选中 / 锁定）+ 确认出战进入对局。
+ * 铁匠不在这里拦截；败结算之后才开铁匠。
  */
 @ccclass('HeroSelectController')
 export class HeroSelectController extends Component {
@@ -34,73 +37,109 @@ export class HeroSelectController extends Component {
   @property(Node)
   skipBlacksmithButton: Node | null = null;
 
-  private readonly mainlineStage = 12;
-  private readonly selected = new Set<string>();
+  private library: SpriteLibrary = new Map();
+  private cards: HeroSelectCard[] = [];
 
   onLoad(): void {
+    this.ensureTree();
+    this.library = captureSpriteLibrary(this.node.getChildByName(P0_SPRITE_LIB_NODE));
+    const progress = getRun().progress;
+    const level = getCampaignLevel(getRun().levelId);
     if (this.hintLabel) {
-      this.hintLabel.string = '本关障碍偏冰，推荐火系共鸣 · 消对应色攒怒气';
+      this.hintLabel.string = heroSelectHint(level);
     }
-    this.rebuildGrid();
-    this.confirmButton?.on(Node.EventType.TOUCH_END, () => this.onConfirm());
-    this.skipBlacksmithButton?.on(Node.EventType.TOUCH_END, () => this.enterBattle());
+    this.cards = buildHeroSelectCards(heroesJson.heroes, progress.mainlineStage, progress.unlockedHeroIds);
+    this.cards.forEach((card, index) => {
+      bindTap(this.heroGrid?.getChildByName(`HeroCard_${index}`) ?? null, () => this.onCard(card.heroId));
+    });
+    this.paint();
+    bindTap(this.confirmButton, () => this.onConfirm());
     if (this.blacksmithOverlay) {
       this.blacksmithOverlay.active = false;
-    }
-  }
-
-  private rebuildGrid(): void {
-    const max = maxSelectableHeroes(this.mainlineStage);
-    const cards: HeroCardState[] = heroesJson.heroes.slice(0, 6).map((h, idx) => ({
-      heroId: h.id,
-      selected: idx < 2,
-      locked: h.id === 'yingren_blade',
-    }));
-    cards.forEach((c) => {
-      if (c.selected && !c.locked) {
-        this.selected.add(c.heroId);
-      }
-    });
-    this.refreshStatus(max);
-    if (this.heroGrid) {
-      this.heroGrid.children.forEach((child, i) => {
-        const label = child.getComponent(Label) ?? child.addComponent(Label);
-        const hero = heroesJson.heroes[i];
-        if (!hero) {
-          label.string = '???';
-          return;
-        }
-        label.string = `${hero.name}\n${cardsLabel(cards[i])}`;
-        label.fontSize = 20;
-      });
-    }
-  }
-
-  private refreshStatus(max: number): void {
-    if (this.statusLabel) {
-      this.statusLabel.string = `可选 ${max} 名英雄 · 已选 ${this.selected.size}/${max}`;
     }
   }
 
   private onConfirm(): void {
-    if (this.blacksmithOverlay) {
-      this.blacksmithOverlay.active = true;
+    const selected = this.cards.filter((card) => card.selected).map((card) => card.heroId);
+    const next = confirmDeploy(getRun(), selected);
+    if (next.phase !== 'battle') {
+      this.paint();
       return;
     }
-    this.enterBattle();
-  }
-
-  private enterBattle(): void {
-    if (this.blacksmithOverlay) {
-      this.blacksmithOverlay.active = false;
-    }
+    commitRun(next);
     SceneRouter.goBattle();
   }
-}
 
-function cardsLabel(card: HeroCardState): string {
-  if (card.locked) {
-    return '未解锁';
+  private onCard(heroId: string): void {
+    this.cards = toggleHeroCard(this.cards, heroId, getRun().progress.mainlineStage);
+    this.paint();
   }
-  return card.selected ? '已选' : '点击选择';
+
+  private paint(): void {
+    const max = maxSelectableHeroes(getRun().progress.mainlineStage);
+    const selected = this.cards.filter((card) => card.selected).length;
+    if (this.statusLabel) {
+      this.statusLabel.string = `可选 ${max} 名英雄 · 已选 ${selected}/${max}`;
+    }
+    const confirmFile = selected > 0 ? P0_HERO_CARDS.confirm : P0_HERO_CARDS.confirmDisabled;
+    applySprite(this.confirmButton, confirmFile, this.library);
+    this.cards.forEach((card, index) => {
+      const node = this.heroGrid?.getChildByName(`HeroCard_${index}`) ?? null;
+      applySprite(node, card.sprite, this.library);
+      const badge = elementBadgeFile(card.element);
+      const badgeNode = node?.getChildByName('Badge') ?? null;
+      if (badgeNode) {
+        badgeNode.active = !!badge;
+        if (badge) {
+          applySprite(badgeNode, badge, this.library);
+        }
+      }
+      const lock = node?.getChildByName('LockIcon') ?? null;
+      if (lock) {
+        lock.active = card.locked;
+        applySprite(lock, P0_HERO_CARDS.lockIcon, this.library);
+      }
+      const name = node?.getChildByName('NameLabel')?.getComponent(Label);
+      if (name) {
+        name.string = card.locked ? `${card.name}\n未解锁` : card.name;
+      }
+    });
+  }
+
+  private ensureTree(): void {
+    const root = this.node;
+    this.heroGrid = this.heroGrid ?? root.getChildByName('HeroGrid');
+    if (!this.heroGrid) {
+      this.heroGrid = ensureNode(root, 'HeroGrid', 0, 0, 700, 640);
+    }
+    const title = root.getChildByName('TitleLabel');
+    if (!title) {
+      ensureLabel(root, 'TitleLabel', '选择出战', layout.heroSelect.title[0], layout.heroSelect.title[1], 28);
+    }
+    if (!this.hintLabel) {
+      const hintNode = root.getChildByName('HintLabel');
+      this.hintLabel = hintNode?.getComponent(Label) ?? ensureLabel(root, 'HintLabel', '', layout.heroSelect.hint[0], layout.heroSelect.hint[1], 20);
+    }
+    if (!this.statusLabel) {
+      const statusNode = root.getChildByName('StatusLabel');
+      this.statusLabel =
+        statusNode?.getComponent(Label) ??
+        ensureLabel(root, 'StatusLabel', '', layout.heroSelect.status[0], layout.heroSelect.status[1], 20);
+    }
+    layout.heroSelect.cards.forEach((at, index) => {
+      const card = ensureNode(this.heroGrid!, `HeroCard_${index}`, at[0], at[1], 200, 280);
+      ensureNode(card, 'Badge', layout.heroSelect.badge[0], layout.heroSelect.badge[1], 40, 40);
+      ensureNode(card, 'LockIcon', layout.heroSelect.lock[0], layout.heroSelect.lock[1], 44, 44);
+      ensureLabel(card, 'NameLabel', '', layout.heroSelect.name[0], layout.heroSelect.name[1], 20);
+    });
+    this.confirmButton = this.confirmButton ?? root.getChildByName('Btn_Confirm');
+    if (!this.confirmButton) {
+      this.confirmButton = ensureNode(root, 'Btn_Confirm', layout.heroSelect.confirm[0], layout.heroSelect.confirm[1], 640, 88);
+    }
+    this.blacksmithOverlay = this.blacksmithOverlay ?? root.getChildByName('Overlay_Blacksmith');
+    if (!this.blacksmithOverlay) {
+      this.blacksmithOverlay = ensureNode(root, 'Overlay_Blacksmith', 0, 20, 640, 520);
+    }
+    this.skipBlacksmithButton = this.skipBlacksmithButton ?? this.blacksmithOverlay.getChildByName('Btn_SmithSkip');
+  }
 }

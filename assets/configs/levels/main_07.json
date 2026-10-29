@@ -1,0 +1,32 @@
+{
+  "id": "main_07",
+  "name": "主线 · 第 7 关",
+  "mainlineIndex": 7,
+  "moveLimit": 24,
+  "difficultyBand": "medium",
+  "recommendedResonance": "fire",
+  "recommendedHeroIds": ["jinrui", "shuangling"],
+  "defaultHeroId": "jinrui",
+  "maxDeploy": 1,
+  "obstacleBias": "box",
+  "obstacles": {
+    "icePercent": 0,
+    "chainCount": 0,
+    "boxCount": 8,
+    "portalCount": 0,
+    "noStack": true
+  },
+  "board": { "rows": 8, "cols": 8 },
+  "teaching": {
+    "forceSkillOnMove": 0,
+    "lessonKey": "box_first"
+  },
+  "objectives": [
+    {
+      "type": "collectElement",
+      "element": "fire",
+      "count": 14,
+      "description": "收集火焰 ×14（盒子首秀；不叠冰/锁）"
+    }
+  ]
+}

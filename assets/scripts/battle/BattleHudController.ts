@@ -1,10 +1,18 @@
 import { _decorator, Component, Label, Node } from 'cc';
+import { bossHpCaption, getCampaignLevel, levelCollectsFlame, nextCampaignLevel, objectiveCaption } from '../lobby/campaignLevels';
+import { BlacksmithOverlay } from '../lobby/BlacksmithOverlay';
 import { SceneRouter } from '../lobby/SceneRouter';
+import { commitRun, getRun, loseBattle, openSmith, selectLevel, winBattle } from '../lobby/runRoute';
+import { applySprite, bindTap, captureSpriteLibrary, ensureLabel, ensureNode } from '../ui/ShellWidgets';
+import type { SpriteLibrary } from '../ui/ShellWidgets';
+import layout from '../ui/p0Layout.json';
+import { P0_SETTLE, P0_SPRITE_LIB_NODE } from '../ui/p0UiMap';
 
 const { ccclass, property } = _decorator;
 
 /**
- * 对局 HUD 空壳：全屏无底栏；步数/目标/Boss HP/双英雄怒气/技能按钮（无「下一关」）
+ * 对局 HUD。败结算用 ui_settle_title_lose；首败按 loseFlow / ProgressRules 开铁匠且不扣进度。
+ * 收集火焰关显示 ui_hint_collect_flame。
  */
 @ccclass('BattleHudController')
 export class BattleHudController extends Component {
@@ -32,40 +40,196 @@ export class BattleHudController extends Component {
   @property(Node)
   heroAvatarRight: Node | null = null;
 
-  private activeHero: 'yanren' | 'shuangyu' = 'yanren';
+  @property(Node)
+  settleOverlay: Node | null = null;
+
+  @property(Node)
+  blacksmithOverlay: Node | null = null;
+
+  @property(Node)
+  flameHint: Node | null = null;
+
+  private library: SpriteLibrary = new Map();
 
   onLoad(): void {
-    if (this.levelLabel) {
-      this.levelLabel.string = '主线 · 第 12 关';
+    this.ensureTree();
+    this.library = captureSpriteLibrary(this.node.getChildByName(P0_SPRITE_LIB_NODE));
+    this.refreshBattleInfo();
+    bindTap(this.pauseButton, () => SceneRouter.goLobby());
+    bindTap(this.settleOverlay?.getChildByName('Btn_NextLevel') ?? null, () => this.onNextLevel());
+    bindTap(this.settleOverlay?.getChildByName('Btn_ToCamp') ?? null, () => SceneRouter.goLobby());
+    bindTap(this.settleOverlay?.getChildByName('Btn_ToUpgrade') ?? null, () => this.onUpgrade());
+    if (this.settleOverlay) {
+      this.settleOverlay.active = false;
     }
-    if (this.moveLabel) {
-      this.moveLabel.string = '步数 18';
+    if (this.blacksmithOverlay) {
+      this.blacksmithOverlay.active = false;
     }
-    if (this.objectiveLabel) {
-      this.objectiveLabel.string = '目标 · 击败冰霜守卫\n收集火焰 ×12（已 7）';
-    }
-    if (this.bossHpLabel) {
-      this.bossHpLabel.string = 'HP 62%';
-    }
-    this.refreshSkillButton();
-    this.heroAvatarLeft?.on(Node.EventType.TOUCH_END, () => this.setActiveHero('yanren'));
-    this.heroAvatarRight?.on(Node.EventType.TOUCH_END, () => this.setActiveHero('shuangyu'));
-    this.pauseButton?.on(Node.EventType.TOUCH_END, () => SceneRouter.goLobby());
   }
 
-  private setActiveHero(id: 'yanren' | 'shuangyu'): void {
-    this.activeHero = id;
-    this.refreshSkillButton();
+  /** 主路径：对局失败 → 败结算。关 10 首败再由去强化打开铁匠。 */
+  presentDefeat(): void {
+    const next = loseBattle(getRun());
+    commitRun(next);
+    this.showSettlement('lose');
   }
 
-  private refreshSkillButton(): void {
-    if (!this.skillButtonLabel) {
+  presentVictory(): void {
+    const next = winBattle(getRun());
+    commitRun(next);
+    this.showSettlement('win');
+  }
+
+  private showSettlement(outcome: 'win' | 'lose'): void {
+    if (!this.settleOverlay) {
       return;
     }
-    if (this.activeHero === 'yanren') {
-      this.skillButtonLabel.string = '炎刃技能 · 燃烧一行（点头像切换）';
-    } else {
-      this.skillButtonLabel.string = '霜羽技能 · 冰列（怒气 45% 灰态）';
+    this.settleOverlay.active = true;
+    applySprite(this.settleOverlay.getChildByName('SettlePanel'), P0_SETTLE.panel, this.library);
+    applySprite(
+      this.settleOverlay.getChildByName('SettleTitle'),
+      outcome === 'lose' ? P0_SETTLE.titleLose : P0_SETTLE.titleWin,
+      this.library,
+    );
+    const drops: Array<[string, string]> = [
+      ['Drop_Exp', P0_SETTLE.dropExp],
+      ['Drop_Shard', P0_SETTLE.dropShard],
+      ['Drop_Wood', P0_SETTLE.dropWood],
+      ['Drop_Ore', P0_SETTLE.dropOre],
+    ];
+    drops.forEach(([name, file]) => applySprite(this.settleOverlay?.getChildByName(name) ?? null, file, this.library));
+    applySprite(this.settleOverlay.getChildByName('Btn_NextLevel'), P0_SETTLE.nextLevel, this.library);
+    applySprite(this.settleOverlay.getChildByName('Btn_ToCamp'), P0_SETTLE.toCamp, this.library);
+    applySprite(this.settleOverlay.getChildByName('Btn_ToUpgrade'), P0_SETTLE.toUpgrade, this.library);
+    const next = this.settleOverlay.getChildByName('Btn_NextLevel');
+    if (next) {
+      next.active = outcome === 'win';
+    }
+  }
+
+  private onUpgrade(): void {
+    const next = openSmith(getRun());
+    commitRun(next);
+    const overlay = this.blacksmithOverlay;
+    if (!overlay) {
+      return;
+    }
+    const smith = overlay.getComponent(BlacksmithOverlay);
+    if (getRun().smithOffer && smith) {
+      smith.showFromDefeat();
+      return;
+    }
+    if (smith) {
+      smith.show();
+      return;
+    }
+    overlay.active = true;
+  }
+
+  private onNextLevel(): void {
+    const upcoming = nextCampaignLevel(getRun().levelId);
+    if (!upcoming) {
+      SceneRouter.goLobby();
+      return;
+    }
+    const selected = selectLevel(getRun(), upcoming.id);
+    commitRun(selected);
+    if (selected.phase === 'heroSelect') {
+      SceneRouter.goHeroSelect();
+    }
+  }
+
+  private refreshBattleInfo(): void {
+    const level = getCampaignLevel(getRun().levelId);
+    if (this.levelLabel) {
+      this.levelLabel.string = level?.name ?? '主线';
+    }
+    if (this.moveLabel) {
+      this.moveLabel.string = level ? `步数 ${level.moveLimit}` : '';
+    }
+    if (this.objectiveLabel) {
+      this.objectiveLabel.string = objectiveCaption(level);
+    }
+    if (this.bossHpLabel) {
+      this.bossHpLabel.string = bossHpCaption(level);
+    }
+    if (this.skillButtonLabel) {
+      const ids = getRun().progress.selectedHeroIds;
+      this.skillButtonLabel.string = ids.length > 0 ? `出战 ${ids.join(' / ')}` : '技能';
+    }
+    const showFlame = levelCollectsFlame(level);
+    if (this.flameHint) {
+      this.flameHint.active = showFlame;
+      applySprite(this.flameHint, P0_SETTLE.collectFlameHint, this.library);
+    }
+  }
+
+  private ensureTree(): void {
+    const root = this.node;
+    const b = layout.battle;
+    if (!this.levelLabel) {
+      this.levelLabel = root.getChildByName('LevelLabel')?.getComponent(Label) ?? ensureLabel(root, 'LevelLabel', '', b.level[0], b.level[1], 24);
+    }
+    if (!this.moveLabel) {
+      this.moveLabel = root.getChildByName('MoveLabel')?.getComponent(Label) ?? ensureLabel(root, 'MoveLabel', '', b.moves[0], b.moves[1], 22);
+    }
+    this.pauseButton = this.pauseButton ?? root.getChildByName('Btn_Pause');
+    if (!this.pauseButton) {
+      this.pauseButton = ensureNode(root, 'Btn_Pause', b.pause[0], b.pause[1], 96, 48);
+      ensureLabel(this.pauseButton, 'Caption', '暂停', 0, 0, 20);
+    }
+    if (!this.objectiveLabel) {
+      this.objectiveLabel =
+        root.getChildByName('ObjectiveLabel')?.getComponent(Label) ??
+        ensureLabel(root, 'ObjectiveLabel', '', b.objective[0], b.objective[1], 20);
+    }
+    this.flameHint = this.flameHint ?? root.getChildByName('Hint_CollectFlame');
+    if (!this.flameHint) {
+      this.flameHint = ensureNode(root, 'Hint_CollectFlame', b.flameHint[0], b.flameHint[1], 200, 32);
+    }
+    if (!this.bossHpLabel) {
+      this.bossHpLabel = root.getChildByName('BossHpLabel')?.getComponent(Label) ?? ensureLabel(root, 'BossHpLabel', '', b.boss[0], b.boss[1], 20);
+    }
+    const skill = root.getChildByName('Btn_Skill') ?? ensureNode(root, 'Btn_Skill', b.skill[0], b.skill[1], 420, 64);
+    if (!this.skillButtonLabel) {
+      this.skillButtonLabel = skill.getChildByName('Caption')?.getComponent(Label) ?? ensureLabel(skill, 'Caption', '', 0, 0, 18);
+    }
+    this.heroAvatarLeft = this.heroAvatarLeft ?? root.getChildByName('HeroAvatar_Left');
+    this.heroAvatarRight = this.heroAvatarRight ?? root.getChildByName('HeroAvatar_Right');
+    if (!this.heroAvatarLeft) {
+      this.heroAvatarLeft = ensureNode(root, 'HeroAvatar_Left', b.avatarL[0], b.avatarL[1], 96, 96);
+    }
+    if (!this.heroAvatarRight) {
+      this.heroAvatarRight = ensureNode(root, 'HeroAvatar_Right', b.avatarR[0], b.avatarR[1], 96, 96);
+    }
+    this.settleOverlay = this.settleOverlay ?? root.getChildByName('Overlay_Settle');
+    if (!this.settleOverlay) {
+      this.settleOverlay = ensureNode(root, 'Overlay_Settle', 0, 20, 640, 720);
+    }
+    ensureNode(this.settleOverlay, 'SettlePanel', 0, 0, 640, 720);
+    ensureNode(this.settleOverlay, 'SettleTitle', b.settleTitle[0], b.settleTitle[1], 400, 96);
+    const dropNames = ['Drop_Exp', 'Drop_Shard', 'Drop_Wood', 'Drop_Ore'] as const;
+    dropNames.forEach((name, index) => {
+      const at = b.drops[index];
+      if (!at || !this.settleOverlay) {
+        return;
+      }
+      ensureNode(this.settleOverlay, name, at[0], at[1], 64, 64);
+    });
+    const buttonNames = ['Btn_NextLevel', 'Btn_ToCamp', 'Btn_ToUpgrade'] as const;
+    buttonNames.forEach((name, index) => {
+      const at = b.settleButtons[index];
+      if (!at || !this.settleOverlay) {
+        return;
+      }
+      ensureNode(this.settleOverlay, name, at[0], at[1], 560, name === 'Btn_NextLevel' ? 80 : 64);
+    });
+    this.blacksmithOverlay = this.blacksmithOverlay ?? root.getChildByName('Overlay_Blacksmith');
+    if (!this.blacksmithOverlay) {
+      this.blacksmithOverlay = ensureNode(root, 'Overlay_Blacksmith', 0, 20, 640, 520);
+    }
+    if (!root.getChildByName('BoardContainer')) {
+      ensureNode(root, 'BoardContainer', 0, -40, 640, 640);
     }
   }
 }
