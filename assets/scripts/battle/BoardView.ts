@@ -103,12 +103,17 @@ export class BoardView extends Component {
   }
 
   onDestroy(): void {
+    // 切场景时 TileRoot/children 可能已先被拆掉，children 会成 null。
     const root = this.tileRoot ?? this.node.getChildByName('TileRoot');
-    root?.children.forEach((tile) => {
+    const tiles = root?.children;
+    if (!tiles) {
+      return;
+    }
+    for (const tile of tiles) {
       this.unbindTileInput(tile);
       this.unbindTileInput(tile.getChildByName('Gem'));
       this.unbindTileInput(tile.getChildByName('Overlay'));
-    });
+    }
   }
 
   private bindTileInput(node: Node | null, row: number, col: number): void {
