@@ -1,4 +1,60 @@
 {
+  "avatar_fengxing.png": {
+    "uuid": "902d9c79-653c-4a7a-ac7c-2f6b605b96f7",
+    "spriteFrame": "902d9c79-653c-4a7a-ac7c-2f6b605b96f7@f9941",
+    "width": 128,
+    "height": 128,
+    "bytes": 31420
+  },
+  "avatar_jinrui.png": {
+    "uuid": "8890c635-ac33-4c15-a7be-aad97a932e53",
+    "spriteFrame": "8890c635-ac33-4c15-a7be-aad97a932e53@f9941",
+    "width": 128,
+    "height": 128,
+    "bytes": 31220
+  },
+  "avatar_langge.png": {
+    "uuid": "13d454fa-be29-4297-ae42-8164fdfaba70",
+    "spriteFrame": "13d454fa-be29-4297-ae42-8164fdfaba70@f9941",
+    "width": 128,
+    "height": 128,
+    "bytes": 34734
+  },
+  "avatar_shuangling.png": {
+    "uuid": "98a015b8-2131-4f83-a247-f40609b58eae",
+    "spriteFrame": "98a015b8-2131-4f83-a247-f40609b58eae@f9941",
+    "width": 128,
+    "height": 128,
+    "bytes": 31935
+  },
+  "avatar_shuangyu.png": {
+    "uuid": "68bb1d35-7b14-4c43-a2fa-7249a572acdc",
+    "spriteFrame": "68bb1d35-7b14-4c43-a2fa-7249a572acdc@f9941",
+    "width": 128,
+    "height": 128,
+    "bytes": 36697
+  },
+  "avatar_yanren.png": {
+    "uuid": "e994f761-0ce7-4b18-a04e-c152e5000f6c",
+    "spriteFrame": "e994f761-0ce7-4b18-a04e-c152e5000f6c@f9941",
+    "width": 128,
+    "height": 128,
+    "bytes": 30640
+  },
+  "avatar_yaoguang.png": {
+    "uuid": "2d73ecd0-78f9-4b14-a74e-c314d50cb15a",
+    "spriteFrame": "2d73ecd0-78f9-4b14-a74e-c314d50cb15a@f9941",
+    "width": 128,
+    "height": 128,
+    "bytes": 29685
+  },
+  "avatar_yingren.png": {
+    "uuid": "cc71b1a3-96cf-4c86-a672-871015efdf97",
+    "spriteFrame": "cc71b1a3-96cf-4c86-a672-871015efdf97@f9941",
+    "width": 128,
+    "height": 128,
+    "bytes": 32003
+  },
   "badge_element_dark.png": {
     "uuid": "6ab96bee-355a-497e-abfb-01cf165fb4b7",
     "spriteFrame": "6ab96bee-355a-497e-abfb-01cf165fb4b7@f9941",
@@ -40,6 +96,48 @@
     "width": 720,
     "height": 960,
     "bytes": 102097
+  },
+  "bg_battle.jpg": {
+    "uuid": "e02d999e-adf8-4351-ad0b-5e7e585f94c5",
+    "spriteFrame": "e02d999e-adf8-4351-ad0b-5e7e585f94c5@f9941",
+    "width": 720,
+    "height": 1280,
+    "bytes": 97702
+  },
+  "bg_hero_select.jpg": {
+    "uuid": "f63a2fe7-6ddb-480c-a782-8c821c0154a4",
+    "spriteFrame": "f63a2fe7-6ddb-480c-a782-8c821c0154a4@f9941",
+    "width": 720,
+    "height": 1280,
+    "bytes": 109765
+  },
+  "bg_settle.jpg": {
+    "uuid": "06fa7d3b-c7f4-4017-a7ec-de30a534fe38",
+    "spriteFrame": "06fa7d3b-c7f4-4017-a7ec-de30a534fe38@f9941",
+    "width": 720,
+    "height": 1280,
+    "bytes": 101426
+  },
+  "bust_jinrui.png": {
+    "uuid": "c850ac65-325a-4dd5-a596-fbff9e9bf627",
+    "spriteFrame": "c850ac65-325a-4dd5-a596-fbff9e9bf627@f9941",
+    "width": 384,
+    "height": 384,
+    "bytes": 132324
+  },
+  "bust_shuangling.png": {
+    "uuid": "b6064923-1151-4b7c-a27b-c501bf15c782",
+    "spriteFrame": "b6064923-1151-4b7c-a27b-c501bf15c782@f9941",
+    "width": 384,
+    "height": 384,
+    "bytes": 153634
+  },
+  "bust_yanren.png": {
+    "uuid": "6f50be6f-8a2e-4ef2-ac78-f48e7716bec4",
+    "spriteFrame": "6f50be6f-8a2e-4ef2-ac78-f48e7716bec4@f9941",
+    "width": 384,
+    "height": 384,
+    "bytes": 163870
   },
   "icon_buff_extra_step.png": {
     "uuid": "32ce0e20-0258-4c15-a3a8-4f7870e0ffcf",
@@ -114,9 +212,23 @@
   "portrait_jinrui.png": {
     "uuid": "660c9bad-8a04-482d-ab2f-f9a77ae5a8c9",
     "spriteFrame": "660c9bad-8a04-482d-ab2f-f9a77ae5a8c9@f9941",
-    "width": 96,
-    "height": 120,
-    "bytes": 780
+    "width": 462,
+    "height": 640,
+    "bytes": 330972
+  },
+  "portrait_shuangling.png": {
+    "uuid": "d5cf604d-92f2-4d92-a965-292a02943d7c",
+    "spriteFrame": "d5cf604d-92f2-4d92-a965-292a02943d7c@f9941",
+    "width": 468,
+    "height": 640,
+    "bytes": 376814
+  },
+  "portrait_yanren.png": {
+    "uuid": "0c8c3a7b-5258-4d3b-a2e1-bb213d336944",
+    "spriteFrame": "0c8c3a7b-5258-4d3b-a2e1-bb213d336944@f9941",
+    "width": 498,
+    "height": 640,
+    "bytes": 412171
   },
   "ui_btn_confirm_deploy.png": {
     "uuid": "de59448c-07f0-46bf-a2d4-2b5d243bebe2",

@@ -1,11 +1,11 @@
 import { _decorator, Color, Component, Label, Node, UITransform, Vec3, isValid } from 'cc';
 import heroesJson from '../../configs/heroes.json';
 import { maxSelectableHeroes } from '../domain/ProgressRules';
-import { applySprite, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
+import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
 import { UiTokens } from '../ui/UiTokens';
-import { P0_HERO_CARDS, P0_SPRITE_LIB_NODE } from '../ui/p0UiMap';
+import { P0_HERO_CARDS, P0_HERO_SELECT_BG, P0_SPRITE_LIB_NODE, heroSelectFace } from '../ui/p0UiMap';
 import { getCampaignLevel, resonanceHintText } from './campaignLevels';
 import type { CampaignLevel } from './campaignLevels';
 import { buildHeroSelectCards, elementBadgeFile, toggleHeroCard } from './heroSelectCards';
@@ -46,6 +46,7 @@ export class HeroSelectController extends Component {
   onLoad(): void {
     this.ensureTree();
     this.library = captureSpriteLibrary(this.node.getChildByName(P0_SPRITE_LIB_NODE));
+    this.paintSelectBg();
     const progress = getRun().progress;
     this.level = getCampaignLevel(getRun().levelId);
     this.cards = buildHeroSelectCards(heroesJson.heroes, progress.mainlineStage, progress.unlockedHeroIds);
@@ -80,6 +81,15 @@ export class HeroSelectController extends Component {
     this.paint();
   }
 
+
+  private paintSelectBg(): void {
+    const bg = this.node.getChildByName('HeroSelectBg') ?? this.node.parent?.getChildByName('bg') ?? null;
+    if (!bg) {
+      return;
+    }
+    applySpriteBox(bg, P0_HERO_SELECT_BG, this.library, 720, 1280);
+  }
+
   private paint(): void {
     const max = maxSelectableHeroes(getRun().progress.mainlineStage);
     const picked = this.cards.filter((card) => card.selected);
@@ -99,6 +109,12 @@ export class HeroSelectController extends Component {
     this.cards.forEach((card, index) => {
       const node = this.heroGrid?.getChildByName(`HeroCard_${index}`) ?? null;
       applySprite(node, card.sprite, this.library);
+      if (node) {
+        const face = node.getChildByName('Face') ?? ensureNode(node, 'Face', 0, 24, 96, 96);
+        face.active = true;
+        applySpriteBox(face, heroSelectFace(card.heroId), this.library, card.locked ? 72 : 96, card.locked ? 72 : 96);
+        face.setSiblingIndex(0);
+      }
       const badge = elementBadgeFile(card.element);
       const badgeNode = node?.getChildByName('Badge') ?? null;
       if (badgeNode) {
