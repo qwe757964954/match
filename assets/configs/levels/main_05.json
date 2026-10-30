@@ -2,11 +2,16 @@
   "id": "main_05",
   "name": "主线 · 第 5 关",
   "mainlineIndex": 5,
-  "moveLimit": 40,
+  "moveLimit": 26,
   "difficultyBand": "veryGenerous",
   "recommendedResonance": "ice",
-  "recommendedHeroIds": ["shuangling", "jinrui"],
-  "deployHeroIds": ["shuangling"],
+  "recommendedHeroIds": [
+    "shuangling",
+    "jinrui"
+  ],
+  "deployHeroIds": [
+    "shuangling"
+  ],
   "defaultHeroId": "shuangling",
   "maxDeploy": 1,
   "obstacleBias": "none",
@@ -17,7 +22,10 @@
     "portalCount": 0,
     "noStack": true
   },
-  "board": { "rows": 8, "cols": 8 },
+  "board": {
+    "rows": 8,
+    "cols": 8
+  },
   "teaching": {
     "soloHeroId": "shuangling",
     "forceSkillOnMove": 0,

@@ -37,7 +37,7 @@ export function skillActionForHero(heroId: string): SkillAction {
   return { type: 'none' };
 }
 
-/** 约 8～12 次共鸣消除满槽。N 快、SR 慢。 */
+/** 约 8～12 次共鸣消除满槽。优先读英雄 maxRage；否则按稀有度。 */
 export function rageMaxForRarity(rarity: string): number {
   if (rarity === 'SR') {
     return 12;
@@ -46,6 +46,16 @@ export function rageMaxForRarity(rarity: string): number {
     return 10;
   }
   return 8;
+}
+
+export function rageMaxForHero(heroId: string, rarity: string): number {
+  const hero = heroesJson.heroes.find((item) => item.id === heroId) as
+    | { maxRage?: number }
+    | undefined;
+  if (hero && typeof hero.maxRage === 'number' && hero.maxRage > 0) {
+    return hero.maxRage;
+  }
+  return rageMaxForRarity(rarity);
 }
 
 export interface HeroBattleSpec {

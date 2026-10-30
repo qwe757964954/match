@@ -2,7 +2,7 @@ import type { LevelConfig, ResonanceElement } from '../domain/LevelTypes';
 import { resonanceToTile } from '../domain/LevelTypes';
 import { battleObjectiveText } from '../lobby/campaignLevels';
 import type { SkillAction } from './battleSkill';
-import { rageMaxForRarity, skillButtonText, type HeroBattleSpec } from './battleSkill';
+import { rageMaxForHero, skillButtonText, type HeroBattleSpec } from './battleSkill';
 import { BoardModel } from './board/BoardModel';
 import { TileElement, type BoardCell, type GridPos } from './board/BoardTypes';
 import { placeObstacles } from './board/placeObstacles';
@@ -273,7 +273,7 @@ function buildHeroSlots(level: LevelConfig, options: BattleSessionOptions): Hero
       skillName: hero.skillName,
       skill: hero.skill,
       rage,
-      rageMax: rageMaxForRarity(hero.rarity),
+      rageMax: rageMaxForHero(hero.heroId, hero.rarity),
     }));
   }
   const elements =
