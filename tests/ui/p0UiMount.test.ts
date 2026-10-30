@@ -284,3 +284,19 @@ describe('scenes reference P0 sprites', () => {
     expect(hero).not.toContain(chapterFrame);
   });
 });
+
+describe('scene teardown guards', () => {
+  it('LobbyShell onDestroy uses childByName so destroyed parents do not throw', () => {
+    const src = fs.readFileSync(path.join(root, 'assets/scripts/lobby/LobbyShell.ts'), 'utf8');
+    const block = src.match(/onDestroy\(\): void \{[\s\S]*?\n  \}/)?.[0] ?? '';
+    expect(block).toContain('childByName(this.panelCamp');
+    expect(block).not.toContain('getChildByName');
+  });
+
+  it('ShellWidgets childByName guards with isValid', () => {
+    const src = fs.readFileSync(path.join(root, 'assets/scripts/ui/ShellWidgets.ts'), 'utf8');
+    expect(src).toMatch(/export function childByName/);
+    expect(src).toMatch(/isValid\(parent/);
+  });
+});
+

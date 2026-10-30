@@ -1,7 +1,7 @@
-import { _decorator, Color, Component, Label, Node, UITransform, Vec3 } from 'cc';
+import { _decorator, Color, Component, Label, Node, UITransform, Vec3, isValid } from 'cc';
 import heroesJson from '../../configs/heroes.json';
 import { maxSelectableHeroes } from '../domain/ProgressRules';
-import { applySprite, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
+import { applySprite, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
 import { UiTokens } from '../ui/UiTokens';
@@ -60,8 +60,8 @@ export class HeroSelectController extends Component {
   }
 
   onDestroy(): void {
-    this.cards.forEach((_card, index) => unbindTap(this.heroGrid?.getChildByName(`HeroCard_${index}`) ?? null));
-    unbindTap(this.confirmButton);
+    this.cards.forEach((_card, index) => unbindTap(childByName(this.heroGrid, `HeroCard_${index}`)));
+    unbindTap(isValid(this.confirmButton, true) ? this.confirmButton : null);
   }
 
   private onConfirm(): void {
