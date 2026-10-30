@@ -5,8 +5,11 @@ export const _decorator = {
 };
 
 export class Component {}
+export class EventTouch {
+  getUILocation(): { x: number; y: number } { return { x: 0, y: 0 }; }
+}
 export class Node {
-  static EventType = { TOUCH_END: 'touch-end' };
+  static EventType = { TOUCH_START: 'touch-start', TOUCH_MOVE: 'touch-move', TOUCH_END: 'touch-end', TOUCH_CANCEL: 'touch-cancel' };
   active = true;
   setSiblingIndex(_index: number): void {}
   getComponent(_type: unknown): null {
