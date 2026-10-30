@@ -13,6 +13,7 @@ import {
   P0_TAB_ORDER,
   P0_TABS,
 } from '../ui/p0UiMap';
+
 import heroesJson from '../../configs/heroes.json';
 import { listCampaignLevels } from './campaignLevels';
 import {
@@ -196,7 +197,22 @@ export class LobbyShell extends Component {
   private refreshTabs(): void {
     tabBarItems(this.activeTab).forEach((tab) => {
       const node = this.tabBar?.getChildByName(tab.nodeName) ?? null;
-      applySprite(node?.getChildByName('Icon') ?? node, tab.sprite, this.library);
+      if (!node) {
+        return;
+      }
+      const icon = node.getChildByName('Icon') ?? node;
+      applySprite(icon, tab.sprite, this.library);
+      // 只亮当前 Tab：选中全白，未选中压暗；避免冒险屏看起来像亮了英雄
+      const selected = tab.id === this.activeTab;
+      const sprite = icon.getComponent(Sprite);
+      if (sprite) {
+        sprite.color = selected ? new Color(255, 255, 255, 255) : new Color(255, 255, 255, 160);
+      }
+      const caption = node.getChildByName('Caption')?.getComponent(Label);
+      if (caption) {
+        caption.color = new Color().fromHEX(selected ? UiTokens.text.primary : '#8A7A68');
+        caption.isBold = selected;
+      }
     });
   }
 
@@ -219,9 +235,34 @@ export class LobbyShell extends Component {
     buildAdventureNodes(getRun().progress.mainlineStage).forEach((level) => {
       const node = this.panelAdventure?.getChildByName(level.nodeName) ?? null;
       applySpriteBox(node, level.sprite, this.library, w, h);
-      const caption = node?.getChildByName('Caption')?.getComponent(Label);
+      if (!node) {
+        return;
+      }
+      // 锁节点加深+背后描边，避免糊进草地
+      const locked = level.visual === 'locked';
+      let ring = node.getChildByName('LockRing');
+      if (locked) {
+        if (!ring) {
+          ring = ensureNode(node, 'LockRing', 0, 0, w + 10, h + 10);
+          ring.setSiblingIndex(0);
+        }
+        ring.active = true;
+        tintBlock(ring, '#2A1A0A', w + 10, h + 10);
+        const face = node.getComponent(Sprite);
+        if (face) {
+          face.color = new Color(210, 190, 160, 255);
+        }
+      } else if (ring) {
+        ring.active = false;
+        const face = node.getComponent(Sprite);
+        if (face) {
+          face.color = new Color(255, 255, 255, 255);
+        }
+      }
+      const caption = node.getChildByName('Caption')?.getComponent(Label);
       if (caption) {
         caption.string = `${level.mainlineIndex}`;
+        caption.color = new Color().fromHEX(locked ? '#3A2A18' : UiTokens.text.primary);
       }
     });
   }
