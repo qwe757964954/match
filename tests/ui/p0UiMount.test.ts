@@ -160,6 +160,25 @@ describe('lose flow', () => {
   });
 
 
+
+  it('skip consumes the free smith quota without spending resources', () => {
+    const base = { ...createDefaultProgress(), mainlineStage: 10 };
+    let state = createRun(base);
+    state = selectLevel(state, 'main_10');
+    state = confirmDeploy(state, ['jinrui', 'shuangling']);
+    state = loseBattle(state);
+    expect(state.smithOffer).toBe(true);
+    state = openSmith(state);
+    const skipped = dismissSmith(state, false);
+    expect(skipped.phase).toBe('lobby');
+    expect(skipped.progress.firstDefeatBlacksmithUsed).toBe(true);
+    expect(skipped.progress.wood).toBe(base.wood);
+    expect(skipped.progress.ore).toBe(base.ore);
+    expect(skipped.progress.mainlineStage).toBe(10);
+    const again = loseBattle({ ...skipped, phase: 'battle', levelId: 'main_10' });
+    expect(again.smithOffer).toBe(false);
+  });
+
   it('forces barracks-only camp after clearing main_03, then returns to adventure', () => {
     let state = createRun({ ...createDefaultProgress(), mainlineStage: 3 });
     state = selectLevel(state, 'main_03');
@@ -175,10 +194,14 @@ describe('lose flow', () => {
     expect(buildings.find((b) => b.nodeName === 'Building_Barracks')?.upgradeText).toBe('升 1 级');
     expect(buildings.find((b) => b.nodeName === 'Building_Tavern')?.lockText).toBe('先升兵营');
     expect(buildings.find((b) => b.nodeName === 'Building_Tavern')?.locked).toBe(true);
+    const wood = state.progress.wood;
+    const ore = state.progress.ore;
     state = finishBarracksTutorial(state);
     expect(state.progress.pendingBarracksOnly).toBe(false);
     expect(state.progress.barracksTutorialDone).toBe(true);
     expect(state.progress.barracksLevel).toBeGreaterThanOrEqual(1);
+    expect(state.progress.wood).toBe(wood);
+    expect(state.progress.ore).toBe(ore);
     expect(state.forceCamp).toBeNull();
     const after = buildCampBuildings(state.progress.mainlineStage, state.progress);
     expect(after.find((b) => b.nodeName === 'Building_Tavern')?.lockText).toBeNull();
