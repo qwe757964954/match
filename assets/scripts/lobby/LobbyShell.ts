@@ -465,7 +465,8 @@ export class LobbyShell extends Component {
       if (building.nodeName === 'Building_Blacksmith') {
         const icon = lock ?? ensureNode(node, 'LockIcon', 0, 8, 44, 44);
         icon.active = true;
-        const reason = lockLabel ?? ensureLabel(node, 'LockLabel', '', 0, captionY - 24, 16);
+        // ensureLabel always returns Label; never reuse the Node from getChildByName as if it were Label
+        const reason = ensureLabel(node, 'LockLabel', '', 0, captionY - 24, 16);
         reason.node.active = true;
       } else {
         if (lock) {
