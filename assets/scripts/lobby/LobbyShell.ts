@@ -33,7 +33,7 @@ import {
 } from './lobbyPlay';
 import { LobbyTabId } from './SceneNames';
 import { SceneRouter } from './SceneRouter';
-import { commitRun, getRun } from './runRoute';
+import { commitRun, finishBarracksTutorial, getRun } from './runRoute';
 
 const { ccclass, property } = _decorator;
 
@@ -86,9 +86,11 @@ export class LobbyShell extends Component {
     }
     bindTap(this.panelCamp?.getChildByName(CAMP_DEPLOY.nodeName) ?? null, () => this.enterCurrentLevel());
     this.bindLevelNodes();
+    this.bindCampBuildings();
     P0_TAB_ORDER.forEach((tab) => {
       bindTap(this.tabBar?.getChildByName(`Tab_${tab}`) ?? null, () => this.switchTab(tab));
     });
+    this.applyPendingBarracksVisit();
   }
 
   switchTab(tab: LobbyTabId): void {
@@ -125,6 +127,9 @@ export class LobbyShell extends Component {
 
   /** 营地出战：当前主线关进选人。顶栏不再放第二颗出战。 */
   enterCurrentLevel(): void {
+    if (getRun().progress.pendingBarracksOnly) {
+      return;
+    }
     const levelId = deployTargetLevelId(getRun().progress.mainlineStage);
     if (!levelId) {
       return;
@@ -261,6 +266,36 @@ export class LobbyShell extends Component {
     unbindTap(this.panelCamp?.getChildByName(CAMP_DEPLOY.nodeName) ?? null);
     P0_TAB_ORDER.forEach((tab) => unbindTap(this.tabBar?.getChildByName(`Tab_${tab}`) ?? null));
     listCampaignLevels().forEach((level) => unbindTap(this.panelAdventure?.getChildByName(`LevelNode_${level.id}`) ?? null));
+    buildCampBuildings().forEach((building) => unbindTap(this.panelCamp?.getChildByName(building.nodeName) ?? null));
+  }
+
+  private applyPendingBarracksVisit(): void {
+    if (!getRun().progress.pendingBarracksOnly) {
+      return;
+    }
+    this.switchTab('camp');
+    this.refreshCamp();
+  }
+
+  private bindCampBuildings(): void {
+    buildCampBuildings().forEach((building) => {
+      bindTap(this.panelCamp?.getChildByName(building.nodeName) ?? null, () => this.onCampBuilding(building.nodeName));
+    });
+  }
+
+  private onCampBuilding(nodeName: string): void {
+    const progress = getRun().progress;
+    if (progress.pendingBarracksOnly) {
+      if (nodeName !== 'Building_Barracks') {
+        return;
+      }
+      commitRun(finishBarracksTutorial(getRun()));
+      this.refreshHeader();
+      this.refreshCamp();
+      this.switchTab('adventure');
+      this.refreshLevelNodes();
+      return;
+    }
   }
 
   private paintCampSky(): void {
@@ -279,7 +314,7 @@ export class LobbyShell extends Component {
 
   private refreshCamp(): void {
     const progress = getRun().progress;
-    buildCampBuildings(progress.mainlineStage).forEach((building) => {
+    buildCampBuildings(progress.mainlineStage, progress).forEach((building) => {
       const node = this.panelCamp?.getChildByName(building.nodeName) ?? null;
       const standee = node?.getChildByName('Standee') ?? node?.getChildByName('Block') ?? null;
       this.paintCampSprite(standee, building.sprite, building.width, building.height);
@@ -308,7 +343,8 @@ export class LobbyShell extends Component {
       }
       const upgrade = node?.getChildByName('UpgradeLabel')?.getComponent(Label);
       if (upgrade) {
-        const line = building.nodeName === 'Building_MainHall' ? upgradeNeedLine(null, progress) : null;
+        const hallLine = building.nodeName === 'Building_MainHall' ? upgradeNeedLine(null, progress) : null;
+        const line = building.upgradeText ?? hallLine;
         upgrade.string = line ?? '';
         upgrade.node.active = !!line;
       }

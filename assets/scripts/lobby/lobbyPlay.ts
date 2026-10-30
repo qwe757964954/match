@@ -1,6 +1,8 @@
 import type { HeroSelectSource } from './heroSelectCards';
 import { elementBadgeFile } from './heroSelectCards';
 import { heroUnlockReason, isHeroUnlocked, ProgressRules } from '../domain/ProgressRules';
+import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
+import { barracksOnlyLockText, isCampBuildingInteractive } from './campFlow';
 import type { LevelNodeVisual } from '../ui/p0UiMap';
 import { P0_TAB_ORDER, P0_TABS, heroCardSprite, levelNodeSprite, tabSprite } from '../ui/p0UiMap';
 import layout from '../ui/p0Layout.json';
@@ -191,12 +193,20 @@ export function blacksmithLockText(mainlineStage: number): string | null {
   return '第10关后开启';
 }
 
-export function buildCampBuildings(mainlineStage = 1): CampBuildingView[] {
+export function buildCampBuildings(
+  mainlineStage = 1,
+  progress: Pick<PlayerProgressSnapshot, 'pendingBarracksOnly'> | null = null,
+): CampBuildingView[] {
   const colors = layout.buildingColors as Record<string, string>;
+  const pending = !!progress?.pendingBarracksOnly;
+  const snapshot = { pendingBarracksOnly: pending } as PlayerProgressSnapshot;
   return (layout.buildings as [string, number, number][]).map(([nodeName, x, y]) => {
-    const lockText = nodeName === 'Building_Blacksmith' ? blacksmithLockText(mainlineStage) : null;
+    const barracksLock = barracksOnlyLockText(nodeName, snapshot);
+    const smithLock = nodeName === 'Building_Blacksmith' ? blacksmithLockText(mainlineStage) : null;
+    const lockText = barracksLock ?? smithLock;
     const sprite = CAMP_BUILDING_ART[nodeName] ?? 'bld_main_hall.png';
     const size = campArtSize(sprite);
+    const interactive = isCampBuildingInteractive(nodeName, snapshot);
     return {
       nodeName,
       x,
@@ -206,9 +216,9 @@ export function buildCampBuildings(mainlineStage = 1): CampBuildingView[] {
       sprite,
       caption: CAMP_CAPTION[nodeName] ?? nodeName,
       color: colors[nodeName] ?? CHAPTER_PAD.color,
-      locked: lockText !== null,
+      locked: lockText !== null || !interactive,
       lockText,
-      upgradeText: null,
+      upgradeText: nodeName === 'Building_Barracks' && snapshot.pendingBarracksOnly ? '升 1 级' : null,
     };
   });
 }

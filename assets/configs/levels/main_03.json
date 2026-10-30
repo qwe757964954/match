@@ -28,5 +28,9 @@
       "description": "击败营地入侵者"
     }
   ],
-  "difficultyBand": "medium"
+  "difficultyBand": "medium",
+  "postClear": {
+    "forceCamp": "barracksOnly",
+    "narrative": "营地兵营解锁了，先升一级再出发"
+  }
 }
