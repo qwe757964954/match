@@ -13,7 +13,7 @@ import { commitRun, getRun, loseBattle, openSmith, selectLevel, winBattle } from
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
-import { P0_BATTLE_BG, P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_SETTLE, P0_SPRITE_LIB_NODE, heroHudFace } from '../ui/p0UiMap';
+import { P0_BATTLE_BG, P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_SETTLE, P0_SETTLE_BG, P0_SPRITE_LIB_NODE, heroHudFace } from '../ui/p0UiMap';
 import type { ElementBadge } from '../ui/p0UiMap';
 import { UiTokens } from '../ui/UiTokens';
 import { heroBattleSpec } from './battleSkill';
@@ -295,6 +295,10 @@ export class BattleHudController extends Component {
       return;
     }
     this.settleOverlay.active = true;
+    const settleBg = this.settleOverlay.getChildByName('SettleBg');
+    if (settleBg) {
+      applySpriteBox(settleBg, P0_SETTLE_BG, this.library, 720, 1280);
+    }
     applySprite(this.settleOverlay.getChildByName('SettlePanel'), P0_SETTLE.panel, this.library);
     applySprite(
       this.settleOverlay.getChildByName('SettleTitle'),

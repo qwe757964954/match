@@ -104,6 +104,20 @@
     "height": 1280,
     "bytes": 97702
   },
+  "bg_hero_select.jpg": {
+    "uuid": "f63a2fe7-6ddb-480c-a782-8c821c0154a4",
+    "spriteFrame": "f63a2fe7-6ddb-480c-a782-8c821c0154a4@f9941",
+    "width": 720,
+    "height": 1280,
+    "bytes": 109765
+  },
+  "bg_settle.jpg": {
+    "uuid": "06fa7d3b-c7f4-4017-a7ec-de30a534fe38",
+    "spriteFrame": "06fa7d3b-c7f4-4017-a7ec-de30a534fe38@f9941",
+    "width": 720,
+    "height": 1280,
+    "bytes": 101426
+  },
   "bust_jinrui.png": {
     "uuid": "c850ac65-325a-4dd5-a596-fbff9e9bf627",
     "spriteFrame": "c850ac65-325a-4dd5-a596-fbff9e9bf627@f9941",

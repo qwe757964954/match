@@ -5,7 +5,7 @@ import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
 import { UiTokens } from '../ui/UiTokens';
-import { P0_HERO_CARDS, P0_SPRITE_LIB_NODE, heroSelectFace } from '../ui/p0UiMap';
+import { P0_HERO_CARDS, P0_HERO_SELECT_BG, P0_SPRITE_LIB_NODE, heroSelectFace } from '../ui/p0UiMap';
 import { getCampaignLevel, resonanceHintText } from './campaignLevels';
 import type { CampaignLevel } from './campaignLevels';
 import { buildHeroSelectCards, elementBadgeFile, toggleHeroCard } from './heroSelectCards';
@@ -46,6 +46,7 @@ export class HeroSelectController extends Component {
   onLoad(): void {
     this.ensureTree();
     this.library = captureSpriteLibrary(this.node.getChildByName(P0_SPRITE_LIB_NODE));
+    this.paintSelectBg();
     const progress = getRun().progress;
     this.level = getCampaignLevel(getRun().levelId);
     this.cards = buildHeroSelectCards(heroesJson.heroes, progress.mainlineStage, progress.unlockedHeroIds);
@@ -78,6 +79,15 @@ export class HeroSelectController extends Component {
   private onCard(heroId: string): void {
     this.cards = toggleHeroCard(this.cards, heroId, getRun().progress.mainlineStage);
     this.paint();
+  }
+
+
+  private paintSelectBg(): void {
+    const bg = this.node.getChildByName('HeroSelectBg') ?? this.node.parent?.getChildByName('bg') ?? null;
+    if (!bg) {
+      return;
+    }
+    applySpriteBox(bg, P0_HERO_SELECT_BG, this.library, 720, 1280);
   }
 
   private paint(): void {

@@ -230,9 +230,18 @@ function makeScene(fill) {
   const lib = node('P0SpriteRefs', rootId, 0, 0, false);
   ui(lib, 4, 4);
   const lobbyOnly = objs[rootId]._name === 'LobbyRoot';
-  const battleOnly = objs[rootId]._name === 'BattleHUD';
+  const rootName = objs[rootId]._name;
+  const battleOnly = rootName === 'BattleHUD';
+  const heroOnly = rootName === 'HeroSelectRoot';
+  const battleJpgs = new Set(['bg_battle.jpg', 'bg_settle.jpg']);
+  const heroJpgs = new Set(['bg_hero_select.jpg']);
   for (const file of Object.keys(INDEX).sort()) {
-    if (file.endsWith('.jpg') && !lobbyOnly && !(battleOnly && file === 'bg_battle.jpg')) {
+    if (
+      file.endsWith('.jpg') &&
+      !lobbyOnly &&
+      !(battleOnly && battleJpgs.has(file)) &&
+      !(heroOnly && heroJpgs.has(file))
+    ) {
       continue;
     }
     const child = node(file, lib, 0, 0, true);
@@ -587,6 +596,8 @@ function buildHero(api) {
   const root = api.node('HeroSelectRoot', api.canvas, 0, 0);
   api.ui(root, 720, 1280);
   api.script(root, CID.hero);
+  const selectBg = api.node('HeroSelectBg', root, 0, 0);
+  api.sprite(selectBg, sf('bg_hero_select.jpg'), 720, 1280);
   const title = api.node('TitleLabel', root, LAYOUT.heroSelect.title[0], LAYOUT.heroSelect.title[1]);
   api.label(title, '选择出战', 28, 320);
   const [barW, barH] = LAYOUT.heroSelect.resonanceSize;
@@ -722,6 +733,8 @@ function buildBattle(api) {
   }
   const settle = api.node('Overlay_Settle', root, 0, 20, false);
   api.ui(settle, 640, 720);
+  const settleBg = api.node('SettleBg', settle, 0, 0);
+  api.sprite(settleBg, sf('bg_settle.jpg'), 720, 1280);
   const panel = api.node('SettlePanel', settle, 0, 0);
   api.sprite(panel, sf('ui_settle_panel.png'), INDEX['ui_settle_panel.png'].width, INDEX['ui_settle_panel.png'].height);
   const title = api.node('SettleTitle', settle, b.settleTitle[0], b.settleTitle[1]);

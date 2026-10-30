@@ -60,6 +60,8 @@ export const P0_AVATAR: Record<string, string> = {
 };
 
 export const P0_BATTLE_BG = 'bg_battle.jpg';
+export const P0_HERO_SELECT_BG = 'bg_hero_select.jpg';
+export const P0_SETTLE_BG = 'bg_settle.jpg';
 
 /** 对局 HUD：bust > portrait > avatar。 */
 export function heroHudFace(heroId: string): string {
