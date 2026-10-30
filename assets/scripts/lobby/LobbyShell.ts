@@ -1,7 +1,7 @@
 import { _decorator, Color, Component, Label, Node, Sprite, UITransform, Vec3 } from 'cc';
 import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
 import { SafeAreaHelper } from '../ui/SafeAreaHelper';
-import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, spriteSize, tintBlock, unbindTap } from '../ui/ShellWidgets';
+import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, spriteSize, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import { UiTokens } from '../ui/UiTokens';
 import layout from '../ui/p0Layout.json';
@@ -263,10 +263,10 @@ export class LobbyShell extends Component {
   }
 
   onDestroy(): void {
-    unbindTap(this.panelCamp?.getChildByName(CAMP_DEPLOY.nodeName) ?? null);
-    P0_TAB_ORDER.forEach((tab) => unbindTap(this.tabBar?.getChildByName(`Tab_${tab}`) ?? null));
-    listCampaignLevels().forEach((level) => unbindTap(this.panelAdventure?.getChildByName(`LevelNode_${level.id}`) ?? null));
-    buildCampBuildings().forEach((building) => unbindTap(this.panelCamp?.getChildByName(building.nodeName) ?? null));
+    unbindTap(childByName(this.panelCamp, CAMP_DEPLOY.nodeName));
+    P0_TAB_ORDER.forEach((tab) => unbindTap(childByName(this.tabBar, `Tab_${tab}`)));
+    listCampaignLevels().forEach((level) => unbindTap(childByName(this.panelAdventure, `LevelNode_${level.id}`)));
+    buildCampBuildings().forEach((building) => unbindTap(childByName(this.panelCamp, building.nodeName)));
   }
 
   private applyPendingBarracksVisit(): void {

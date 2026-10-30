@@ -1,4 +1,4 @@
-import { _decorator, Color, Component, Label, Node, Sprite, UITransform, Vec3 } from 'cc';
+import { _decorator, Color, Component, Label, Node, Sprite, UITransform, Vec3, isValid } from 'cc';
 import {
   battleObjectiveText,
   battleTitle,
@@ -10,7 +10,7 @@ import {
 import { BlacksmithOverlay } from '../lobby/BlacksmithOverlay';
 import { SceneRouter } from '../lobby/SceneRouter';
 import { commitRun, getRun, loseBattle, openSmith, selectLevel, winBattle } from '../lobby/runRoute';
-import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
+import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
 import { P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_PORTRAIT, P0_SETTLE, P0_SPRITE_LIB_NODE } from '../ui/p0UiMap';
@@ -101,13 +101,13 @@ export class BattleHudController extends Component {
   }
 
   onDestroy(): void {
-    unbindTap(this.pauseButton);
-    unbindTap(this.node.getChildByName('Btn_Skill'));
-    unbindTap(this.heroAvatarLeft);
-    unbindTap(this.heroAvatarRight);
-    unbindTap(this.settleOverlay?.getChildByName('Btn_NextLevel') ?? null);
-    unbindTap(this.settleOverlay?.getChildByName('Btn_ToCamp') ?? null);
-    unbindTap(this.settleOverlay?.getChildByName('Btn_ToUpgrade') ?? null);
+    unbindTap(isValid(this.pauseButton, true) ? this.pauseButton : null);
+    unbindTap(childByName(isValid(this.node, true) ? this.node : null, 'Btn_Skill'));
+    unbindTap(isValid(this.heroAvatarLeft, true) ? this.heroAvatarLeft : null);
+    unbindTap(isValid(this.heroAvatarRight, true) ? this.heroAvatarRight : null);
+    unbindTap(childByName(this.settleOverlay, 'Btn_NextLevel'));
+    unbindTap(childByName(this.settleOverlay, 'Btn_ToCamp'));
+    unbindTap(childByName(this.settleOverlay, 'Btn_ToUpgrade'));
   }
 
   private startBattle(): void {
