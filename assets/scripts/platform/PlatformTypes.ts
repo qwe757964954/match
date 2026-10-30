@@ -36,6 +36,11 @@ export interface PlayerProgressSnapshot {
   smithNarrativeSeen: boolean;
 }
 
+export interface ConfigVersionResult {
+  configVersion: number;
+  forceUpdate?: boolean;
+}
+
 export interface PlatformAdapter {
   readonly kind: PlatformKind;
   login(): Promise<PlatformUser>;
@@ -44,6 +49,8 @@ export interface PlatformAdapter {
   share(payload: SharePayload): Promise<boolean>;
   vibrateShort?(): void;
   getLaunchQuery(): Record<string, string>;
+  /** MVP：GET /v1/config/version；失败返回 null。 */
+  fetchConfigVersion?(): Promise<ConfigVersionResult | null>;
 }
 
 export const SAVE_STORAGE_KEY = 'hero_camp_match3_save_v1';

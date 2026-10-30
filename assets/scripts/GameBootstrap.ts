@@ -10,5 +10,9 @@ export class GameBootstrap extends Component {
     const adapter = detectPlatformAdapter();
     await adapter.login();
     await bootstrapSave(adapter);
+    const ver = await adapter.fetchConfigVersion?.();
+    if (ver) {
+      console.info('[GameBootstrap] configVersion', ver.configVersion, ver.forceUpdate ?? false);
+    }
   }
 }
