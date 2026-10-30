@@ -137,9 +137,10 @@ export class HeroSelectController extends Component {
         rarity.string = card.rarity;
       }
     });
-    const confirmCaption = this.confirmButton?.getChildByName('Caption')?.getComponent(Label);
-    if (confirmCaption) {
-      confirmCaption.string = '出战';
+    const confirmCaptionNode = this.confirmButton?.getChildByName('Caption');
+    if (confirmCaptionNode) {
+      // 切图已烤「确认出战」，避免 Label 叠字
+      confirmCaptionNode.active = false;
     }
   }
 
@@ -172,11 +173,10 @@ export class HeroSelectController extends Component {
     if (!this.confirmButton) {
       this.confirmButton = ensureNode(root, 'Btn_Confirm', layout.heroSelect.confirm[0], layout.heroSelect.confirm[1], 640, 88);
     }
-    const confirmCaption =
-      this.confirmButton.getChildByName('Caption')?.getComponent(Label) ??
-      ensureLabel(this.confirmButton, 'Caption', '出战', 0, 0, 32);
-    confirmCaption.string = '出战';
-    confirmCaption.color = new Color().fromHEX(UiTokens.text.primary);
+    const confirmCaptionNode = this.confirmButton.getChildByName('Caption');
+    if (confirmCaptionNode) {
+      confirmCaptionNode.active = false;
+    }
     this.blacksmithOverlay = this.blacksmithOverlay ?? root.getChildByName('Overlay_Blacksmith');
     if (!this.blacksmithOverlay) {
       this.blacksmithOverlay = ensureNode(root, 'Overlay_Blacksmith', 0, 20, 640, 520);

@@ -235,49 +235,126 @@
     "spriteFrame": "de59448c-07f0-46bf-a2d4-2b5d243bebe2@f9941",
     "width": 640,
     "height": 88,
-    "bytes": 65823
+    "bytes": 65680
   },
   "ui_btn_confirm_deploy_disabled.png": {
     "uuid": "3450a298-ee45-46b0-ab1c-be29856f523a",
     "spriteFrame": "3450a298-ee45-46b0-ab1c-be29856f523a@f9941",
     "width": 640,
     "height": 88,
-    "bytes": 40250
+    "bytes": 60937
   },
   "ui_btn_next_level.png": {
     "uuid": "c61a9d7e-be61-41c3-a8fd-7f7b84430e57",
     "spriteFrame": "c61a9d7e-be61-41c3-a8fd-7f7b84430e57@f9941",
     "width": 560,
     "height": 80,
-    "bytes": 52514
+    "bytes": 51153
+  },
+  "ui_btn_pause.png": {
+    "uuid": "eaf0fe65-0f0f-4b08-a03b-cdb8189a0af3",
+    "spriteFrame": "eaf0fe65-0f0f-4b08-a03b-cdb8189a0af3@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 11532
+  },
+  "ui_btn_pause_disabled.png": {
+    "uuid": "b52d393a-fba2-41aa-a834-12c392333185",
+    "spriteFrame": "b52d393a-fba2-41aa-a834-12c392333185@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 12286
+  },
+  "ui_btn_pause_pressed.png": {
+    "uuid": "ef3e0b79-8e15-402c-af03-3205ef8aa964",
+    "spriteFrame": "ef3e0b79-8e15-402c-af03-3205ef8aa964@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 11062
+  },
+  "ui_btn_primary.png": {
+    "uuid": "55daa604-348c-4d58-af67-ded36ab476f5",
+    "spriteFrame": "55daa604-348c-4d58-af67-ded36ab476f5@f9941",
+    "width": 320,
+    "height": 96,
+    "bytes": 35208
+  },
+  "ui_btn_primary_disabled.png": {
+    "uuid": "3d953c4f-82b1-41d3-ac34-0672a3674c47",
+    "spriteFrame": "3d953c4f-82b1-41d3-ac34-0672a3674c47@f9941",
+    "width": 320,
+    "height": 96,
+    "bytes": 34201
+  },
+  "ui_btn_primary_pressed.png": {
+    "uuid": "28a0ee8a-eb0a-49ca-af79-a1f1145105cf",
+    "spriteFrame": "28a0ee8a-eb0a-49ca-af79-a1f1145105cf@f9941",
+    "width": 320,
+    "height": 96,
+    "bytes": 34966
+  },
+  "ui_btn_retry.png": {
+    "uuid": "69d10cc3-e9d8-4992-ad3b-69ddcb6fa912",
+    "spriteFrame": "69d10cc3-e9d8-4992-ad3b-69ddcb6fa912@f9941",
+    "width": 560,
+    "height": 64,
+    "bytes": 4828
+  },
+  "ui_btn_secondary.png": {
+    "uuid": "01fc9a23-33ad-4f3c-a181-8b5f08f22b67",
+    "spriteFrame": "01fc9a23-33ad-4f3c-a181-8b5f08f22b67@f9941",
+    "width": 320,
+    "height": 96,
+    "bytes": 1931
+  },
+  "ui_btn_secondary_disabled.png": {
+    "uuid": "2bd03137-a32d-4b37-a90e-2cc27ebfc801",
+    "spriteFrame": "2bd03137-a32d-4b37-a90e-2cc27ebfc801@f9941",
+    "width": 320,
+    "height": 96,
+    "bytes": 1664
+  },
+  "ui_btn_secondary_pressed.png": {
+    "uuid": "4e70a947-6b54-42b4-aca6-8cb699923f23",
+    "spriteFrame": "4e70a947-6b54-42b4-aca6-8cb699923f23@f9941",
+    "width": 320,
+    "height": 96,
+    "bytes": 1886
+  },
+  "ui_btn_skill.png": {
+    "uuid": "c6959526-0ad5-4444-a795-796d61e4776c",
+    "spriteFrame": "c6959526-0ad5-4444-a795-796d61e4776c@f9941",
+    "width": 120,
+    "height": 120,
+    "bytes": 6056
   },
   "ui_btn_smith_go.png": {
     "uuid": "31ac535c-617c-4b4d-a8cb-8f0c5f1e7898",
     "spriteFrame": "31ac535c-617c-4b4d-a8cb-8f0c5f1e7898@f9941",
     "width": 560,
     "height": 80,
-    "bytes": 52514
+    "bytes": 52264
   },
   "ui_btn_smith_skip.png": {
     "uuid": "8216a2b0-9ae5-42e1-af86-1e1418b2716d",
     "spriteFrame": "8216a2b0-9ae5-42e1-af86-1e1418b2716d@f9941",
     "width": 560,
     "height": 64,
-    "bytes": 29117
+    "bytes": 5803
   },
   "ui_btn_to_camp.png": {
     "uuid": "2779d68f-8b4f-4719-a7c8-62df9d21b86f",
     "spriteFrame": "2779d68f-8b4f-4719-a7c8-62df9d21b86f@f9941",
     "width": 560,
     "height": 64,
-    "bytes": 29117
+    "bytes": 4722
   },
   "ui_btn_to_upgrade.png": {
     "uuid": "5cd58a2c-5ab1-4e38-ab79-5e8ca9539fe9",
     "spriteFrame": "5cd58a2c-5ab1-4e38-ab79-5e8ca9539fe9@f9941",
     "width": 560,
     "height": 64,
-    "bytes": 28931
+    "bytes": 5427
   },
   "ui_card_hero_locked.png": {
     "uuid": "fb6a06fc-c099-4048-abf8-8738153d0b71",
@@ -375,41 +452,41 @@
     "spriteFrame": "3e7ddf76-5d2a-422e-a1d2-deb0fdccd730@f9941",
     "width": 56,
     "height": 56,
-    "bytes": 3910
+    "bytes": 4268
   },
   "ui_tab_adventure_on.png": {
     "uuid": "7e8a707c-8fb6-4c73-a4de-fa436a21ce3f",
     "spriteFrame": "7e8a707c-8fb6-4c73-a4de-fa436a21ce3f@f9941",
     "width": 56,
     "height": 56,
-    "bytes": 5069
+    "bytes": 6254
   },
   "ui_tab_camp_off.png": {
     "uuid": "2321c40b-c0cb-439b-ac7c-a6d44ec15f90",
     "spriteFrame": "2321c40b-c0cb-439b-ac7c-a6d44ec15f90@f9941",
     "width": 56,
     "height": 56,
-    "bytes": 3969
+    "bytes": 3812
   },
   "ui_tab_camp_on.png": {
     "uuid": "008bda32-0620-4164-a764-e51fee063c73",
     "spriteFrame": "008bda32-0620-4164-a764-e51fee063c73@f9941",
     "width": 56,
     "height": 56,
-    "bytes": 4351
+    "bytes": 5053
   },
   "ui_tab_hero_off.png": {
     "uuid": "c5ffd1ae-75a7-477d-aace-80919a99f12b",
     "spriteFrame": "c5ffd1ae-75a7-477d-aace-80919a99f12b@f9941",
     "width": 56,
     "height": 56,
-    "bytes": 4105
+    "bytes": 4266
   },
   "ui_tab_hero_on.png": {
     "uuid": "3de1ba14-6b2f-46fc-ac42-0d07483e41ca",
     "spriteFrame": "3de1ba14-6b2f-46fc-ac42-0d07483e41ca@f9941",
     "width": 56,
     "height": 56,
-    "bytes": 5156
+    "bytes": 5802
   }
 }

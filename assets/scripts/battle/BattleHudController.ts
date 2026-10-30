@@ -13,7 +13,7 @@ import { commitRun, getRun, loseBattle, openSmith, selectLevel, winBattle } from
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
-import { P0_BATTLE_BG, P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_SETTLE, P0_SETTLE_BG, P0_SPRITE_LIB_NODE, heroHudFace } from '../ui/p0UiMap';
+import { P0_BATTLE_BG, P0_BATTLE_BTNS, P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_SETTLE, P0_SETTLE_BG, P0_SPRITE_LIB_NODE, heroHudFace } from '../ui/p0UiMap';
 import type { ElementBadge } from '../ui/p0UiMap';
 import { UiTokens } from '../ui/UiTokens';
 import { heroBattleSpec } from './battleSkill';
@@ -196,7 +196,15 @@ export class BattleHudController extends Component {
 
   private paintSkill(state: BattleViewState): void {
     const button = this.node.getChildByName('Btn_Skill');
-    tintBlock(button, state.skillReady ? READY : LOCKED, 520, 64);
+    if (button) {
+      applySpriteBox(button, P0_BATTLE_BTNS.skill, this.library, 120, 120);
+      const sprite = button.getComponent(Sprite);
+      if (sprite) {
+        // 未就绪略压暗；就绪全亮
+        const a = state.skillReady ? 255 : 140;
+        sprite.color = new Color(255, 255, 255, a);
+      }
+    }
     if (this.skillButtonLabel) {
       this.skillButtonLabel.string = state.skillText;
       this.skillButtonLabel.color = new Color().fromHEX(UiTokens.text.primary);
@@ -315,6 +323,12 @@ export class BattleHudController extends Component {
     applySprite(this.settleOverlay.getChildByName('Btn_NextLevel'), P0_SETTLE.nextLevel, this.library);
     applySprite(this.settleOverlay.getChildByName('Btn_ToCamp'), P0_SETTLE.toCamp, this.library);
     applySprite(this.settleOverlay.getChildByName('Btn_ToUpgrade'), P0_SETTLE.toUpgrade, this.library);
+    ['Btn_NextLevel', 'Btn_ToCamp', 'Btn_ToUpgrade'].forEach((name) => {
+      const cap = this.settleOverlay?.getChildByName(name)?.getChildByName('Caption');
+      if (cap) {
+        cap.active = false;
+      }
+    });
     const run = getRun();
     const forceCamp = outcome === 'win' && !!run.forceCamp;
     const next = this.settleOverlay.getChildByName('Btn_NextLevel');
@@ -402,9 +416,12 @@ export class BattleHudController extends Component {
     }
     this.pauseButton = this.pauseButton ?? root.getChildByName('Btn_Pause');
     if (!this.pauseButton) {
-      this.pauseButton = ensureNode(root, 'Btn_Pause', b.pause[0], b.pause[1], 120, 48);
-      tintBlock(this.pauseButton, READY, 120, 48);
-      ensureLabel(this.pauseButton, 'Caption', '暂停', 0, 0, 20);
+      this.pauseButton = ensureNode(root, 'Btn_Pause', b.pause[0], b.pause[1], 96, 96);
+    }
+    applySpriteBox(this.pauseButton, P0_BATTLE_BTNS.pause, this.library, 96, 96);
+    const pauseCap = this.pauseButton.getChildByName('Caption');
+    if (pauseCap) {
+      pauseCap.active = false;
     }
     if (!this.objectiveLabel) {
       this.objectiveLabel =
@@ -418,10 +435,10 @@ export class BattleHudController extends Component {
     if (!this.bossHpLabel) {
       this.bossHpLabel = root.getChildByName('BossHpLabel')?.getComponent(Label) ?? ensureLabel(root, 'BossHpLabel', '', b.boss[0], b.boss[1], 20);
     }
-    const skill = root.getChildByName('Btn_Skill') ?? ensureNode(root, 'Btn_Skill', b.skill[0], b.skill[1], 520, 64);
-    tintBlock(skill, LOCKED, 520, 64);
+    const skill = root.getChildByName('Btn_Skill') ?? ensureNode(root, 'Btn_Skill', b.skill[0], b.skill[1], 120, 120);
+    applySpriteBox(skill, P0_BATTLE_BTNS.skill, this.library, 120, 120);
     if (!this.skillButtonLabel) {
-      this.skillButtonLabel = skill.getChildByName('Caption')?.getComponent(Label) ?? ensureLabel(skill, 'Caption', '', 0, 0, 20);
+      this.skillButtonLabel = skill.getChildByName('Caption')?.getComponent(Label) ?? ensureLabel(skill, 'Caption', '', 0, -70, 18);
     }
     this.heroAvatarLeft = this.mountAvatar(this.heroAvatarLeft, 'HeroAvatar_Left', b.avatarL[0], b.avatarL[1]);
     this.heroAvatarRight = this.mountAvatar(this.heroAvatarRight, 'HeroAvatar_Right', b.avatarR[0], b.avatarR[1]);
