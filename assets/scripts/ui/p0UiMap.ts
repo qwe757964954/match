@@ -81,6 +81,23 @@ export const P0_SMITH = {
   buffStartBomb: 'icon_buff_start_bomb.png',
 } as const;
 
+export const P0_BATTLE_BTNS = {
+  pause: 'ui_btn_pause.png',
+  pausePressed: 'ui_btn_pause_pressed.png',
+  pauseDisabled: 'ui_btn_pause_disabled.png',
+  skill: 'ui_btn_skill.png',
+} as const;
+
+/** 无字九宫胶囊（中段可拉）；语义钮已烤字时优先用专用皮。 */
+export const P0_BTN_SKIN = {
+  primary: 'ui_btn_primary.png',
+  primaryPressed: 'ui_btn_primary_pressed.png',
+  primaryDisabled: 'ui_btn_primary_disabled.png',
+  secondary: 'ui_btn_secondary.png',
+  secondaryPressed: 'ui_btn_secondary_pressed.png',
+  secondaryDisabled: 'ui_btn_secondary_disabled.png',
+} as const;
+
 export const P0_SETTLE = {
   panel: 'ui_settle_panel.png',
   titleWin: 'ui_settle_title_win.png',
@@ -92,6 +109,7 @@ export const P0_SETTLE = {
   nextLevel: 'ui_btn_next_level.png',
   toCamp: 'ui_btn_to_camp.png',
   toUpgrade: 'ui_btn_to_upgrade.png',
+  retry: 'ui_btn_retry.png',
   collectFlameHint: 'ui_hint_collect_flame.png',
 } as const;
 
@@ -140,6 +158,8 @@ export function allMountedP0Files(): string[] {
   Object.values(P0_AVATAR).forEach((file) => files.add(file));
   Object.values(P0_SMITH).forEach((file) => files.add(file));
   Object.values(P0_SETTLE).forEach((file) => files.add(file));
+  Object.values(P0_BATTLE_BTNS).forEach((file) => files.add(file));
+  Object.values(P0_BTN_SKIN).forEach((file) => files.add(file));
   Object.values(P0_LEVEL_NODES).forEach((file) => files.add(file));
   return [...files].sort();
 }

@@ -80,6 +80,12 @@ export class BlacksmithOverlay extends Component {
     }
     applySprite(this.goButton, P0_SMITH.go, library);
     applySprite(this.skipButton, P0_SMITH.skip, library);
+    for (const btn of [this.goButton, this.skipButton]) {
+      const cap = btn?.getChildByName('Caption');
+      if (cap) {
+        cap.active = false;
+      }
+    }
     if (!this.wired) {
       this.wired = true;
       bindTap(this.goButton, () => this.finish(true));
