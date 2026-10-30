@@ -230,8 +230,9 @@ function makeScene(fill) {
   const lib = node('P0SpriteRefs', rootId, 0, 0, false);
   ui(lib, 4, 4);
   const lobbyOnly = objs[rootId]._name === 'LobbyRoot';
+  const battleOnly = objs[rootId]._name === 'BattleHUD';
   for (const file of Object.keys(INDEX).sort()) {
-    if (file.endsWith('.jpg') && !lobbyOnly) {
+    if (file.endsWith('.jpg') && !lobbyOnly && !(battleOnly && file === 'bg_battle.jpg')) {
       continue;
     }
     const child = node(file, lib, 0, 0, true);
@@ -681,6 +682,8 @@ function buildBattle(api) {
   const root = api.node('BattleHUD', api.canvas, 0, 0);
   api.ui(root, 720, 1280);
   api.script(root, CID.battle);
+  const battleBg = api.node('BattleBg', root, 0, 0);
+  api.sprite(battleBg, sf('bg_battle.jpg'), 720, 1280);
   const b = LAYOUT.battle;
   const level = api.node('LevelLabel', root, b.level[0], b.level[1]);
   api.label(level, '主线 · 第 1 关', 24, 520);

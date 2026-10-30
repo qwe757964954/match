@@ -33,10 +33,43 @@ export const P0_ELEMENT_BADGES = {
   dark: 'badge_element_dark.png',
 } as const;
 
-/** 对局头像。文件在 assets/textures/ui，和徽章同一套索引。 */
-export const P0_PORTRAIT = {
+/** 半身/立绘。文件在 assets/textures/ui。 */
+export const P0_PORTRAIT: Record<string, string> = {
   jinrui: 'portrait_jinrui.png',
-} as const;
+  shuangling: 'portrait_shuangling.png',
+  yanren: 'portrait_yanren.png',
+};
+
+/** HUD 半身裁切。 */
+export const P0_BUST: Record<string, string> = {
+  jinrui: 'bust_jinrui.png',
+  shuangling: 'bust_shuangling.png',
+  yanren: 'bust_yanren.png',
+};
+
+/** 8 英雄圆头像；无半身时禁空框占位。 */
+export const P0_AVATAR: Record<string, string> = {
+  jinrui: 'avatar_jinrui.png',
+  yanren: 'avatar_yanren.png',
+  shuangling: 'avatar_shuangling.png',
+  shuangyu: 'avatar_shuangyu.png',
+  fengxing: 'avatar_fengxing.png',
+  langge: 'avatar_langge.png',
+  yaoguang: 'avatar_yaoguang.png',
+  yingren: 'avatar_yingren.png',
+};
+
+export const P0_BATTLE_BG = 'bg_battle.jpg';
+
+/** 对局 HUD：bust > portrait > avatar。 */
+export function heroHudFace(heroId: string): string {
+  return P0_BUST[heroId] ?? P0_PORTRAIT[heroId] ?? P0_AVATAR[heroId] ?? P0_AVATAR.jinrui;
+}
+
+/** 选人/结算：portrait > avatar。 */
+export function heroSelectFace(heroId: string): string {
+  return P0_PORTRAIT[heroId] ?? P0_AVATAR[heroId] ?? P0_AVATAR.jinrui;
+}
 
 export const P0_SMITH = {
   panel: 'ui_panel_smith.png',
@@ -101,6 +134,8 @@ export function allMountedP0Files(): string[] {
   Object.values(P0_HERO_CARDS).forEach((file) => files.add(file));
   Object.values(P0_ELEMENT_BADGES).forEach((file) => files.add(file));
   Object.values(P0_PORTRAIT).forEach((file) => files.add(file));
+  Object.values(P0_BUST).forEach((file) => files.add(file));
+  Object.values(P0_AVATAR).forEach((file) => files.add(file));
   Object.values(P0_SMITH).forEach((file) => files.add(file));
   Object.values(P0_SETTLE).forEach((file) => files.add(file));
   Object.values(P0_LEVEL_NODES).forEach((file) => files.add(file));

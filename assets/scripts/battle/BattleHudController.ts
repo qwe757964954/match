@@ -13,7 +13,7 @@ import { commitRun, getRun, loseBattle, openSmith, selectLevel, winBattle } from
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
-import { P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_PORTRAIT, P0_SETTLE, P0_SPRITE_LIB_NODE } from '../ui/p0UiMap';
+import { P0_BATTLE_BG, P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_SETTLE, P0_SPRITE_LIB_NODE, heroHudFace } from '../ui/p0UiMap';
 import type { ElementBadge } from '../ui/p0UiMap';
 import { UiTokens } from '../ui/UiTokens';
 import { heroBattleSpec } from './battleSkill';
@@ -26,7 +26,6 @@ const { ccclass, property } = _decorator;
 
 const READY = '#E8B84A';
 const LOCKED = '#A8A29E';
-const JINRU_PORTRAIT = P0_PORTRAIT.jinrui;
 
 /**
  * 对局 HUD。标题是「主线 · 第 N 关」。目标条写关卡目标 + 进度，不单写 HP。
@@ -76,6 +75,7 @@ export class BattleHudController extends Component {
   onLoad(): void {
     this.ensureTree();
     this.library = captureSpriteLibrary(this.node.getChildByName(P0_SPRITE_LIB_NODE));
+    this.paintBattleBg();
     this.refreshBattleInfo();
     bindTap(this.pauseButton, () => SceneRouter.goLobby());
     bindTap(this.settleOverlay?.getChildByName('Btn_NextLevel') ?? null, () => this.onNextLevel());
@@ -203,6 +203,23 @@ export class BattleHudController extends Component {
     }
   }
 
+
+  private paintBattleBg(): void {
+    const canvas = this.node.parent;
+    const bg =
+      this.node.getChildByName('BattleBg') ??
+      canvas?.getChildByName('bg') ??
+      null;
+    if (!bg) {
+      return;
+    }
+    applySpriteBox(bg, P0_BATTLE_BG, this.library, 720, 1280);
+    const sprite = bg.getComponent(Sprite);
+    if (sprite) {
+      sprite.color = new Color(255, 255, 255, 255);
+    }
+  }
+
   private paintHeroes(heroes: BattleHeroView[]): void {
     this.paintHeroSlot(this.heroAvatarLeft, heroes[0] ?? null);
     const right = heroes[1] ?? null;
@@ -224,17 +241,14 @@ export class BattleHudController extends Component {
     applySpriteBox(frame, hero.active ? P0_HERO_CARDS.selected : P0_HERO_CARDS.normal, this.library, 96, 108);
     const portrait = node.getChildByName('Portrait');
     if (portrait) {
-      const showFace = hero.heroId === 'jinrui';
-      portrait.active = showFace;
-      if (showFace) {
-        portrait.setPosition(new Vec3(0, 28, 0));
-        applySpriteBox(portrait, JINRU_PORTRAIT, this.library, 88, 104);
-        const face = portrait.getComponent(Sprite);
-        if (face) {
-          face.color = new Color(255, 255, 255, 255);
-        }
-        portrait.setSiblingIndex((frame?.getSiblingIndex() ?? 0) + 1);
+      portrait.active = true;
+      portrait.setPosition(new Vec3(0, 28, 0));
+      applySpriteBox(portrait, heroHudFace(hero.heroId), this.library, 88, 104);
+      const face = portrait.getComponent(Sprite);
+      if (face) {
+        face.color = new Color(255, 255, 255, 255);
       }
+      portrait.setSiblingIndex((frame?.getSiblingIndex() ?? 0) + 1);
     }
     const badge = node.getChildByName('Badge');
     const badgeFile = P0_ELEMENT_BADGES[hero.element as ElementBadge];
