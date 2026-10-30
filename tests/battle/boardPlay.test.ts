@@ -328,9 +328,9 @@ describe('BattleSession outcomes', () => {
 
     const mixed = new BattleSession(main09 as LevelConfig, { random: steady }).getState();
     const flat = mixed.board.flat();
-    expect(flat.filter((item) => item.obstacle === 'ice')).toHaveLength(5);
-    expect(flat.filter((item) => item.obstacle === 'chain')).toHaveLength(4);
-    expect(flat.filter((item) => item.obstacle === 'box')).toHaveLength(4);
+    expect(flat.filter((item) => item.obstacle === 'ice')).toHaveLength(4);
+    expect(flat.filter((item) => item.obstacle === 'chain')).toHaveLength(0);
+    expect(flat.filter((item) => item.obstacle === 'box')).toHaveLength(0);
     expect(portalPairing(flat.filter((item) => item.obstacle === 'portal'))).toEqual([
       ['a', 'b'],
       ['a', 'b'],
@@ -341,19 +341,17 @@ describe('BattleSession outcomes', () => {
     );
 
     const chapter = new BattleSession(main10 as LevelConfig, { random: steady }).getState();
-    expect(portalPairing(chapter.board.flat().filter((item) => item.obstacle === 'portal'))).toEqual([
-      ['a', 'b'],
-      ['a', 'b'],
-    ]);
+    expect(chapter.board.flat().some((item) => item.obstacle === 'portal')).toBe(false);
+    expect(chapter.board.flat().filter((item) => item.obstacle === 'ice')).toHaveLength(6);
 
     expect(main01.moveLimit).toBe(20);
     expect(main01.objectives[0]).toMatchObject({ type: 'collectElement', element: 'fire', count: 8 });
-    expect(main09.moveLimit).toBe(30);
+    expect(main09.moveLimit).toBe(17);
     expect(main09.obstacles?.portalCount).toBe(3);
     expect(main09.objectives[0]?.count).toBe(12);
-    expect(main10.moveLimit).toBe(18);
-    expect(main10.obstacles?.portalCount).toBe(2);
-    expect(main10.objectives[0]?.bossHp).toBe(220);
+    expect(main10.moveLimit).toBe(15);
+    expect(main10.obstacles?.portalCount).toBe(0);
+    expect(main10.objectives[0]?.bossHp).toBe(36);
   });
 
   it('caps portal pairs at 3 and never leaves a lone portal', () => {
@@ -382,7 +380,7 @@ describe('battle HUD copy and rage gate', () => {
     expect(opening.objectiveText).not.toContain('HP');
     const chapter = battleObjectiveText(main10 as LevelConfig, initialObjectiveSnapshot(main10 as LevelConfig));
     expect(chapter).toContain('击败冰霜守卫');
-    expect(chapter).toContain('HP 220/220');
+    expect(chapter).toContain('HP 36/36');
     expect(chapter).not.toBe('HP 100%');
     expect(battleObjectiveText(getCampaignLevel('main_03'), initialObjectiveSnapshot(getCampaignLevel('main_03')))).toContain(
       '击败营地入侵者',
@@ -548,7 +546,7 @@ describe('settlement route', () => {
     const progress = { ...createDefaultProgress(), mainlineStage: 10 };
     const battle = confirmDeploy(selectLevel(createRun(progress), 'main_10'), ['jinrui', 'shuangling']);
     const level = getCampaignLevel('main_10');
-    expect(level?.moveLimit).toBe(18);
+    expect(level?.moveLimit).toBe(15);
     expect(level?.loseFlow).toEqual({ openBlacksmith: true, preserveProgress: true });
     const lost = loseBattle(battle);
     expect(lost.phase).toBe('settleLose');

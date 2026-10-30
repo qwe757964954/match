@@ -2,11 +2,16 @@
   "id": "main_06",
   "name": "主线 · 第 6 关",
   "mainlineIndex": 6,
-  "moveLimit": 28,
+  "moveLimit": 20,
   "difficultyBand": "generous",
   "recommendedResonance": "ice",
-  "recommendedHeroIds": ["jinrui", "shuangling"],
-  "deployHeroIds": ["jinrui"],
+  "recommendedHeroIds": [
+    "jinrui",
+    "shuangling"
+  ],
+  "deployHeroIds": [
+    "jinrui"
+  ],
   "defaultHeroId": "jinrui",
   "maxDeploy": 1,
   "obstacleBias": "chain",
@@ -17,7 +22,10 @@
     "portalCount": 0,
     "noStack": true
   },
-  "board": { "rows": 8, "cols": 8 },
+  "board": {
+    "rows": 8,
+    "cols": 8
+  },
   "teaching": {
     "forceSkillOnMove": 0,
     "lessonKey": "chain_first"

@@ -8,7 +8,10 @@
       "rarity": "N",
       "resonanceElement": "fire",
       "skillId": "skill_jinrui_bloom",
-      "unlock": { "type": "default" }
+      "unlock": {
+        "type": "default"
+      },
+      "maxRage": 8
     },
     {
       "id": "yanren",
@@ -17,7 +20,11 @@
       "rarity": "SR",
       "resonanceElement": "fire",
       "skillId": "skill_yanren_burn_row",
-      "unlock": { "type": "locked", "reason": "主线解锁" }
+      "unlock": {
+        "type": "locked",
+        "reason": "主线解锁"
+      },
+      "maxRage": 11
     },
     {
       "id": "shuangling",
@@ -26,7 +33,12 @@
       "rarity": "N",
       "resonanceElement": "ice",
       "skillId": "skill_shuangling_frost_chime",
-      "unlock": { "type": "stageGift", "stage": 5, "reason": "通关第5关" }
+      "unlock": {
+        "type": "stageGift",
+        "stage": 5,
+        "reason": "通关第5关"
+      },
+      "maxRage": 8
     },
     {
       "id": "shuangyu",
@@ -35,7 +47,11 @@
       "rarity": "R",
       "resonanceElement": "ice",
       "skillId": "skill_shuangyu_ice_line",
-      "unlock": { "type": "locked", "reason": "主线解锁" }
+      "unlock": {
+        "type": "locked",
+        "reason": "主线解锁"
+      },
+      "maxRage": 10
     },
     {
       "id": "fengxing",
@@ -44,7 +60,11 @@
       "rarity": "N",
       "resonanceElement": "wind",
       "skillId": "skill_fengxing_gust",
-      "unlock": { "type": "locked", "reason": "酒馆解锁" }
+      "unlock": {
+        "type": "locked",
+        "reason": "酒馆解锁"
+      },
+      "maxRage": 9
     },
     {
       "id": "langge",
@@ -53,7 +73,11 @@
       "rarity": "R",
       "resonanceElement": "wind",
       "skillId": "skill_langge_typhoon",
-      "unlock": { "type": "locked", "reason": "主线章末" }
+      "unlock": {
+        "type": "locked",
+        "reason": "主线章末"
+      },
+      "maxRage": 10
     },
     {
       "id": "yaoguang",
@@ -62,7 +86,11 @@
       "rarity": "R",
       "resonanceElement": "light",
       "skillId": "skill_yaoguang_radiance",
-      "unlock": { "type": "locked", "reason": "酒馆解锁" }
+      "unlock": {
+        "type": "locked",
+        "reason": "酒馆解锁"
+      },
+      "maxRage": 10
     },
     {
       "id": "yingren_blade",
@@ -71,7 +99,12 @@
       "rarity": "SR",
       "resonanceElement": "dark",
       "skillId": "skill_yingren_shadow_slash",
-      "unlock": { "type": "stage", "stage": 25, "reason": "通关第25关" }
+      "unlock": {
+        "type": "stage",
+        "stage": 25,
+        "reason": "通关第25关"
+      },
+      "maxRage": 12
     }
   ]
 }

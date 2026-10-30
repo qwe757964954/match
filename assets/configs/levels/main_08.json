@@ -2,11 +2,17 @@
   "id": "main_08",
   "name": "主线 · 第 8 关",
   "mainlineIndex": 8,
-  "moveLimit": 40,
+  "moveLimit": 26,
   "difficultyBand": "veryGenerous",
   "recommendedResonance": "fire",
-  "recommendedHeroIds": ["jinrui", "shuangling"],
-  "deployHeroIds": ["jinrui", "shuangling"],
+  "recommendedHeroIds": [
+    "jinrui",
+    "shuangling"
+  ],
+  "deployHeroIds": [
+    "jinrui",
+    "shuangling"
+  ],
   "defaultHeroId": "jinrui",
   "maxDeploy": 2,
   "obstacleBias": "none",
@@ -17,7 +23,10 @@
     "portalCount": 0,
     "noStack": true
   },
-  "board": { "rows": 8, "cols": 8 },
+  "board": {
+    "rows": 8,
+    "cols": 8
+  },
   "teaching": {
     "forceSkillOnMove": 0,
     "teachAvatarSwitch": true,

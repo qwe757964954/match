@@ -5,13 +5,18 @@
   "moveLimit": 20,
   "recommendedResonance": "fire",
   "obstacleBias": "none",
-  "board": { "rows": 8, "cols": 8 },
+  "board": {
+    "rows": 8,
+    "cols": 8
+  },
   "teaching": {
     "soloHeroId": "jinrui",
     "forceSkillOnMove": 0,
     "lessonKey": "match3_collect"
   },
-  "deployHeroIds": ["jinrui"],
+  "deployHeroIds": [
+    "jinrui"
+  ],
   "defaultHeroId": "jinrui",
   "maxDeploy": 1,
   "objectives": [

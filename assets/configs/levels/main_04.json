@@ -2,11 +2,15 @@
   "id": "main_04",
   "name": "主线 · 第 4 关",
   "mainlineIndex": 4,
-  "moveLimit": 28,
+  "moveLimit": 20,
   "difficultyBand": "generous",
   "recommendedResonance": "fire",
-  "recommendedHeroIds": ["jinrui"],
-  "deployHeroIds": ["jinrui"],
+  "recommendedHeroIds": [
+    "jinrui"
+  ],
+  "deployHeroIds": [
+    "jinrui"
+  ],
   "defaultHeroId": "jinrui",
   "maxDeploy": 1,
   "obstacleBias": "ice",
@@ -17,7 +21,10 @@
     "portalCount": 0,
     "noStack": true
   },
-  "board": { "rows": 8, "cols": 8 },
+  "board": {
+    "rows": 8,
+    "cols": 8
+  },
   "teaching": {
     "soloHeroId": "jinrui",
     "forceSkillOnMove": 0,
@@ -28,7 +35,8 @@
       "type": "collectElement",
       "element": "fire",
       "count": 12,
-      "description": "收集火焰 ×12（冰层首秀；覆盖 ≤15%）"
+      "description": "收集火焰 ×12（冰层首秀；铺 9 格 ≈15%）",
+      "label": "收集火焰"
     }
   ]
 }
