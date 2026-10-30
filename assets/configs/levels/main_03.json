@@ -31,6 +31,6 @@
   "difficultyBand": "medium",
   "postClear": {
     "forceCamp": "barracksOnly",
-    "narrative": "通关后强制进营地：只升兵营一次，立刻回冒险"
+    "narrative": "营地兵营解锁了，先升一级再出发"
   }
 }
