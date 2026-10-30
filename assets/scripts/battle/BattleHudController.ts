@@ -297,9 +297,22 @@ export class BattleHudController extends Component {
     applySprite(this.settleOverlay.getChildByName('Btn_NextLevel'), P0_SETTLE.nextLevel, this.library);
     applySprite(this.settleOverlay.getChildByName('Btn_ToCamp'), P0_SETTLE.toCamp, this.library);
     applySprite(this.settleOverlay.getChildByName('Btn_ToUpgrade'), P0_SETTLE.toUpgrade, this.library);
+    const run = getRun();
+    const forceCamp = outcome === 'win' && !!run.forceCamp;
     const next = this.settleOverlay.getChildByName('Btn_NextLevel');
     if (next) {
-      next.active = outcome === 'win';
+      // 关 3 强制访营：隐藏「下一关」，主路径走回营地升兵营。
+      next.active = outcome === 'win' && !forceCamp;
+    }
+    const upgrade = this.settleOverlay.getChildByName('Btn_ToUpgrade');
+    if (upgrade) {
+      // 关 10 通关叙事：不塞铁匠浮层当第二系统；败局首败才走去强化。
+      upgrade.active = outcome === 'lose' && run.smithOffer;
+    }
+    const narrative = this.settleOverlay.getChildByName('NarrativeLabel')?.getComponent(Label);
+    if (narrative) {
+      narrative.string = outcome === 'win' ? run.clearNarrative ?? '' : '';
+      narrative.node.active = !!narrative.string;
     }
   }
 
@@ -323,6 +336,10 @@ export class BattleHudController extends Component {
   }
 
   private onNextLevel(): void {
+    if (getRun().forceCamp) {
+      SceneRouter.goLobby();
+      return;
+    }
     const upcoming = nextCampaignLevel(getRun().levelId);
     if (!upcoming) {
       SceneRouter.goLobby();
@@ -396,6 +413,7 @@ export class BattleHudController extends Component {
     }
     ensureNode(this.settleOverlay, 'SettlePanel', 0, 0, 640, 720);
     ensureNode(this.settleOverlay, 'SettleTitle', b.settleTitle[0], b.settleTitle[1], 400, 96);
+    ensureLabel(this.settleOverlay, 'NarrativeLabel', '', 0, b.settleTitle[1] - 72, 18);
     const dropNames = ['Drop_Exp', 'Drop_Shard', 'Drop_Wood', 'Drop_Ore'] as const;
     dropNames.forEach((name, index) => {
       const at = b.drops[index];

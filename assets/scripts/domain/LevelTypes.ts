@@ -27,6 +27,13 @@ export interface LevelLoseFlow {
   preserveProgress?: boolean;
 }
 
+export interface LevelPostClear {
+  /** 通关后强制进营地引导。 */
+  forceCamp?: 'barracksOnly';
+  /** 结算/叙事短文案。 */
+  narrative?: string;
+}
+
 export interface LevelConfig {
   id: string;
   name: string;
@@ -45,6 +52,7 @@ export interface LevelConfig {
   };
   objectives: LevelObjective[];
   loseFlow?: LevelLoseFlow;
+  postClear?: LevelPostClear;
   maxDeploy?: number;
   defaultHeroId?: string;
   deployHeroIds?: string[];

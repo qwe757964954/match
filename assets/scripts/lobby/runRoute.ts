@@ -3,6 +3,7 @@ import { createDefaultProgress } from '../platform/PlatformTypes';
 import { visualForLevel } from '../ui/levelNodeVisual';
 import { P0_SETTLE } from '../ui/p0UiMap';
 import { getCampaignLevel } from './campaignLevels';
+import { completeBarracksTutorial, resolveWinFlow, type CampForceMode } from './campFlow';
 import { resolveDefeatFlow, withSmithOfferConsumed } from './DefeatFlow';
 
 export type RunPhase = 'lobby' | 'heroSelect' | 'battle' | 'settleLose' | 'settleWin' | 'smith';
@@ -14,6 +15,12 @@ export interface RunState {
   settleTitle: string | null;
   /** 本局失败触发了首败铁匠，关闭浮层时才记已用。 */
   smithOffer: boolean;
+  /** 通关后强制进营地（兵营-only）。 */
+  forceCamp: CampForceMode;
+  /** 结算叙事文案（关 10 铁匠兑现等）。 */
+  clearNarrative: string | null;
+  /** 关 10 通关铁匠叙事标记（本局结算展示用）。 */
+  smithNarrative: boolean;
 }
 
 export function createRun(progress: PlayerProgressSnapshot = createDefaultProgress()): RunState {
@@ -23,6 +30,9 @@ export function createRun(progress: PlayerProgressSnapshot = createDefaultProgre
     progress,
     settleTitle: null,
     smithOffer: false,
+    forceCamp: null,
+    clearNarrative: null,
+    smithNarrative: false,
   };
 }
 
@@ -45,6 +55,9 @@ export function selectLevel(state: RunState, levelId: string): RunState {
     levelId: level.id,
     settleTitle: null,
     smithOffer: false,
+    forceCamp: null,
+    clearNarrative: null,
+    smithNarrative: false,
   };
 }
 
@@ -61,6 +74,9 @@ export function confirmDeploy(state: RunState, heroIds: readonly string[]): RunS
     },
     settleTitle: null,
     smithOffer: false,
+    forceCamp: null,
+    clearNarrative: null,
+    smithNarrative: false,
   };
 }
 
@@ -73,31 +89,32 @@ export function loseBattle(state: RunState): RunState {
     phase: 'settleLose',
     settleTitle: flow.settleTitle,
     smithOffer: flow.openBlacksmith,
+    forceCamp: null,
+    clearNarrative: null,
+    smithNarrative: false,
     progress: {
+      ...state.progress,
       mainlineStage: flow.mainlineStage,
       level: flow.level,
       wood: flow.wood,
       ore: flow.ore,
       firstDefeatBlacksmithUsed: flow.firstDefeatBlacksmithUsed,
-      unlockedHeroIds: state.progress.unlockedHeroIds,
-      selectedHeroIds: state.progress.selectedHeroIds,
     },
   };
 }
 
 export function winBattle(state: RunState): RunState {
   const level = getCampaignLevel(state.levelId);
-  const stage = state.progress.mainlineStage;
-  const mainlineStage = level && level.mainlineIndex >= stage ? level.mainlineIndex + 1 : stage;
+  const flow = resolveWinFlow(state.progress, level);
   return {
     ...state,
     phase: 'settleWin',
     settleTitle: P0_SETTLE.titleWin,
     smithOffer: false,
-    progress: {
-      ...state.progress,
-      mainlineStage,
-    },
+    forceCamp: flow.forceCamp,
+    clearNarrative: flow.clearNarrative,
+    smithNarrative: flow.smithNarrative,
+    progress: flow.progress,
   };
 }
 
@@ -118,6 +135,25 @@ export function dismissSmith(state: RunState, retry: boolean): RunState {
     progress,
     phase: retry ? 'battle' : 'lobby',
     smithOffer: false,
+    settleTitle: null,
+    forceCamp: null,
+    clearNarrative: null,
+    smithNarrative: false,
+  };
+}
+
+/** 兵营-only：升完兵营，清强制访营，回冒险相位仍是 lobby（由壳切 Tab）。 */
+export function finishBarracksTutorial(state: RunState): RunState {
+  if (!state.progress.pendingBarracksOnly && state.progress.barracksTutorialDone) {
+    return state;
+  }
+  return {
+    ...state,
+    phase: 'lobby',
+    progress: completeBarracksTutorial(state.progress),
+    forceCamp: null,
+    clearNarrative: null,
+    smithNarrative: false,
     settleTitle: null,
   };
 }

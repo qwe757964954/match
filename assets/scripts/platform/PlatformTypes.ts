@@ -26,6 +26,14 @@ export interface PlayerProgressSnapshot {
   selectedHeroIds: string[];
   mainlineStage: number;
   firstDefeatBlacksmithUsed: boolean;
+  /** 兵营等级；关 3 强制引导升到至少 1。 */
+  barracksLevel: number;
+  /** 关 3 兵营-only 引导已完成。 */
+  barracksTutorialDone: boolean;
+  /** 通关 main_03 后待做的兵营-only 强制访营。 */
+  pendingBarracksOnly: boolean;
+  /** 关 10 通关铁匠兑现叙事已播。 */
+  smithNarrativeSeen: boolean;
 }
 
 export interface PlatformAdapter {
@@ -49,5 +57,9 @@ export function createDefaultProgress(): PlayerProgressSnapshot {
     selectedHeroIds: [],
     mainlineStage: 1,
     firstDefeatBlacksmithUsed: false,
+    barracksLevel: 0,
+    barracksTutorialDone: false,
+    pendingBarracksOnly: false,
+    smithNarrativeSeen: false,
   };
 }

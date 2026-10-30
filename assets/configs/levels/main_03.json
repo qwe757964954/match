@@ -28,5 +28,9 @@
       "description": "击败营地入侵者"
     }
   ],
-  "difficultyBand": "medium"
+  "difficultyBand": "medium",
+  "postClear": {
+    "forceCamp": "barracksOnly",
+    "narrative": "通关后强制进营地：只升兵营一次，立刻回冒险"
+  }
 }
