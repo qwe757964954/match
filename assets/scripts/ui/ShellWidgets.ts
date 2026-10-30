@@ -42,7 +42,6 @@ export function ensureNode(parent: Node, name: string, x: number, y: number, w: 
   return node;
 }
 
-/** 纯色块。不挂贴图文件，调用方场景里用引擎白图 + tint。 */
 /** 场景销毁中途 parent.children 可能已是 null，避免 getChildByName 抛错。 */
 export function childByName(parent: Node | null | undefined, name: string): Node | null {
   if (!parent || !isValid(parent, true)) {
@@ -51,6 +50,7 @@ export function childByName(parent: Node | null | undefined, name: string): Node
   return parent.getChildByName(name);
 }
 
+/** 纯色块。不挂贴图文件，调用方场景里用引擎白图 + tint。 */
 export function tintBlock(node: Node | null, hex: string, w: number, h: number): void {
   if (!node) {
     return;
