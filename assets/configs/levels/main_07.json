@@ -2,7 +2,7 @@
   "id": "main_07",
   "name": "主线 · 第 7 关",
   "mainlineIndex": 7,
-  "moveLimit": 21,
+  "moveLimit": 19,
   "difficultyBand": "medium",
   "recommendedResonance": "fire",
   "recommendedHeroIds": [
