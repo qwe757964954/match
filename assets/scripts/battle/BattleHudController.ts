@@ -71,6 +71,13 @@ export class BattleHudController extends Component {
   private level: LevelConfig | null = null;
   private boardView: BoardView | null = null;
   private settled = false;
+  private idleSecs = 0;
+  private illegalStreak = 0;
+  private hintCooldownLeft = 0;
+  private lastHintKey: string | null = null;
+  private readonly HINT_IDLE_S = 8;
+  private readonly HINT_COOLDOWN_S = 12;
+  private readonly HINT_ILLEGAL = 3;
 
   onLoad(): void {
     this.library = captureSpriteLibrary(this.node.getChildByName(P0_SPRITE_LIB_NODE));
@@ -130,6 +137,10 @@ export class BattleHudController extends Component {
     this.boardView = boardNode?.getComponent(BoardView) ?? null;
     this.boardView?.prepareSprites();
     this.boardView?.setSwapHandler((a, b) => this.onSwap(a, b));
+    this.idleSecs = 0;
+    this.illegalStreak = 0;
+    this.hintCooldownLeft = 0;
+    this.lastHintKey = null;
     this.paint(this.session.getState());
   }
 
@@ -139,7 +150,71 @@ export class BattleHudController extends Component {
     }
     const next = this.session.swap(a, b);
     this.publish(next);
+    if (next.ok) {
+      this.idleSecs = 0;
+      this.illegalStreak = 0;
+      this.boardView?.clearHint();
+    } else {
+      this.illegalStreak += 1;
+      if (this.illegalStreak >= this.HINT_ILLEGAL) {
+        this.illegalStreak = 0;
+        this.tryShowHint(true);
+      }
+    }
     return next.ok;
+  }
+
+  update(dt: number): void {
+    if (!this.session || this.settled) {
+      return;
+    }
+    if (this.hintCooldownLeft > 0) {
+      this.hintCooldownLeft = Math.max(0, this.hintCooldownLeft - dt);
+    }
+    const state = this.session.getState();
+    if (state.status !== 'playing') {
+      return;
+    }
+    // 怒气满优先让技能钮，不抢提示
+    if (state.skillReady) {
+      this.idleSecs = 0;
+      return;
+    }
+    this.idleSecs += dt;
+    if (this.idleSecs >= this.HINT_IDLE_S) {
+      this.idleSecs = 0;
+      this.tryShowHint(false);
+    }
+  }
+
+  private tryShowHint(fromIllegal: boolean): void {
+    if (!this.session || this.settled || !this.boardView) {
+      return;
+    }
+    if (!fromIllegal && this.hintCooldownLeft > 0) {
+      return;
+    }
+    if (this.session.getState().skillReady) {
+      return;
+    }
+    const pair = this.session.findHintSwap();
+    if (!pair) {
+      return;
+    }
+    const key = this.hintKey(pair.a, pair.b);
+    if (key === this.lastHintKey && this.hintCooldownLeft > 0) {
+      return;
+    }
+    this.boardView.showHint(pair.a, pair.b);
+    this.lastHintKey = key;
+    this.hintCooldownLeft = this.HINT_COOLDOWN_S;
+    this.idleSecs = 0;
+  }
+
+  private hintKey(a: GridPos, b: GridPos): string {
+    const p1 = `${a.row},${a.col}`;
+    const p2 = `${b.row},${b.col}`;
+    return p1 < p2 ? `${p1}|${p2}` : `${p2}|${p1}`;
   }
 
   private onSkill(): void {

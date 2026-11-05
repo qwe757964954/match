@@ -1,0 +1,18 @@
+{
+  "ver": "1.0.26",
+  "importer": "image",
+  "imported": true,
+  "uuid": "482e6393-1bad-48e7-b3e8-2781b8eedfea",
+  "files": [
+    ".json",
+    ".png"
+  ],
+  "subMetas": {},
+  "userData": {
+    "type": "sprite-frame",
+    "fixable": true,
+    "hasAlpha": true,
+    "fixableWidth": 0,
+    "fixableHeight": 0
+  }
+}

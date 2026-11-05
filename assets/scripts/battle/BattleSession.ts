@@ -127,6 +127,14 @@ export class BattleSession {
     return this.view();
   }
 
+  /** 一对可提示的交换；无则 null。不改局内状态。 */
+  findHintSwap(): { a: GridPos; b: GridPos } | null {
+    if (this.status !== 'playing') {
+      return null;
+    }
+    return this.model.findHintSwap();
+  }
+
   setActiveHero(heroId: string): BattleViewState {
     const index = this.heroes.findIndex((hero) => hero.heroId === heroId);
     if (index >= 0) {

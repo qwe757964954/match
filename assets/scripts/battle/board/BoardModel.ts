@@ -51,6 +51,36 @@ export class BoardModel {
     this.grid = this.cloneGrid(grid);
   }
 
+  /** 扫一对相邻、交换后能出三消（或特珠）的格子；不改盘面。 */
+  findHintSwap(): { a: GridPos; b: GridPos } | null {
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        const a: GridPos = { row: r, col: c };
+        for (const b of [
+          { row: r, col: c + 1 },
+          { row: r + 1, col: c },
+        ] as GridPos[]) {
+          if (!this.inBounds(b.row, b.col) || !this.areAdjacent(a, b)) {
+            continue;
+          }
+          const ca = this.grid[a.row][a.col];
+          const cb = this.grid[b.row][b.col];
+          if (ca.blocked || cb.blocked || ca.element === null || cb.element === null) {
+            continue;
+          }
+          this.swapCells(a, b);
+          const specialHit = !!(this.grid[a.row][a.col].special || this.grid[b.row][b.col].special);
+          const matched = this.findAllMatches().length > 0;
+          this.swapCells(a, b);
+          if (specialHit || matched) {
+            return { a, b };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
   trySwap(a: GridPos, b: GridPos): SwapResult {
     if (!this.areAdjacent(a, b)) {
       return { ok: false, reason: 'not_adjacent' };
