@@ -10,7 +10,7 @@ const { ccclass, property } = _decorator;
 const BOARD_PX = 640;
 const FOLLOW_THRESHOLD = 6;
 const SWIPE_THRESHOLD = 16;
-const SWAP_TWEEN_S = 0.14;
+const SWAP_TWEEN_S = 0.18;
 const BOUNCE_TWEEN_S = 0.12;
 const LIFT_SCALE = 1.08;
 
@@ -205,19 +205,18 @@ export class BoardView extends Component {
     }
     const gemA = this.gemAt(a.row, a.col);
     const gemB = this.gemAt(b.row, b.col);
-    const tileA = this.tileAt(a.row, a.col);
-    const tileB = this.tileAt(b.row, b.col);
-    if (!gemA || !gemB || !tileA || !tileB) {
+    if (!gemA || !gemB) {
       this.onSwap(a, b);
       return;
     }
     this.busy = true;
-    const worldA = tileA.worldPosition.clone();
-    const worldB = tileB.worldPosition.clone();
-    const localToA = new Vec3();
-    const localToB = new Vec3();
-    tileA.inverseTransformPoint(localToA, worldB);
-    tileB.inverseTransformPoint(localToB, worldA);
+    // 用格子像素偏移，不依赖 world/inverseTransform（UI 层级下常算出接近 0 的位移）。
+    const dx = (b.col - a.col) * this.cellSize;
+    const dy = (a.row - b.row) * this.cellSize;
+    const toA = new Vec3(dx, dy, 0);
+    const toB = new Vec3(-dx, -dy, 0);
+    Tween.stopAllByTarget(gemA);
+    Tween.stopAllByTarget(gemB);
     let done = 0;
     const finish = () => {
       done += 1;
@@ -226,16 +225,19 @@ export class BoardView extends Component {
       }
       const ok = this.onSwap?.(a, b) ?? false;
       if (ok) {
+        // 成功交换后 paint/renderBoard 会重建格子；这里只收尾 scale。
+        gemA.setScale(new Vec3(1, 1, 1));
+        gemB.setScale(new Vec3(1, 1, 1));
         return;
       }
       this.bounceHome(gemA, gemB);
     };
     tween(gemA)
-      .to(SWAP_TWEEN_S, { position: localToA }, { easing: 'sineOut' })
+      .to(SWAP_TWEEN_S, { position: toA }, { easing: 'sineOut' })
       .call(finish)
       .start();
     tween(gemB)
-      .to(SWAP_TWEEN_S, { position: localToB }, { easing: 'sineOut' })
+      .to(SWAP_TWEEN_S, { position: toB }, { easing: 'sineOut' })
       .call(finish)
       .start();
   }
