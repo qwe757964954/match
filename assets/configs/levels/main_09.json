@@ -2,7 +2,7 @@
   "id": "main_09",
   "name": "主线 · 第 9 关",
   "mainlineIndex": 9,
-  "moveLimit": 17,
+  "moveLimit": 19,
   "difficultyBand": "medium",
   "recommendedResonance": "fire",
   "recommendedHeroIds": [
@@ -13,8 +13,8 @@
   "maxDeploy": 2,
   "obstacleBias": "portal",
   "obstacles": {
-    "icePercent": 7,
-    "chainCount": 0,
+    "icePercent": 5,
+    "chainCount": 2,
     "boxCount": 0,
     "portalCount": 3,
     "noStack": true
@@ -32,7 +32,7 @@
       "type": "collectElement",
       "element": "fire",
       "count": 12,
-      "description": "收集火焰 ×12；传送门 3 对；可复用冰≤4；不叠新机制"
+      "description": "收集火焰 ×12；传送门 3 对；复用冰≤3、锁≤2；不叠新机制"
     }
   ]
 }
