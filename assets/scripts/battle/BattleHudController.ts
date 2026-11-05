@@ -13,7 +13,7 @@ import { commitRun, getRun, loseBattle, openSmith, selectLevel, winBattle } from
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
-import { P0_BATTLE_BG, P0_BATTLE_BTNS, P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_SETTLE, P0_SETTLE_BG, P0_SPRITE_LIB_NODE, heroHudFace } from '../ui/p0UiMap';
+import { P0_BATTLE_BG, P0_BATTLE_BTNS, P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_PILL_BG, P0_SETTLE, P0_SETTLE_BG, P0_SPRITE_LIB_NODE, heroHudFace } from '../ui/p0UiMap';
 import type { ElementBadge } from '../ui/p0UiMap';
 import { UiTokens } from '../ui/UiTokens';
 import { heroBattleSpec } from './battleSkill';
@@ -73,9 +73,10 @@ export class BattleHudController extends Component {
   private settled = false;
 
   onLoad(): void {
-    this.ensureTree();
     this.library = captureSpriteLibrary(this.node.getChildByName(P0_SPRITE_LIB_NODE));
+    this.ensureTree();
     this.paintBattleBg();
+    this.paintBattleChrome();
     this.refreshBattleInfo();
     bindTap(this.pauseButton, () => SceneRouter.goLobby());
     bindTap(this.settleOverlay?.getChildByName('Btn_NextLevel') ?? null, () => this.onNextLevel());
@@ -89,6 +90,7 @@ export class BattleHudController extends Component {
     if (this.blacksmithOverlay) {
       this.blacksmithOverlay.active = false;
     }
+    this.setBattleChromeVisible(true);
     this.startBattle();
   }
 
@@ -178,6 +180,9 @@ export class BattleHudController extends Component {
 
   private paint(state: BattleViewState): void {
     this.boardView?.renderBoard(state.board);
+    if (this.settled) {
+      return;
+    }
     if (this.levelLabel) {
       this.levelLabel.string = battleTitle(this.level);
     }
@@ -302,29 +307,42 @@ export class BattleHudController extends Component {
     if (!this.settleOverlay) {
       return;
     }
+    this.setBattleChromeVisible(false);
     this.settleOverlay.active = true;
+    this.settleOverlay.setSiblingIndex(this.node.children.length - 1);
     const settleBg = this.settleOverlay.getChildByName('SettleBg');
     if (settleBg) {
       applySpriteBox(settleBg, P0_SETTLE_BG, this.library, 720, 1280);
     }
     applySprite(this.settleOverlay.getChildByName('SettlePanel'), P0_SETTLE.panel, this.library);
-    applySprite(
-      this.settleOverlay.getChildByName('SettleTitle'),
-      outcome === 'lose' ? P0_SETTLE.titleLose : P0_SETTLE.titleWin,
-      this.library,
-    );
-    const drops: Array<[string, string]> = [
-      ['Drop_Exp', P0_SETTLE.dropExp],
-      ['Drop_Shard', P0_SETTLE.dropShard],
-      ['Drop_Wood', P0_SETTLE.dropWood],
-      ['Drop_Ore', P0_SETTLE.dropOre],
+    const titleNode = this.settleOverlay.getChildByName('SettleTitle');
+    applySprite(titleNode, outcome === 'lose' ? P0_SETTLE.titleLose : P0_SETTLE.titleWin, this.library);
+    const titleText = titleNode?.getChildByName('TitleText')?.getComponent(Label);
+    if (titleText) {
+      titleText.string = outcome === 'lose' ? '失败' : '胜利';
+      titleText.node.active = true;
+    }
+    const drops: Array<[string, string, number]> = [
+      ['Drop_Exp', P0_SETTLE.dropExp, outcome === 'win' ? 10 : 0],
+      ['Drop_Shard', P0_SETTLE.dropShard, outcome === 'win' ? 1 : 0],
+      ['Drop_Wood', P0_SETTLE.dropWood, outcome === 'win' ? 20 : 0],
+      ['Drop_Ore', P0_SETTLE.dropOre, outcome === 'win' ? 5 : 0],
     ];
-    drops.forEach(([name, file]) => applySprite(this.settleOverlay?.getChildByName(name) ?? null, file, this.library));
+    drops.forEach(([name, file, qty]) => {
+      const node = this.settleOverlay?.getChildByName(name) ?? null;
+      applySprite(node, file, this.library);
+      const qtyLabel = node?.getChildByName('Qty')?.getComponent(Label);
+      if (qtyLabel) {
+        qtyLabel.string = qty > 0 ? `×${qty}` : '—';
+        qtyLabel.node.active = true;
+      }
+    });
     applySprite(this.settleOverlay.getChildByName('Btn_NextLevel'), P0_SETTLE.nextLevel, this.library);
     applySprite(this.settleOverlay.getChildByName('Btn_ToCamp'), P0_SETTLE.toCamp, this.library);
     applySprite(this.settleOverlay.getChildByName('Btn_ToUpgrade'), P0_SETTLE.toUpgrade, this.library);
     ['Btn_NextLevel', 'Btn_ToCamp', 'Btn_ToUpgrade'].forEach((name) => {
-      const cap = this.settleOverlay?.getChildByName(name)?.getChildByName('Caption');
+      const btn = this.settleOverlay?.getChildByName(name);
+      const cap = btn?.getChildByName('Caption');
       if (cap) {
         cap.active = false;
       }
@@ -411,22 +429,34 @@ export class BattleHudController extends Component {
     if (!this.levelLabel) {
       this.levelLabel = root.getChildByName('LevelLabel')?.getComponent(Label) ?? ensureLabel(root, 'LevelLabel', '', b.level[0], b.level[1], 24);
     }
+    const movesBar = root.getChildByName('Bar_Moves') ?? ensureNode(root, 'Bar_Moves', b.moves[0], b.moves[1], 280, 40);
+    applySpriteBox(movesBar, P0_PILL_BG, this.library, 280, 40);
     if (!this.moveLabel) {
-      this.moveLabel = root.getChildByName('MoveLabel')?.getComponent(Label) ?? ensureLabel(root, 'MoveLabel', '', b.moves[0], b.moves[1], 22);
+      this.moveLabel =
+        movesBar.getChildByName('MoveLabel')?.getComponent(Label) ??
+        root.getChildByName('MoveLabel')?.getComponent(Label) ??
+        ensureLabel(movesBar, 'MoveLabel', '', 0, 0, 22);
+      if (this.moveLabel.node.parent !== movesBar) {
+        movesBar.addChild(this.moveLabel.node);
+        this.moveLabel.node.setPosition(new Vec3(0, 0, 0));
+      }
     }
     this.pauseButton = this.pauseButton ?? root.getChildByName('Btn_Pause');
     if (!this.pauseButton) {
       this.pauseButton = ensureNode(root, 'Btn_Pause', b.pause[0], b.pause[1], 96, 96);
     }
-    applySpriteBox(this.pauseButton, P0_BATTLE_BTNS.pause, this.library, 96, 96);
-    const pauseCap = this.pauseButton.getChildByName('Caption');
-    if (pauseCap) {
-      pauseCap.active = false;
-    }
+    const objectiveBar =
+      root.getChildByName('Bar_Objective') ?? ensureNode(root, 'Bar_Objective', b.objective[0], b.objective[1], 520, 48);
+    applySpriteBox(objectiveBar, P0_PILL_BG, this.library, 520, 48);
     if (!this.objectiveLabel) {
       this.objectiveLabel =
+        objectiveBar.getChildByName('ObjectiveLabel')?.getComponent(Label) ??
         root.getChildByName('ObjectiveLabel')?.getComponent(Label) ??
-        ensureLabel(root, 'ObjectiveLabel', '', b.objective[0], b.objective[1], 20);
+        ensureLabel(objectiveBar, 'ObjectiveLabel', '', 0, 0, 20);
+      if (this.objectiveLabel.node.parent !== objectiveBar) {
+        objectiveBar.addChild(this.objectiveLabel.node);
+        this.objectiveLabel.node.setPosition(new Vec3(0, 0, 0));
+      }
     }
     this.flameHint = this.flameHint ?? root.getChildByName('Hint_CollectFlame');
     if (!this.flameHint) {
@@ -436,7 +466,6 @@ export class BattleHudController extends Component {
       this.bossHpLabel = root.getChildByName('BossHpLabel')?.getComponent(Label) ?? ensureLabel(root, 'BossHpLabel', '', b.boss[0], b.boss[1], 20);
     }
     const skill = root.getChildByName('Btn_Skill') ?? ensureNode(root, 'Btn_Skill', b.skill[0], b.skill[1], 120, 120);
-    applySpriteBox(skill, P0_BATTLE_BTNS.skill, this.library, 120, 120);
     if (!this.skillButtonLabel) {
       this.skillButtonLabel = skill.getChildByName('Caption')?.getComponent(Label) ?? ensureLabel(skill, 'Caption', '', 0, -70, 18);
     }
@@ -447,7 +476,11 @@ export class BattleHudController extends Component {
       this.settleOverlay = ensureNode(root, 'Overlay_Settle', 0, 20, 640, 720);
     }
     ensureNode(this.settleOverlay, 'SettlePanel', 0, 0, 640, 720);
-    ensureNode(this.settleOverlay, 'SettleTitle', b.settleTitle[0], b.settleTitle[1], 400, 96);
+    const settleTitle = ensureNode(this.settleOverlay, 'SettleTitle', b.settleTitle[0], b.settleTitle[1], 400, 96);
+    const titleText =
+      settleTitle.getChildByName('TitleText')?.getComponent(Label) ??
+      ensureLabel(settleTitle, 'TitleText', '', 0, 0, 36);
+    titleText.color = new Color().fromHEX('#5C3A1E');
     ensureLabel(this.settleOverlay, 'NarrativeLabel', '', 0, b.settleTitle[1] - 72, 18);
     const dropNames = ['Drop_Exp', 'Drop_Shard', 'Drop_Wood', 'Drop_Ore'] as const;
     dropNames.forEach((name, index) => {
@@ -455,7 +488,9 @@ export class BattleHudController extends Component {
       if (!at || !this.settleOverlay) {
         return;
       }
-      ensureNode(this.settleOverlay, name, at[0], at[1], 64, 64);
+      const drop = ensureNode(this.settleOverlay, name, at[0], at[1], 64, 64);
+      const qty = drop.getChildByName('Qty')?.getComponent(Label) ?? ensureLabel(drop, 'Qty', '', 0, -48, 18);
+      qty.color = new Color().fromHEX('#5C3A1E');
     });
     const buttonNames = ['Btn_NextLevel', 'Btn_ToCamp', 'Btn_ToUpgrade'] as const;
     buttonNames.forEach((name, index) => {
@@ -478,20 +513,57 @@ export class BattleHudController extends Component {
     }
   }
 
-  private mountAvatar(existing: Node | null, name: string, x: number, y: number): Node {
-    const node = existing ?? this.node.getChildByName(name) ?? ensureNode(this.node, name, x, y, 120, 160);
-    ensureNode(node, 'Frame', 0, 28, 96, 108);
-    if (!node.getChildByName('Portrait')) {
-      ensureNode(node, 'Portrait', 0, 28, 88, 104);
+  /** 暂停/技能皮必须在 library 就绪后挂，否则会落成纯色块+「暂停」字。 */
+  private paintBattleChrome(): void {
+    const root = this.node;
+    const b = layout.battle;
+    if (this.pauseButton) {
+      applySpriteBox(this.pauseButton, P0_BATTLE_BTNS.pause, this.library, 96, 96);
+      const pauseCap = this.pauseButton.getChildByName('Caption');
+      if (pauseCap) {
+        pauseCap.active = false;
+      }
+      this.pauseButton.getComponentsInChildren(Label).forEach((label) => {
+        label.node.active = false;
+      });
     }
-    ensureNode(node, 'Badge', -28, 58, 28, 28);
-    ensureLabel(node, 'Name', '', 0, -40, 16);
-    ensureLabel(node, 'Rage', '', 0, -58, 14);
-    const track = node.getChildByName('RageTrack') ?? ensureNode(node, 'RageTrack', 0, -76, 96, 12);
-    tintBlock(track, '#6B4F2A', 96, 12);
-    const bar = node.getChildByName('RageBar') ?? ensureNode(node, 'RageBar', -48, -76, 4, 12);
-    tintBlock(bar, READY, 4, 12);
-    return node;
+    const skill = root.getChildByName('Btn_Skill');
+    if (skill) {
+      applySpriteBox(skill, P0_BATTLE_BTNS.skill, this.library, 120, 120);
+    }
+    const movesBar = root.getChildByName('Bar_Moves');
+    if (movesBar) {
+      applySpriteBox(movesBar, P0_PILL_BG, this.library, 280, 40);
+      movesBar.setPosition(new Vec3(b.moves[0], b.moves[1], 0));
+    }
+    const objectiveBar = root.getChildByName('Bar_Objective');
+    if (objectiveBar) {
+      applySpriteBox(objectiveBar, P0_PILL_BG, this.library, 520, 48);
+      objectiveBar.setPosition(new Vec3(b.objective[0], b.objective[1], 0));
+    }
+  }
+
+  private setBattleChromeVisible(visible: boolean): void {
+    const root = this.node;
+    ['Bar_Moves', 'Bar_Objective', 'LevelLabel', 'Btn_Pause', 'Btn_Skill', 'Hint_CollectFlame', 'BossHpLabel'].forEach(
+      (name) => {
+        const node = root.getChildByName(name);
+        if (node) {
+          node.active = visible;
+        }
+      },
+    );
+    if (this.heroAvatarLeft) {
+      this.heroAvatarLeft.active = visible;
+    }
+    if (this.heroAvatarRight) {
+      this.heroAvatarRight.active = visible;
+    }
+    // 技能说明字挂在技能钮 Caption；结算时一并藏，避免透出「烬蕊技能 · 火花弹」
+    const skillCap = root.getChildByName('Btn_Skill')?.getChildByName('Caption');
+    if (skillCap) {
+      skillCap.active = visible;
+    }
   }
 
   private raiseHud(): void {

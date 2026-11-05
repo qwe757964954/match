@@ -118,7 +118,7 @@ export class HeroSelectController extends Component {
       const badge = elementBadgeFile(card.element);
       const badgeNode = node?.getChildByName('Badge') ?? null;
       if (badgeNode) {
-        badgeNode.active = !!badge;
+        badgeNode.active = !!badge && !card.locked;
         if (badge) {
           applySprite(badgeNode, badge, this.library);
         }
@@ -130,18 +130,20 @@ export class HeroSelectController extends Component {
       }
       const name = node?.getChildByName('NameLabel')?.getComponent(Label);
       if (name) {
-        name.string = card.locked ? `${card.name}\n${card.lockReason ?? '未解锁'}` : card.name;
+        // 锁卡只显示一行解锁条件，避免 name+reason 叠在卡底乱码
+        name.string = card.locked ? (card.lockReason ?? '未解锁') : card.name;
+        name.fontSize = card.locked ? 14 : 18;
+        name.lineHeight = card.locked ? 16 : 22;
+        name.overflow = 2; // CLAMP
+        name.enableWrapText = false;
       }
       const rarity = node?.getChildByName('RarityLabel')?.getComponent(Label);
       if (rarity) {
-        rarity.string = card.rarity;
+        rarity.string = card.locked ? '' : card.rarity;
+        rarity.node.active = !card.locked;
       }
     });
-    const confirmCaptionNode = this.confirmButton?.getChildByName('Caption');
-    if (confirmCaptionNode) {
-      // 切图已烤「确认出战」，避免 Label 叠字
-      confirmCaptionNode.active = false;
-    }
+    this.hideConfirmLabels();
   }
 
   private ensureTree(): void {
@@ -173,10 +175,7 @@ export class HeroSelectController extends Component {
     if (!this.confirmButton) {
       this.confirmButton = ensureNode(root, 'Btn_Confirm', layout.heroSelect.confirm[0], layout.heroSelect.confirm[1], 640, 88);
     }
-    const confirmCaptionNode = this.confirmButton.getChildByName('Caption');
-    if (confirmCaptionNode) {
-      confirmCaptionNode.active = false;
-    }
+    this.hideConfirmLabels();
     this.blacksmithOverlay = this.blacksmithOverlay ?? root.getChildByName('Overlay_Blacksmith');
     if (!this.blacksmithOverlay) {
       this.blacksmithOverlay = ensureNode(root, 'Overlay_Blacksmith', 0, 20, 640, 520);
@@ -221,5 +220,16 @@ export class HeroSelectController extends Component {
     this.hintLabel.horizontalAlign = 1;
     this.hintLabel.verticalAlign = 1;
     this.hintLabel.color = new Color().fromHEX(UiTokens.text.primary);
+  }
+
+  /** 确认出战切图已烤字；关掉所有 Label，避免叠「出战」或调试数字。 */
+  private hideConfirmLabels(): void {
+    if (!this.confirmButton) {
+      return;
+    }
+    this.confirmButton.getComponentsInChildren(Label).forEach((label) => {
+      label.string = '';
+      label.node.active = false;
+    });
   }
 }
