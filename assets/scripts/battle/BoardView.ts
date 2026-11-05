@@ -1,4 +1,4 @@
-import { _decorator, Component, EventTouch, Node, Vec3 } from 'cc';
+import { _decorator, Component, EventTouch, Node, Tween, Vec3, tween } from 'cc';
 import { applySpriteBox, captureSpriteLibrary, ensureNode } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import { tileVisual } from './board/boardSprites';
@@ -8,31 +8,37 @@ import { neighborFromSwipe } from './board/swipeNeighbor';
 const { ccclass, property } = _decorator;
 
 const BOARD_PX = 640;
-const SWIPE_THRESHOLD = 24;
+const FOLLOW_THRESHOLD = 6;
+const SWIPE_THRESHOLD = 16;
+const SWAP_TWEEN_S = 0.18;
+const BOUNCE_TWEEN_S = 0.12;
+const LIFT_SCALE = 1.08;
 
 /**
  * 棋盘视图：TileRoot 下每格一块宝石，冰/锁链叠在上面，箱子和成对传送门用障碍图。
- * 支持滑动到相邻格交换，也支持点两格交换。
- * 只用 TOUCH_*：桌面 Chrome 预览里引擎会把鼠标转成触摸；再绑 MOUSE_* 会双触发冲掉 drag。
+ * 滑动跟手 + 短交换缓动；非法交换弹回。只用 TOUCH_*。
  */
 @ccclass('BoardView')
 export class BoardView extends Component {
   @property(Node)
   tileRoot: Node | null = null;
 
-  private onSwap: ((a: GridPos, b: GridPos) => void) | null = null;
+  private onSwap: ((a: GridPos, b: GridPos) => boolean) | null = null;
   private selected: GridPos | null = null;
   private drag: { row: number; col: number; x: number; y: number } | null = null;
+  private cellSize = BOARD_PX / 8;
+  private busy = false;
 
   onLoad(): void {
     this.ensureTileRoot();
   }
 
-  setSwapHandler(handler: (a: GridPos, b: GridPos) => void): void {
+  setSwapHandler(handler: (a: GridPos, b: GridPos) => boolean): void {
     this.onSwap = handler;
   }
 
   renderBoard(board: BoardCell[][]): void {
+    this.busy = false;
     this.prepareSprites();
     const root = this.ensureTileRoot();
     const rows = board.length;
@@ -42,6 +48,7 @@ export class BoardView extends Component {
     }
     const library = this.spriteLibrary();
     const cell = Math.min(BOARD_PX / cols, BOARD_PX / rows);
+    this.cellSize = cell;
     const originX = -((cols - 1) * cell) / 2;
     const originY = ((rows - 1) * cell) / 2;
     for (let r = 0; r < rows; r++) {
@@ -71,10 +78,12 @@ export class BoardView extends Component {
     const tile = ensureNode(root, name, x, y, cell, cell);
     const gem = ensureNode(tile, 'Gem', 0, 0, spritePx, spritePx);
     const overlay = ensureNode(tile, 'Overlay', 0, 0, spritePx, spritePx);
+    Tween.stopAllByTarget(gem);
+    gem.setPosition(new Vec3(0, 0, 0));
+    gem.setScale(new Vec3(1, 1, 1));
     if (existing) {
       tile.setPosition(new Vec3(x, y, 0));
     }
-    // Battle.scene 预挂了 Tile_*，每次渲染都重新绑输入。
     this.bindTileInput(tile, row, col);
     this.bindTileInput(gem, row, col);
     this.bindTileInput(overlay, row, col);
@@ -89,7 +98,6 @@ export class BoardView extends Component {
     }
   }
 
-  /** 隐藏图集必须处于激活，运行时新建的格子才读得到 SpriteFrame。层跟父节点，避免掉进相机不画的 DEFAULT。 */
   prepareSprites(): void {
     const refs = this.node.parent?.getChildByName('BoardSpriteRefs') ?? null;
     if (!refs) {
@@ -103,7 +111,6 @@ export class BoardView extends Component {
   }
 
   onDestroy(): void {
-    // 切场景时 TileRoot/children 可能已先被拆掉，children 会成 null。
     const root = this.tileRoot ?? this.node.getChildByName('TileRoot');
     const tiles = root?.children;
     if (!tiles) {
@@ -121,10 +128,15 @@ export class BoardView extends Component {
       return;
     }
     const onStart = (event: EventTouch) => {
+      if (this.busy) {
+        return;
+      }
       const loc = event.getUILocation();
       this.drag = { row, col, x: loc.x, y: loc.y };
+      this.liftGem(row, col);
     };
     const onMove = (event: EventTouch) => {
+      this.tryFollowDrag(event);
       this.tryFinishDrag(event, false);
     };
     const onFinish = (event: EventTouch) => {
@@ -144,27 +156,151 @@ export class BoardView extends Component {
     node.on(Node.EventType.TOUCH_CANCEL, onFinish);
   }
 
-  /**
-   * 以 this.drag 起点为准（不依赖 END 落在哪一格）。
-   * MOVE 过阈值就交换；END 未过阈值则点选。
-   */
   private tryFinishDrag(event: EventTouch, isEnd: boolean): void {
     const start = this.drag;
-    if (!start) {
+    if (!start || this.busy) {
       return;
     }
     const loc = event.getUILocation();
-    const neighbor = neighborFromSwipe(start, loc.x - start.x, loc.y - start.y, SWIPE_THRESHOLD);
+    const dx = loc.x - start.x;
+    const dy = loc.y - start.y;
+    const neighbor = neighborFromSwipe(start, dx, dy, SWIPE_THRESHOLD);
     if (neighbor && this.onSwap) {
       this.drag = null;
       this.selected = null;
-      this.onSwap(start, neighbor);
+      this.commitSwap(start, neighbor);
       return;
     }
     if (isEnd) {
       this.drag = null;
+      this.snapGemHome(start.row, start.col);
       this.onTap(start.row, start.col);
     }
+  }
+
+  private tryFollowDrag(event: EventTouch): void {
+    const start = this.drag;
+    if (!start || this.busy) {
+      return;
+    }
+    const loc = event.getUILocation();
+    const dx = loc.x - start.x;
+    const dy = loc.y - start.y;
+    if (Math.abs(dx) < FOLLOW_THRESHOLD && Math.abs(dy) < FOLLOW_THRESHOLD) {
+      return;
+    }
+    const gem = this.gemAt(start.row, start.col);
+    if (!gem) {
+      return;
+    }
+    const max = this.cellSize * 0.48;
+    const ox = Math.max(-max, Math.min(max, dx));
+    const oy = Math.max(-max, Math.min(max, dy));
+    gem.setPosition(new Vec3(ox, oy, 0));
+  }
+
+  private commitSwap(a: GridPos, b: GridPos): void {
+    if (!this.onSwap) {
+      return;
+    }
+    const gemA = this.gemAt(a.row, a.col);
+    const gemB = this.gemAt(b.row, b.col);
+    if (!gemA || !gemB) {
+      this.onSwap(a, b);
+      return;
+    }
+    this.busy = true;
+    // 用格子像素偏移，不依赖 world/inverseTransform（UI 层级下常算出接近 0 的位移）。
+    const dx = (b.col - a.col) * this.cellSize;
+    const dy = (a.row - b.row) * this.cellSize;
+    const toA = new Vec3(dx, dy, 0);
+    const toB = new Vec3(-dx, -dy, 0);
+    Tween.stopAllByTarget(gemA);
+    Tween.stopAllByTarget(gemB);
+    let done = 0;
+    const finish = () => {
+      done += 1;
+      if (done < 2) {
+        return;
+      }
+      const ok = this.onSwap?.(a, b) ?? false;
+      if (ok) {
+        // 成功交换后 paint/renderBoard 会重建格子；这里只收尾 scale。
+        gemA.setScale(new Vec3(1, 1, 1));
+        gemB.setScale(new Vec3(1, 1, 1));
+        return;
+      }
+      this.bounceHome(gemA, gemB);
+    };
+    tween(gemA)
+      .to(SWAP_TWEEN_S, { position: toA }, { easing: 'sineOut' })
+      .call(finish)
+      .start();
+    tween(gemB)
+      .to(SWAP_TWEEN_S, { position: toB }, { easing: 'sineOut' })
+      .call(finish)
+      .start();
+  }
+
+  private bounceHome(gemA: Node, gemB: Node): void {
+    const home = new Vec3(0, 0, 1);
+    home.z = 0;
+    let done = 0;
+    const finish = () => {
+      done += 1;
+      if (done < 2) {
+        return;
+      }
+      gemA.setScale(new Vec3(1, 1, 1));
+      gemB.setScale(new Vec3(1, 1, 1));
+      this.busy = false;
+    };
+    const shakeA = new Vec3(-8, 0, 0);
+    const shakeB = new Vec3(8, 0, 0);
+    tween(gemA)
+      .to(BOUNCE_TWEEN_S * 0.4, { position: shakeA }, { easing: 'sineOut' })
+      .to(BOUNCE_TWEEN_S * 0.6, { position: new Vec3(0, 0, 0) }, { easing: 'backOut' })
+      .call(finish)
+      .start();
+    tween(gemB)
+      .to(BOUNCE_TWEEN_S * 0.4, { position: shakeB }, { easing: 'sineOut' })
+      .to(BOUNCE_TWEEN_S * 0.6, { position: new Vec3(0, 0, 0) }, { easing: 'backOut' })
+      .call(finish)
+      .start();
+  }
+
+  private liftGem(row: number, col: number): void {
+    const gem = this.gemAt(row, col);
+    if (!gem) {
+      return;
+    }
+    Tween.stopAllByTarget(gem);
+    gem.setPosition(new Vec3(0, 0, 0));
+    gem.setScale(new Vec3(LIFT_SCALE, LIFT_SCALE, 1));
+  }
+
+  private snapGemHome(row: number, col: number): void {
+    const gem = this.gemAt(row, col);
+    if (!gem) {
+      return;
+    }
+    Tween.stopAllByTarget(gem);
+    tween(gem)
+      .to(
+        BOUNCE_TWEEN_S,
+        { position: new Vec3(0, 0, 0), scale: new Vec3(1, 1, 1) },
+        { easing: 'backOut' },
+      )
+      .start();
+  }
+
+  private gemAt(row: number, col: number): Node | null {
+    return this.tileAt(row, col)?.getChildByName('Gem') ?? null;
+  }
+
+  private tileAt(row: number, col: number): Node | null {
+    const root = this.ensureTileRoot();
+    return root.getChildByName(`Tile_${row}_${col}`);
   }
 
   private unbindTileInput(node: Node | null): void {
@@ -182,19 +318,21 @@ export class BoardView extends Component {
   }
 
   private onTap(row: number, col: number): void {
-    if (!this.onSwap) {
+    if (!this.onSwap || this.busy) {
       return;
     }
     if (!this.selected) {
       this.selected = { row, col };
+      this.liftGem(row, col);
       return;
     }
     const previous = this.selected;
     this.selected = null;
     if (previous.row === row && previous.col === col) {
+      this.snapGemHome(row, col);
       return;
     }
-    this.onSwap(previous, { row, col });
+    this.commitSwap(previous, { row, col });
   }
 
   private ensureTileRoot(): Node {
