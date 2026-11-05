@@ -2,7 +2,7 @@
   "id": "main_03",
   "name": "主线 · 第 3 关",
   "mainlineIndex": 3,
-  "moveLimit": 17,
+  "moveLimit": 19,
   "recommendedResonance": "fire",
   "obstacleBias": "none",
   "board": {
@@ -23,7 +23,7 @@
     {
       "type": "defeatBoss",
       "bossId": "camp_invader",
-      "bossHp": 20,
+      "bossHp": 16,
       "label": "击败营地入侵者",
       "description": "击败营地入侵者"
     }

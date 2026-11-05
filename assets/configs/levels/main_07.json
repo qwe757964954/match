@@ -2,7 +2,7 @@
   "id": "main_07",
   "name": "主线 · 第 7 关",
   "mainlineIndex": 7,
-  "moveLimit": 19,
+  "moveLimit": 21,
   "difficultyBand": "medium",
   "recommendedResonance": "fire",
   "recommendedHeroIds": [
@@ -15,7 +15,7 @@
   "obstacles": {
     "icePercent": 0,
     "chainCount": 0,
-    "boxCount": 4,
+    "boxCount": 3,
     "portalCount": 0,
     "noStack": true
   },
@@ -32,7 +32,7 @@
       "type": "collectElement",
       "element": "fire",
       "count": 14,
-      "description": "收集火焰 ×14（盒子首秀；盒4；不叠冰/锁）"
+      "description": "收集火焰 ×14（盒子；盒3；不叠冰/锁）"
     }
   ]
 }

@@ -51,6 +51,114 @@ export class BoardModel {
     this.grid = this.cloneGrid(grid);
   }
 
+  /** 是否存在至少一步可成消的相邻交换（忽略被障碍锁住的格）。 */
+  hasValidSwap(): boolean {
+    const dirs: Array<[number, number]> = [
+      [0, 1],
+      [1, 0],
+    ];
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        for (const [dr, dc] of dirs) {
+          const r2 = r + dr;
+          const c2 = c + dc;
+          if (r2 >= this.rows || c2 >= this.cols) {
+            continue;
+          }
+          const a = { row: r, col: c };
+          const b = { row: r2, col: c2 };
+          const ca = this.grid[a.row][a.col];
+          const cb = this.grid[b.row][b.col];
+          if (ca.blocked || cb.blocked || ca.element === null || cb.element === null) {
+            continue;
+          }
+          this.swapCells(a, b);
+          const ok = this.findAllMatches().length > 0;
+          this.swapCells(a, b);
+          if (ok) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * 无解时洗牌：只重排可交换格上的颜色，保留障碍/特殊珠。
+   * 多次失败后强制在左上角摆一个可消三角，避免死局卡死。
+   */
+  reshuffleUntilPlayable(maxAttempts = 48): { reshuffled: boolean; attempts: number } {
+    if (this.hasValidSwap()) {
+      return { reshuffled: false, attempts: 0 };
+    }
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      this.shuffleMovableGems();
+      if (this.hasValidSwap()) {
+        return { reshuffled: true, attempts: attempt };
+      }
+    }
+    this.forcePlayablePattern();
+    return { reshuffled: true, attempts: maxAttempts };
+  }
+
+  private shuffleMovableGems(): void {
+    const positions: GridPos[] = [];
+    const elements: TileElement[] = [];
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        const cell = this.grid[r][c];
+        if (cell.blocked || cell.special || cell.element === null) {
+          continue;
+        }
+        positions.push({ row: r, col: c });
+        elements.push(cell.element);
+      }
+    }
+    for (let i = elements.length - 1; i > 0; i--) {
+      const j = Math.floor(this.random() * (i + 1));
+      const tmp = elements[i]!;
+      elements[i] = elements[j]!;
+      elements[j] = tmp;
+    }
+    positions.forEach((pos, index) => {
+      const cell = this.grid[pos.row][pos.col];
+      this.grid[pos.row][pos.col] = { ...cell, element: elements[index]! };
+    });
+  }
+
+  /** 找一块 2×2 可交换区，摆成可一步成消的形状。 */
+  private forcePlayablePattern(): void {
+    const free = (row: number, col: number): boolean => {
+      if (!this.inBounds(row, col)) {
+        return false;
+      }
+      const cell = this.grid[row][col];
+      return !cell.blocked && !cell.special && cell.element !== null;
+    };
+    for (let r = 0; r < this.rows - 1; r++) {
+      for (let c = 0; c < this.cols - 1; c++) {
+        if (!free(r, c) || !free(r, c + 1) || !free(r + 1, c) || !free(r + 1, c + 1)) {
+          continue;
+        }
+        const color = this.grid[r][c].element!;
+        const other = ((color + 1) % TILE_ELEMENT_COUNT) as TileElement;
+        // [A other] / [A A] → 上排 other 与下排右 A 交换可成三消
+        const paint = [
+          [{ row: r, col: c }, color],
+          [{ row: r, col: c + 1 }, other],
+          [{ row: r + 1, col: c }, color],
+          [{ row: r + 1, col: c + 1 }, color],
+        ] as Array<[GridPos, TileElement]>;
+        paint.forEach(([pos, el]) => {
+          const cell = this.grid[pos.row][pos.col];
+          this.grid[pos.row][pos.col] = { ...cell, element: el };
+        });
+        return;
+      }
+    }
+  }
+
   trySwap(a: GridPos, b: GridPos): SwapResult {
     if (!this.areAdjacent(a, b)) {
       return { ok: false, reason: 'not_adjacent' };

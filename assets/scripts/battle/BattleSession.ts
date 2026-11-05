@@ -100,6 +100,7 @@ export class BattleSession {
     if (!options.seedBoard) {
       this.model.setBoard(placeObstacles(this.model.getBoard(), level, random));
     }
+    this.model.reshuffleUntilPlayable();
     this.heroes = buildHeroSlots(level, options);
     this.movesLeft = level.moveLimit;
     const boss = level.objectives.find((objective) => objective.type === 'defeatBoss');
@@ -147,6 +148,7 @@ export class BattleSession {
     this.movesLeft -= 1;
     this.movesUsed += 1;
     this.applyRemoved(result.removed ?? []);
+    this.model.reshuffleUntilPlayable();
     this.maybeForceSkill();
     this.evaluate();
     return { ...this.view(), ok: true };
@@ -162,6 +164,7 @@ export class BattleSession {
     }
     hero.rage -= hero.rageMax;
     this.castSkill(hero.skill);
+    this.model.reshuffleUntilPlayable();
     this.evaluate();
     return this.view();
   }
