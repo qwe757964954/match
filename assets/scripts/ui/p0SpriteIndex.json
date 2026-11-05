@@ -188,6 +188,13 @@
     "height": 44,
     "bytes": 2521
   },
+  "icon_lock_glow.png": {
+    "uuid": "5a5ea2a0-8b89-479b-adee-3c9ab6359608",
+    "spriteFrame": "5a5ea2a0-8b89-479b-adee-3c9ab6359608@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 14362
+  },
   "icon_res_level.png": {
     "uuid": "649b8445-7ed7-4b58-a2dd-87c98f6a4c71",
     "spriteFrame": "649b8445-7ed7-4b58-a2dd-87c98f6a4c71@f9941",
@@ -229,6 +236,34 @@
     "width": 498,
     "height": 640,
     "bytes": 412171
+  },
+  "ui_bld_label_bg.png": {
+    "uuid": "648db73c-da94-4d21-a271-565e15d5c60a",
+    "spriteFrame": "648db73c-da94-4d21-a271-565e15d5c60a@f9941",
+    "width": 120,
+    "height": 36,
+    "bytes": 269
+  },
+  "ui_btn_battle.png": {
+    "uuid": "03f61e46-6484-4040-aa3e-dde651aef80a",
+    "spriteFrame": "03f61e46-6484-4040-aa3e-dde651aef80a@f9941",
+    "width": 560,
+    "height": 96,
+    "bytes": 8132
+  },
+  "ui_btn_battle_disabled.png": {
+    "uuid": "84233c23-2aca-4223-a558-b00a1b554e99",
+    "spriteFrame": "84233c23-2aca-4223-a558-b00a1b554e99@f9941",
+    "width": 560,
+    "height": 96,
+    "bytes": 8181
+  },
+  "ui_btn_battle_pressed.png": {
+    "uuid": "9dca6719-e3a6-4d86-a486-bed0df1fb580",
+    "spriteFrame": "9dca6719-e3a6-4d86-a486-bed0df1fb580@f9941",
+    "width": 560,
+    "height": 96,
+    "bytes": 8149
   },
   "ui_btn_confirm_deploy.png": {
     "uuid": "de59448c-07f0-46bf-a2d4-2b5d243bebe2",
@@ -422,9 +457,9 @@
   "ui_pill_res_bg.png": {
     "uuid": "00bb0f53-91cd-49a8-abe5-07ffc700cbf2",
     "spriteFrame": "00bb0f53-91cd-49a8-abe5-07ffc700cbf2@f9941",
-    "width": 160,
-    "height": 48,
-    "bytes": 8629
+    "width": 200,
+    "height": 52,
+    "bytes": 10480
   },
   "ui_settle_panel.png": {
     "uuid": "79ec0cfe-d6a8-487d-a13a-42f1f899ddc4",
@@ -452,41 +487,55 @@
     "spriteFrame": "3e7ddf76-5d2a-422e-a1d2-deb0fdccd730@f9941",
     "width": 56,
     "height": 56,
-    "bytes": 4268
+    "bytes": 4629
   },
   "ui_tab_adventure_on.png": {
     "uuid": "7e8a707c-8fb6-4c73-a4de-fa436a21ce3f",
     "spriteFrame": "7e8a707c-8fb6-4c73-a4de-fa436a21ce3f@f9941",
     "width": 56,
     "height": 56,
-    "bytes": 6254
+    "bytes": 4907
+  },
+  "ui_tab_bar_bg.png": {
+    "uuid": "e7a50123-49b9-4d66-a073-4de3d3a0e5ad",
+    "spriteFrame": "e7a50123-49b9-4d66-a073-4de3d3a0e5ad@f9941",
+    "width": 720,
+    "height": 128,
+    "bytes": 92503
   },
   "ui_tab_camp_off.png": {
     "uuid": "2321c40b-c0cb-439b-ac7c-a6d44ec15f90",
     "spriteFrame": "2321c40b-c0cb-439b-ac7c-a6d44ec15f90@f9941",
     "width": 56,
     "height": 56,
-    "bytes": 3812
+    "bytes": 4491
   },
   "ui_tab_camp_on.png": {
     "uuid": "008bda32-0620-4164-a764-e51fee063c73",
     "spriteFrame": "008bda32-0620-4164-a764-e51fee063c73@f9941",
     "width": 56,
     "height": 56,
-    "bytes": 5053
+    "bytes": 4768
   },
   "ui_tab_hero_off.png": {
     "uuid": "c5ffd1ae-75a7-477d-aace-80919a99f12b",
     "spriteFrame": "c5ffd1ae-75a7-477d-aace-80919a99f12b@f9941",
     "width": 56,
     "height": 56,
-    "bytes": 4266
+    "bytes": 4685
   },
   "ui_tab_hero_on.png": {
     "uuid": "3de1ba14-6b2f-46fc-ac42-0d07483e41ca",
     "spriteFrame": "3de1ba14-6b2f-46fc-ac42-0d07483e41ca@f9941",
     "width": 56,
     "height": 56,
-    "bytes": 5802
+    "bytes": 5035
+  },
+  "ui_title_camp.png": {
+    "uuid": "d5c5ec34-009e-44ab-a93d-edb3528b7951",
+    "spriteFrame": "d5c5ec34-009e-44ab-a93d-edb3528b7951@f9941",
+    "width": 400,
+    "height": 80,
+    "bytes": 5349
   }
 }

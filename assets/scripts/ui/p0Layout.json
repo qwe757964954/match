@@ -55,7 +55,7 @@
   "buildingCaption": [0, -118],
   "campDeploy": {
     "pos": [0, -430],
-    "size": [280, 72],
+    "size": [560, 96],
     "color": "#E8B84A",
     "caption": "出战"
   },
