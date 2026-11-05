@@ -1,4 +1,4 @@
-import { _decorator, Component, EventTouch, Node, Vec3 } from 'cc';
+import { _decorator, Component, EventTouch, Node, Tween, Vec3, tween } from 'cc';
 import { applySpriteBox, captureSpriteLibrary, ensureNode } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import { tileVisual } from './board/boardSprites';
@@ -8,12 +8,17 @@ import { neighborFromSwipe } from './board/swipeNeighbor';
 const { ccclass, property } = _decorator;
 
 const BOARD_PX = 640;
-const SWIPE_THRESHOLD = 24;
+/** 跟手时开始明显位移的像素；略低于提交阈值，先有反馈再提交 */
+const FOLLOW_THRESHOLD = 6;
+/** 提交交换的滑动阈值（原 24，略降让手感更跟手） */
+const SWIPE_THRESHOLD = 16;
+const SWAP_TWEEN_S = 0.12;
 
 /**
  * 棋盘视图：TileRoot 下每格一块宝石，冰/锁链叠在上面，箱子和成对传送门用障碍图。
  * 支持滑动到相邻格交换，也支持点两格交换。
  * 只用 TOUCH_*：桌面 Chrome 预览里引擎会把鼠标转成触摸；再绑 MOUSE_* 会双触发冲掉 drag。
+ * 滑动时宝石跟手偏移，过阈值后短 tween 再提交交换，避免硬切。
  */
 @ccclass('BoardView')
 export class BoardView extends Component {
@@ -23,6 +28,8 @@ export class BoardView extends Component {
   private onSwap: ((a: GridPos, b: GridPos) => void) | null = null;
   private selected: GridPos | null = null;
   private drag: { row: number; col: number; x: number; y: number } | null = null;
+  private cellSize = BOARD_PX / 8;
+  private busy = false;
 
   onLoad(): void {
     this.ensureTileRoot();
@@ -33,6 +40,7 @@ export class BoardView extends Component {
   }
 
   renderBoard(board: BoardCell[][]): void {
+    this.busy = false;
     this.prepareSprites();
     const root = this.ensureTileRoot();
     const rows = board.length;
@@ -42,6 +50,7 @@ export class BoardView extends Component {
     }
     const library = this.spriteLibrary();
     const cell = Math.min(BOARD_PX / cols, BOARD_PX / rows);
+    this.cellSize = cell;
     const originX = -((cols - 1) * cell) / 2;
     const originY = ((rows - 1) * cell) / 2;
     for (let r = 0; r < rows; r++) {
@@ -71,6 +80,8 @@ export class BoardView extends Component {
     const tile = ensureNode(root, name, x, y, cell, cell);
     const gem = ensureNode(tile, 'Gem', 0, 0, spritePx, spritePx);
     const overlay = ensureNode(tile, 'Overlay', 0, 0, spritePx, spritePx);
+    Tween.stopAllByTarget(gem);
+    gem.setPosition(new Vec3(0, 0, 0));
     if (existing) {
       tile.setPosition(new Vec3(x, y, 0));
     }
@@ -121,10 +132,15 @@ export class BoardView extends Component {
       return;
     }
     const onStart = (event: EventTouch) => {
+      if (this.busy) {
+        return;
+      }
       const loc = event.getUILocation();
       this.drag = { row, col, x: loc.x, y: loc.y };
+      this.resetGemOffset(row, col);
     };
     const onMove = (event: EventTouch) => {
+      this.tryFollowDrag(event);
       this.tryFinishDrag(event, false);
     };
     const onFinish = (event: EventTouch) => {
@@ -150,21 +166,101 @@ export class BoardView extends Component {
    */
   private tryFinishDrag(event: EventTouch, isEnd: boolean): void {
     const start = this.drag;
-    if (!start) {
+    if (!start || this.busy) {
       return;
     }
     const loc = event.getUILocation();
-    const neighbor = neighborFromSwipe(start, loc.x - start.x, loc.y - start.y, SWIPE_THRESHOLD);
+    const dx = loc.x - start.x;
+    const dy = loc.y - start.y;
+    const neighbor = neighborFromSwipe(start, dx, dy, SWIPE_THRESHOLD);
     if (neighbor && this.onSwap) {
       this.drag = null;
       this.selected = null;
-      this.onSwap(start, neighbor);
+      this.commitSwap(start, neighbor);
       return;
     }
     if (isEnd) {
       this.drag = null;
+      this.resetGemOffset(start.row, start.col);
       this.onTap(start.row, start.col);
     }
+  }
+
+  /** 拖动中宝石跟手偏移，让滑动看起来丝滑。 */
+  private tryFollowDrag(event: EventTouch): void {
+    const start = this.drag;
+    if (!start || this.busy) {
+      return;
+    }
+    const loc = event.getUILocation();
+    const dx = loc.x - start.x;
+    const dy = loc.y - start.y;
+    if (Math.abs(dx) < FOLLOW_THRESHOLD && Math.abs(dy) < FOLLOW_THRESHOLD) {
+      return;
+    }
+    const gem = this.gemAt(start.row, start.col);
+    if (!gem) {
+      return;
+    }
+    const max = this.cellSize * 0.48;
+    const ox = Math.max(-max, Math.min(max, dx));
+    const oy = Math.max(-max, Math.min(max, dy));
+    gem.setPosition(new Vec3(ox, oy, 0));
+  }
+
+  private commitSwap(a: GridPos, b: GridPos): void {
+    if (!this.onSwap) {
+      return;
+    }
+    const gemA = this.gemAt(a.row, a.col);
+    const gemB = this.gemAt(b.row, b.col);
+    const tileA = this.tileAt(a.row, a.col);
+    const tileB = this.tileAt(b.row, b.col);
+    if (!gemA || !gemB || !tileA || !tileB) {
+      this.onSwap(a, b);
+      return;
+    }
+    this.busy = true;
+    const worldA = tileA.worldPosition.clone();
+    const worldB = tileB.worldPosition.clone();
+    const localToA = new Vec3();
+    const localToB = new Vec3();
+    tileA.inverseTransformPoint(localToA, worldB);
+    tileB.inverseTransformPoint(localToB, worldA);
+    let done = 0;
+    const finish = () => {
+      done += 1;
+      if (done < 2) {
+        return;
+      }
+      this.onSwap?.(a, b);
+    };
+    tween(gemA)
+      .to(SWAP_TWEEN_S, { position: localToA }, { easing: 'sineOut' })
+      .call(finish)
+      .start();
+    tween(gemB)
+      .to(SWAP_TWEEN_S, { position: localToB }, { easing: 'sineOut' })
+      .call(finish)
+      .start();
+  }
+
+  private gemAt(row: number, col: number): Node | null {
+    return this.tileAt(row, col)?.getChildByName('Gem') ?? null;
+  }
+
+  private tileAt(row: number, col: number): Node | null {
+    const root = this.ensureTileRoot();
+    return root.getChildByName(`Tile_${row}_${col}`);
+  }
+
+  private resetGemOffset(row: number, col: number): void {
+    const gem = this.gemAt(row, col);
+    if (!gem) {
+      return;
+    }
+    Tween.stopAllByTarget(gem);
+    gem.setPosition(new Vec3(0, 0, 0));
   }
 
   private unbindTileInput(node: Node | null): void {
@@ -182,7 +278,7 @@ export class BoardView extends Component {
   }
 
   private onTap(row: number, col: number): void {
-    if (!this.onSwap) {
+    if (!this.onSwap || this.busy) {
       return;
     }
     if (!this.selected) {
@@ -194,7 +290,7 @@ export class BoardView extends Component {
     if (previous.row === row && previous.col === col) {
       return;
     }
-    this.onSwap(previous, { row, col });
+    this.commitSwap(previous, { row, col });
   }
 
   private ensureTileRoot(): Node {
