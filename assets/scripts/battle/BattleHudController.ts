@@ -133,11 +133,13 @@ export class BattleHudController extends Component {
     this.paint(this.session.getState());
   }
 
-  private onSwap(a: GridPos, b: GridPos): void {
+  private onSwap(a: GridPos, b: GridPos): boolean {
     if (!this.session || this.settled) {
-      return;
+      return false;
     }
-    this.publish(this.session.swap(a, b));
+    const next = this.session.swap(a, b);
+    this.publish(next);
+    return next.ok;
   }
 
   private onSkill(): void {

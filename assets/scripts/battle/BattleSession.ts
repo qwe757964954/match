@@ -135,20 +135,21 @@ export class BattleSession {
     return this.view();
   }
 
-  swap(a: GridPos, b: GridPos): BattleViewState {
+  /** ok=false 表示未换成功（未扣步），视图未变。 */
+  swap(a: GridPos, b: GridPos): BattleViewState & { ok: boolean } {
     if (this.status !== 'playing') {
-      return this.view();
+      return { ...this.view(), ok: false };
     }
     const result = this.model.trySwap(a, b);
     if (!result.ok) {
-      return this.view();
+      return { ...this.view(), ok: false };
     }
     this.movesLeft -= 1;
     this.movesUsed += 1;
     this.applyRemoved(result.removed ?? []);
     this.maybeForceSkill();
     this.evaluate();
-    return this.view();
+    return { ...this.view(), ok: true };
   }
 
   releaseSkill(): BattleViewState {

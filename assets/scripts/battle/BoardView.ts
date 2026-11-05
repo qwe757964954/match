@@ -8,24 +8,22 @@ import { neighborFromSwipe } from './board/swipeNeighbor';
 const { ccclass, property } = _decorator;
 
 const BOARD_PX = 640;
-/** 跟手时开始明显位移的像素；略低于提交阈值，先有反馈再提交 */
 const FOLLOW_THRESHOLD = 6;
-/** 提交交换的滑动阈值（原 24，略降让手感更跟手） */
 const SWIPE_THRESHOLD = 16;
-const SWAP_TWEEN_S = 0.12;
+const SWAP_TWEEN_S = 0.14;
+const BOUNCE_TWEEN_S = 0.12;
+const LIFT_SCALE = 1.08;
 
 /**
  * 棋盘视图：TileRoot 下每格一块宝石，冰/锁链叠在上面，箱子和成对传送门用障碍图。
- * 支持滑动到相邻格交换，也支持点两格交换。
- * 只用 TOUCH_*：桌面 Chrome 预览里引擎会把鼠标转成触摸；再绑 MOUSE_* 会双触发冲掉 drag。
- * 滑动时宝石跟手偏移，过阈值后短 tween 再提交交换，避免硬切。
+ * 滑动跟手 + 短交换缓动；非法交换弹回。只用 TOUCH_*。
  */
 @ccclass('BoardView')
 export class BoardView extends Component {
   @property(Node)
   tileRoot: Node | null = null;
 
-  private onSwap: ((a: GridPos, b: GridPos) => void) | null = null;
+  private onSwap: ((a: GridPos, b: GridPos) => boolean) | null = null;
   private selected: GridPos | null = null;
   private drag: { row: number; col: number; x: number; y: number } | null = null;
   private cellSize = BOARD_PX / 8;
@@ -35,7 +33,7 @@ export class BoardView extends Component {
     this.ensureTileRoot();
   }
 
-  setSwapHandler(handler: (a: GridPos, b: GridPos) => void): void {
+  setSwapHandler(handler: (a: GridPos, b: GridPos) => boolean): void {
     this.onSwap = handler;
   }
 
@@ -82,10 +80,10 @@ export class BoardView extends Component {
     const overlay = ensureNode(tile, 'Overlay', 0, 0, spritePx, spritePx);
     Tween.stopAllByTarget(gem);
     gem.setPosition(new Vec3(0, 0, 0));
+    gem.setScale(new Vec3(1, 1, 1));
     if (existing) {
       tile.setPosition(new Vec3(x, y, 0));
     }
-    // Battle.scene 预挂了 Tile_*，每次渲染都重新绑输入。
     this.bindTileInput(tile, row, col);
     this.bindTileInput(gem, row, col);
     this.bindTileInput(overlay, row, col);
@@ -100,7 +98,6 @@ export class BoardView extends Component {
     }
   }
 
-  /** 隐藏图集必须处于激活，运行时新建的格子才读得到 SpriteFrame。层跟父节点，避免掉进相机不画的 DEFAULT。 */
   prepareSprites(): void {
     const refs = this.node.parent?.getChildByName('BoardSpriteRefs') ?? null;
     if (!refs) {
@@ -114,7 +111,6 @@ export class BoardView extends Component {
   }
 
   onDestroy(): void {
-    // 切场景时 TileRoot/children 可能已先被拆掉，children 会成 null。
     const root = this.tileRoot ?? this.node.getChildByName('TileRoot');
     const tiles = root?.children;
     if (!tiles) {
@@ -137,7 +133,7 @@ export class BoardView extends Component {
       }
       const loc = event.getUILocation();
       this.drag = { row, col, x: loc.x, y: loc.y };
-      this.resetGemOffset(row, col);
+      this.liftGem(row, col);
     };
     const onMove = (event: EventTouch) => {
       this.tryFollowDrag(event);
@@ -160,10 +156,6 @@ export class BoardView extends Component {
     node.on(Node.EventType.TOUCH_CANCEL, onFinish);
   }
 
-  /**
-   * 以 this.drag 起点为准（不依赖 END 落在哪一格）。
-   * MOVE 过阈值就交换；END 未过阈值则点选。
-   */
   private tryFinishDrag(event: EventTouch, isEnd: boolean): void {
     const start = this.drag;
     if (!start || this.busy) {
@@ -181,12 +173,11 @@ export class BoardView extends Component {
     }
     if (isEnd) {
       this.drag = null;
-      this.resetGemOffset(start.row, start.col);
+      this.snapGemHome(start.row, start.col);
       this.onTap(start.row, start.col);
     }
   }
 
-  /** 拖动中宝石跟手偏移，让滑动看起来丝滑。 */
   private tryFollowDrag(event: EventTouch): void {
     const start = this.drag;
     if (!start || this.busy) {
@@ -233,7 +224,11 @@ export class BoardView extends Component {
       if (done < 2) {
         return;
       }
-      this.onSwap?.(a, b);
+      const ok = this.onSwap?.(a, b) ?? false;
+      if (ok) {
+        return;
+      }
+      this.bounceHome(gemA, gemB);
     };
     tween(gemA)
       .to(SWAP_TWEEN_S, { position: localToA }, { easing: 'sineOut' })
@@ -245,6 +240,58 @@ export class BoardView extends Component {
       .start();
   }
 
+  private bounceHome(gemA: Node, gemB: Node): void {
+    const home = new Vec3(0, 0, 1);
+    home.z = 0;
+    let done = 0;
+    const finish = () => {
+      done += 1;
+      if (done < 2) {
+        return;
+      }
+      gemA.setScale(new Vec3(1, 1, 1));
+      gemB.setScale(new Vec3(1, 1, 1));
+      this.busy = false;
+    };
+    const shakeA = new Vec3(-8, 0, 0);
+    const shakeB = new Vec3(8, 0, 0);
+    tween(gemA)
+      .to(BOUNCE_TWEEN_S * 0.4, { position: shakeA }, { easing: 'sineOut' })
+      .to(BOUNCE_TWEEN_S * 0.6, { position: new Vec3(0, 0, 0) }, { easing: 'backOut' })
+      .call(finish)
+      .start();
+    tween(gemB)
+      .to(BOUNCE_TWEEN_S * 0.4, { position: shakeB }, { easing: 'sineOut' })
+      .to(BOUNCE_TWEEN_S * 0.6, { position: new Vec3(0, 0, 0) }, { easing: 'backOut' })
+      .call(finish)
+      .start();
+  }
+
+  private liftGem(row: number, col: number): void {
+    const gem = this.gemAt(row, col);
+    if (!gem) {
+      return;
+    }
+    Tween.stopAllByTarget(gem);
+    gem.setPosition(new Vec3(0, 0, 0));
+    gem.setScale(new Vec3(LIFT_SCALE, LIFT_SCALE, 1));
+  }
+
+  private snapGemHome(row: number, col: number): void {
+    const gem = this.gemAt(row, col);
+    if (!gem) {
+      return;
+    }
+    Tween.stopAllByTarget(gem);
+    tween(gem)
+      .to(
+        BOUNCE_TWEEN_S,
+        { position: new Vec3(0, 0, 0), scale: new Vec3(1, 1, 1) },
+        { easing: 'backOut' },
+      )
+      .start();
+  }
+
   private gemAt(row: number, col: number): Node | null {
     return this.tileAt(row, col)?.getChildByName('Gem') ?? null;
   }
@@ -252,15 +299,6 @@ export class BoardView extends Component {
   private tileAt(row: number, col: number): Node | null {
     const root = this.ensureTileRoot();
     return root.getChildByName(`Tile_${row}_${col}`);
-  }
-
-  private resetGemOffset(row: number, col: number): void {
-    const gem = this.gemAt(row, col);
-    if (!gem) {
-      return;
-    }
-    Tween.stopAllByTarget(gem);
-    gem.setPosition(new Vec3(0, 0, 0));
   }
 
   private unbindTileInput(node: Node | null): void {
@@ -283,11 +321,13 @@ export class BoardView extends Component {
     }
     if (!this.selected) {
       this.selected = { row, col };
+      this.liftGem(row, col);
       return;
     }
     const previous = this.selected;
     this.selected = null;
     if (previous.row === row && previous.col === col) {
+      this.snapGemHome(row, col);
       return;
     }
     this.commitSwap(previous, { row, col });
