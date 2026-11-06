@@ -88,7 +88,7 @@ export class BoardModel {
    * 无解时洗牌：只重排可交换格上的颜色，保留障碍/特殊珠。
    * 多次失败后强制在左上角摆一个可消三角，避免死局卡死。
    */
-  reshuffleUntilPlayable(maxAttempts = 48): { reshuffled: boolean; attempts: number } {
+  reshuffleUntilPlayable(maxAttempts = 96): { reshuffled: boolean; attempts: number } {
     if (this.hasValidSwap()) {
       return { reshuffled: false, attempts: 0 };
     }
@@ -97,11 +97,20 @@ export class BoardModel {
       if (this.hasValidSwap()) {
         return { reshuffled: true, attempts: attempt };
       }
+      // Mid-loop force every 16 shuffles so near-dead boards recover sooner
+      if (attempt % 16 === 0) {
+        this.forcePlayablePattern();
+        if (this.hasValidSwap()) {
+          return { reshuffled: true, attempts: attempt };
+        }
+      }
     }
     this.forcePlayablePattern();
+    if (!this.hasValidSwap()) {
+      this.forcePlayablePattern();
+    }
     return { reshuffled: true, attempts: maxAttempts };
   }
-
   private shuffleMovableGems(): void {
     const positions: GridPos[] = [];
     const elements: TileElement[] = [];
@@ -136,25 +145,41 @@ export class BoardModel {
       const cell = this.grid[row][col];
       return !cell.blocked && !cell.special && cell.element !== null;
     };
+    const paintAt = (r: number, c: number, flip: boolean): void => {
+      const color = this.grid[r][c].element!;
+      const other = ((color + 1) % TILE_ELEMENT_COUNT) as TileElement;
+      // flip=false: [A other]/[A A] ; flip=true: [A A]/[other A]
+      const paint = flip
+        ? ([
+            [{ row: r, col: c }, color],
+            [{ row: r, col: c + 1 }, color],
+            [{ row: r + 1, col: c }, other],
+            [{ row: r + 1, col: c + 1 }, color],
+          ] as Array<[GridPos, TileElement]>)
+        : ([
+            [{ row: r, col: c }, color],
+            [{ row: r, col: c + 1 }, other],
+            [{ row: r + 1, col: c }, color],
+            [{ row: r + 1, col: c + 1 }, color],
+          ] as Array<[GridPos, TileElement]>);
+      paint.forEach(([pos, el]) => {
+        const cell = this.grid[pos.row][pos.col];
+        this.grid[pos.row][pos.col] = { ...cell, element: el };
+      });
+    };
     for (let r = 0; r < this.rows - 1; r++) {
       for (let c = 0; c < this.cols - 1; c++) {
         if (!free(r, c) || !free(r, c + 1) || !free(r + 1, c) || !free(r + 1, c + 1)) {
           continue;
         }
-        const color = this.grid[r][c].element!;
-        const other = ((color + 1) % TILE_ELEMENT_COUNT) as TileElement;
-        // [A other] / [A A] → 上排 other 与下排右 A 交换可成三消
-        const paint = [
-          [{ row: r, col: c }, color],
-          [{ row: r, col: c + 1 }, other],
-          [{ row: r + 1, col: c }, color],
-          [{ row: r + 1, col: c + 1 }, color],
-        ] as Array<[GridPos, TileElement]>;
-        paint.forEach(([pos, el]) => {
-          const cell = this.grid[pos.row][pos.col];
-          this.grid[pos.row][pos.col] = { ...cell, element: el };
-        });
-        return;
+        paintAt(r, c, false);
+        if (this.hasValidSwap()) {
+          return;
+        }
+        paintAt(r, c, true);
+        if (this.hasValidSwap()) {
+          return;
+        }
       }
     }
   }
