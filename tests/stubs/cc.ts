@@ -4,7 +4,12 @@ export const _decorator = {
   property: () => () => undefined,
 };
 
-export class Component {}
+export class Component {
+  node = new Node();
+  scheduleOnce(_callback: () => void, _delay?: number): void {}
+  getComponent(_type: unknown): null { return null; }
+  addComponent(_type: unknown): unknown { return new AudioSource(); }
+}
 export class EventTouch {
   getUILocation(): { x: number; y: number } { return { x: 0, y: 0 }; }
 }
@@ -58,3 +63,38 @@ export function flushDirectorFrame(): void {
 }
 
 export const game = { frameRate: 60 };
+
+export class AudioClip {}
+export class AudioSource {
+  playOnAwake = false;
+  volume = 1;
+  clip: AudioClip | null = null;
+  play(): void {}
+  stop(): void {}
+}
+export const assetManager = {
+  loadAny: (_uuid: unknown, cb: (err: Error | null, asset: unknown) => void) => cb(null, new AudioClip()),
+};
+export class UIOpacity {
+  opacity = 255;
+}
+export class Tween {
+  static stopAllByTarget(_t: unknown): void {}
+}
+export function tween(_target: unknown): {
+  to: (..._args: unknown[]) => ReturnType<typeof tween>;
+  delay: (..._args: unknown[]) => ReturnType<typeof tween>;
+  call: (..._args: unknown[]) => ReturnType<typeof tween>;
+  start: () => void;
+} {
+  const api = {
+    to: () => api,
+    delay: () => api,
+    call: () => api,
+    start: () => undefined,
+  };
+  return api;
+}
+export function isValid(_obj: unknown, _deep?: boolean): boolean {
+  return true;
+}

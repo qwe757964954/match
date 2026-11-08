@@ -1,9 +1,23 @@
-import { _decorator, Color, Component, EventTouch, Node, Sprite, Tween, UIOpacity, Vec3, tween } from 'cc';
-import { applySpriteBox, captureSpriteLibrary, ensureNode } from '../ui/ShellWidgets';
+import {
+  _decorator,
+  Color,
+  Component,
+  EventTouch,
+  Label,
+  Node,
+  Sprite,
+  Tween,
+  UIOpacity,
+  Vec3,
+  tween,
+  isValid,
+} from 'cc';
+import { applySpriteBox, captureSpriteLibrary, ensureLabel, ensureNode } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import { tileVisual } from './board/boardSprites';
-import type { BoardCell, GridPos } from './board/BoardTypes';
+import type { BoardCell, CascadeStep, GridPos } from './board/BoardTypes';
 import { neighborFromSwipe } from './board/swipeNeighbor';
+import { MatchFeelAudio } from './MatchFeelAudio';
 
 const { ccclass, property } = _decorator;
 
@@ -13,6 +27,12 @@ const SWIPE_THRESHOLD = 16;
 const SWAP_TWEEN_S = 0.18;
 const BOUNCE_TWEEN_S = 0.12;
 const LIFT_SCALE = 1.08;
+const POP_UP_S = 0.06;
+const POP_DOWN_S = 0.1;
+const POP_SCALE = 1.15;
+const FLOAT_S = 0.48;
+const FLOAT_RISE = 72;
+const LAND_PAUSE_S = 0.08;
 
 /**
  * 棋盘视图：TileRoot 下每格一块宝石，冰/锁链叠在上面，箱子和成对传送门用障碍图。
@@ -29,6 +49,9 @@ export class BoardView extends Component {
   private cellSize = BOARD_PX / 8;
   private busy = false;
   private hintNodes: Node[] = [];
+  private floatPool: Node[] = [];
+  private feelAudio: MatchFeelAudio | null = null;
+  private feelGeneration = 0;
 
   onLoad(): void {
     this.ensureTileRoot();
@@ -38,9 +61,11 @@ export class BoardView extends Component {
     this.onSwap = handler;
   }
 
-  renderBoard(board: BoardCell[][]): void {
+  renderBoard(board: BoardCell[][], options?: { keepBusy?: boolean }): void {
     this.clearHint();
-    this.busy = false;
+    if (!options?.keepBusy) {
+      this.busy = false;
+    }
     this.prepareSprites();
     const root = this.ensureTileRoot();
     const rows = board.length;
@@ -337,6 +362,152 @@ export class BoardView extends Component {
     this.commitSwap(previous, { row, col });
   }
 
+
+  /**
+   * 分步播连锁：每步弹动(1.15→0) + 飘分 + SFX（抬半音），再落重力重绘。
+   * 调用方须在成功交换后、最终 HUD paint 前调用。
+   */
+  playCascadeFeel(input: {
+    boardAfterSwap: BoardCell[][];
+    steps: CascadeStep[];
+    floatScores: number[];
+    finalBoard: BoardCell[][];
+    onComplete: () => void;
+  }): void {
+    this.feelGeneration += 1;
+    const gen = this.feelGeneration;
+    this.busy = true;
+    this.clearHint();
+    this.ensureFeelAudio();
+    this.renderBoard(input.boardAfterSwap, { keepBusy: true });
+    const steps = input.steps;
+    if (steps.length === 0) {
+      this.renderBoard(input.finalBoard);
+      input.onComplete();
+      return;
+    }
+    const runStep = (index: number) => {
+      if (gen !== this.feelGeneration) {
+        return;
+      }
+      if (index >= steps.length) {
+        this.renderBoard(input.finalBoard);
+        this.busy = false;
+        input.onComplete();
+        return;
+      }
+      const step = steps[index]!;
+      const score = input.floatScores[index] ?? step.removed?.length ?? 0;
+      this.feelAudio?.playClearStep(index + 1);
+      if (score > 0) {
+        this.spawnFloatScore(step.cleared, score);
+      }
+      this.popCleared(step.cleared, () => {
+        if (gen !== this.feelGeneration) {
+          return;
+        }
+        const boardAfter = step.boardAfter ?? (index === steps.length - 1 ? input.finalBoard : null);
+        if (boardAfter) {
+          this.renderBoard(boardAfter, { keepBusy: true });
+        }
+        this.feelAudio?.playLand();
+        this.scheduleOnce(() => runStep(index + 1), LAND_PAUSE_S);
+      });
+    };
+    runStep(0);
+  }
+
+  private ensureFeelAudio(): MatchFeelAudio {
+    if (this.feelAudio && isValid(this.feelAudio)) {
+      return this.feelAudio;
+    }
+    this.feelAudio = this.getComponent(MatchFeelAudio) ?? this.addComponent(MatchFeelAudio);
+    return this.feelAudio;
+  }
+
+  private popCleared(cells: GridPos[], onDone: () => void): void {
+    const targets = cells
+      .map((pos) => this.gemAt(pos.row, pos.col))
+      .filter((gem): gem is Node => !!gem);
+    if (targets.length === 0) {
+      onDone();
+      return;
+    }
+    let remaining = targets.length;
+    const finish = () => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        onDone();
+      }
+    };
+    for (const gem of targets) {
+      Tween.stopAllByTarget(gem);
+      gem.setScale(new Vec3(1, 1, 1));
+      tween(gem)
+        .to(POP_UP_S, { scale: new Vec3(POP_SCALE, POP_SCALE, 1) }, { easing: 'sineOut' })
+        .to(POP_DOWN_S, { scale: new Vec3(0.01, 0.01, 1) }, { easing: 'backIn' })
+        .call(finish)
+        .start();
+    }
+  }
+
+  private spawnFloatScore(cells: GridPos[], score: number): void {
+    if (score <= 0) {
+      return;
+    }
+    const root = this.ensureTileRoot();
+    let x = 0;
+    let y = 0;
+    if (cells.length > 0) {
+      for (const pos of cells) {
+        const tile = this.tileAt(pos.row, pos.col);
+        if (!tile) {
+          continue;
+        }
+        x += tile.position.x;
+        y += tile.position.y;
+      }
+      x /= cells.length;
+      y /= cells.length;
+    }
+    const node = this.acquireFloatNode(root);
+    node.setPosition(new Vec3(x, y, 0));
+    node.active = true;
+    const label = node.getComponent(Label) ?? node.addComponent(Label);
+    label.string = `+${score}`;
+    label.fontSize = 28;
+    label.lineHeight = 32;
+    label.color = new Color(255, 236, 160, 255);
+    let opacity = node.getComponent(UIOpacity);
+    if (!opacity) {
+      opacity = node.addComponent(UIOpacity);
+    }
+    opacity.opacity = 255;
+    Tween.stopAllByTarget(node);
+    Tween.stopAllByTarget(opacity);
+    tween(node)
+      .to(FLOAT_S, { position: new Vec3(x, y + FLOAT_RISE, 0) }, { easing: 'sineOut' })
+      .start();
+    tween(opacity)
+      .to(FLOAT_S, { opacity: 0 }, { easing: 'quadIn' })
+      .call(() => {
+        node.active = false;
+        this.floatPool.push(node);
+      })
+      .start();
+  }
+
+  private acquireFloatNode(root: Node): Node {
+    const pooled = this.floatPool.pop();
+    if (pooled && isValid(pooled)) {
+      if (pooled.parent !== root) {
+        pooled.parent = root;
+      }
+      return pooled;
+    }
+    const label = ensureLabel(root, `FloatScore_${Date.now()}_${Math.random()}`, '+0', 0, 0, 28);
+    return label.node;
+  }
 
   /** 高亮可换两格：呼吸 2–3 下 + 中间滑向；不自动交换。 */
   showHint(a: GridPos, b: GridPos): void {

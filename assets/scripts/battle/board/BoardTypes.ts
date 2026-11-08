@@ -45,6 +45,10 @@ export interface SwapResult {
   reason?: 'not_adjacent' | 'no_match' | 'blocked' | 'empty_cell';
   matches?: MatchGroup[];
   board?: BoardCell[][];
+  /** 交换后、首次消除前的盘面（表现层弹动用） */
+  boardAfterSwap?: BoardCell[][];
+  /** 分步连锁；主路径播弹动/飘分/SFX */
+  steps?: CascadeStep[];
   removed?: TileElement[];
 }
 
@@ -53,4 +57,6 @@ export interface CascadeStep {
   fell: Array<{ from: GridPos; to: GridPos }>;
   spawned: GridPos[];
   removed?: TileElement[];
+  /** 本步消+落+补之后的盘面快照 */
+  boardAfter?: BoardCell[][];
 }

@@ -4,8 +4,9 @@ import { battleObjectiveText } from '../lobby/campaignLevels';
 import type { SkillAction } from './battleSkill';
 import { rageMaxForHero, skillButtonText, type HeroBattleSpec } from './battleSkill';
 import { BoardModel } from './board/BoardModel';
-import { TileElement, type BoardCell, type GridPos } from './board/BoardTypes';
+import { TileElement, type BoardCell, type CascadeStep, type GridPos } from './board/BoardTypes';
 import { placeObstacles } from './board/placeObstacles';
+import { floatScoresForSteps } from './matchFeel';
 
 const ELEMENT_NAME: Record<TileElement, ResonanceElement> = {
   [TileElement.Fire]: 'fire',
@@ -145,7 +146,12 @@ export class BattleSession {
   }
 
   /** ok=false 表示未换成功（未扣步），视图未变。 */
-  swap(a: GridPos, b: GridPos): BattleViewState & { ok: boolean } {
+  swap(a: GridPos, b: GridPos): BattleViewState & {
+    ok: boolean;
+    steps?: CascadeStep[];
+    boardAfterSwap?: BoardCell[][];
+    floatScores?: number[];
+  } {
     if (this.status !== 'playing') {
       return { ...this.view(), ok: false };
     }
@@ -155,11 +161,23 @@ export class BattleSession {
     }
     this.movesLeft -= 1;
     this.movesUsed += 1;
+    const steps = result.steps ?? [];
+    const floatScores = floatScoresForSteps(steps, {
+      recommended: this.level.recommendedResonance,
+      perGem: this.perGem,
+      bossHp: this.bossHp,
+    });
     this.applyRemoved(result.removed ?? []);
     this.model.reshuffleUntilPlayable();
     this.maybeForceSkill();
     this.evaluate();
-    return { ...this.view(), ok: true };
+    return {
+      ...this.view(),
+      ok: true,
+      steps,
+      boardAfterSwap: result.boardAfterSwap,
+      floatScores,
+    };
   }
 
   releaseSkill(): BattleViewState {

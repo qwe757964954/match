@@ -29,7 +29,9 @@ function writeMeta(filePath, importer) {
           ? '1.1.50'
           : importer === 'json'
             ? '1.0.0'
-            : '1.2.0',
+            : importer === 'audio-clip'
+              ? '1.0.0'
+              : '1.2.0',
     importer,
     imported: true,
     uuid: uuidFor(relKey),
@@ -76,6 +78,12 @@ function walk(dir) {
           const assetKey = path.relative(ASSETS, full).split(path.sep).join('/');
           writeJpegSpriteMeta(full, assetKey);
         }
+      } else if (
+        entry.name.endsWith('.mp3') ||
+        entry.name.endsWith('.ogg') ||
+        entry.name.endsWith('.wav')
+      ) {
+        writeMeta(full, 'audio-clip');
       }
     }
   }

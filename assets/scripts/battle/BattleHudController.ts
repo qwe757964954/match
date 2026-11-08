@@ -149,11 +149,25 @@ export class BattleHudController extends Component {
       return false;
     }
     const next = this.session.swap(a, b);
-    this.publish(next);
     if (next.ok) {
       this.idleSecs = 0;
       this.illegalStreak = 0;
       this.boardView?.clearHint();
+      const steps = next.steps ?? [];
+      if (this.boardView && steps.length > 0 && next.boardAfterSwap) {
+        // 先刷 HUD 字，棋盘走分步弹动/飘分/SFX，完成后再结算胜负
+        this.paint(next, { skipBoard: true });
+        this.boardView.playCascadeFeel({
+          boardAfterSwap: next.boardAfterSwap,
+          steps,
+          floatScores: next.floatScores ?? [],
+          finalBoard: next.board,
+          onComplete: () => {
+            this.publish(next);
+          },
+        });
+        return true;
+      }
     } else {
       this.illegalStreak += 1;
       if (this.illegalStreak >= this.HINT_ILLEGAL) {
@@ -161,6 +175,7 @@ export class BattleHudController extends Component {
         this.tryShowHint(true);
       }
     }
+    this.publish(next);
     return next.ok;
   }
 
@@ -255,8 +270,10 @@ export class BattleHudController extends Component {
     }
   }
 
-  private paint(state: BattleViewState): void {
-    this.boardView?.renderBoard(state.board);
+  private paint(state: BattleViewState, options?: { skipBoard?: boolean }): void {
+    if (!options?.skipBoard) {
+      this.boardView?.renderBoard(state.board);
+    }
     if (this.settled) {
       return;
     }

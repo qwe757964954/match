@@ -199,9 +199,18 @@ export class BoardModel {
     this.swapCells(a, b);
     if (ca.special || cb.special) {
       const spots = [a, b].filter((pos) => this.grid[pos.row][pos.col].special);
+      const boardAfterSwap = this.getBoard();
       const removed = this.detonate(spots);
-      removed.push(...this.consumeMatches());
-      return { ok: true, matches: [], board: this.getBoard(), removed };
+      const steps = this.resolveCascade();
+      removed.push(...steps.flatMap((step) => step.removed ?? []));
+      return {
+        ok: true,
+        matches: [],
+        board: this.getBoard(),
+        boardAfterSwap,
+        steps,
+        removed,
+      };
     }
 
     const matches = this.findAllMatches();
@@ -210,8 +219,17 @@ export class BoardModel {
       return { ok: false, reason: 'no_match' };
     }
 
-    const removed = this.consumeMatches();
-    return { ok: true, matches, board: this.getBoard(), removed };
+    const boardAfterSwap = this.getBoard();
+    const steps = this.resolveCascade();
+    const removed = steps.flatMap((step) => step.removed ?? []);
+    return {
+      ok: true,
+      matches,
+      board: this.getBoard(),
+      boardAfterSwap,
+      steps,
+      removed,
+    };
   }
 
   /** 清除最多 count 个未锁住的同色宝石，并接着结算连锁。 */
@@ -337,7 +355,7 @@ export class BoardModel {
     this.damageAdjacent(cleared);
     const fell = this.applyGravity();
     const spawned = this.refill();
-    return { cleared, fell, spawned, removed };
+    return { cleared, fell, spawned, removed, boardAfter: this.getBoard() };
   }
 
   private scanLine(
@@ -382,14 +400,7 @@ export class BoardModel {
   }
 
   private consumeMatches(): TileElement[] {
-    const removed: TileElement[] = [];
-    let matches = this.findAllMatches();
-    let guard = 0;
-    while (matches.length > 0 && guard++ < 48) {
-      removed.push(...(this.applyOneCascadeStep(matches).removed ?? []));
-      matches = this.findAllMatches();
-    }
-    return removed;
+    return this.resolveCascade().flatMap((step) => step.removed ?? []);
   }
 
   private findSpecialAnchors(): Map<string, GemSpecial> {
