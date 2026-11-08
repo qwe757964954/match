@@ -15,7 +15,7 @@
   "obstacles": {
     "icePercent": 0,
     "chainCount": 0,
-    "boxCount": 2,
+    "boxCount": 1,
     "portalCount": 0,
     "noStack": true
   },

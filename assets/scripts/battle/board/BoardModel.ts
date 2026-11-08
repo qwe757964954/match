@@ -90,7 +90,7 @@ export class BoardModel {
    * 无解时洗牌：只重排可交换格上的颜色，保留障碍/特殊珠。
    * 多次失败后强制在左上角摆一个可消三角，避免死局卡死。
    */
-  reshuffleUntilPlayable(maxAttempts = 96): { reshuffled: boolean; attempts: number } {
+  reshuffleUntilPlayable(maxAttempts = 128): { reshuffled: boolean; attempts: number } {
     if (this.hasValidSwap()) {
       return { reshuffled: false, attempts: 0 };
     }
@@ -100,7 +100,7 @@ export class BoardModel {
         return { reshuffled: true, attempts: attempt };
       }
       // Mid-loop force every 16 shuffles so near-dead boards recover sooner
-      if (attempt % 16 === 0) {
+      if (attempt % 8 === 0) {
         this.forcePlayablePattern();
         if (this.hasValidSwap()) {
           return { reshuffled: true, attempts: attempt };

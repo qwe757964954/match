@@ -342,7 +342,7 @@ describe('BattleSession outcomes', () => {
 
     const chapter = new BattleSession(main10 as LevelConfig, { random: steady }).getState();
     expect(chapter.board.flat().some((item) => item.obstacle === 'portal')).toBe(false);
-    expect(chapter.board.flat().filter((item) => item.obstacle === 'ice').length).toBeLessThanOrEqual(2);
+    expect(chapter.board.flat().filter((item) => item.obstacle === 'ice').length).toBe(0);
 
     expect(main01.moveLimit).toBe(20);
     expect(main01.objectives[0]).toMatchObject({ type: 'collectElement', element: 'fire', count: 8 });
@@ -351,7 +351,7 @@ describe('BattleSession outcomes', () => {
     expect(main09.objectives[0]?.count).toBe(12);
     expect(main10.moveLimit).toBe(22);
     expect(main10.obstacles?.portalCount).toBe(0);
-    expect(main10.objectives[0]?.bossHp).toBe(22);
+    expect(main10.objectives[0]?.bossHp).toBe(18);
   });
 
   it('caps portal pairs at 3 and never leaves a lone portal', () => {
@@ -380,7 +380,7 @@ describe('battle HUD copy and rage gate', () => {
     expect(opening.objectiveText).not.toContain('HP');
     const chapter = battleObjectiveText(main10 as LevelConfig, initialObjectiveSnapshot(main10 as LevelConfig));
     expect(chapter).toContain('击败冰霜守卫');
-    expect(chapter).toContain('HP 22/22');
+    expect(chapter).toContain('HP 18/18');
     expect(chapter).not.toBe('HP 100%');
     expect(battleObjectiveText(getCampaignLevel('main_03'), initialObjectiveSnapshot(getCampaignLevel('main_03')))).toContain(
       '击败营地入侵者',

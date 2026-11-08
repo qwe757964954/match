@@ -23,7 +23,7 @@
     {
       "type": "defeatBoss",
       "bossId": "camp_invader",
-      "bossHp": 16,
+      "bossHp": 14,
       "label": "击败营地入侵者",
       "description": "击败营地入侵者"
     }

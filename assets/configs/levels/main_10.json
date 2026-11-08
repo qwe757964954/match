@@ -17,7 +17,7 @@
   "maxDeploy": 2,
   "obstacleBias": "ice",
   "obstacles": {
-    "icePercent": 3,
+    "icePercent": 0,
     "chainCount": 0,
     "boxCount": 0,
     "portalCount": 0,
@@ -42,9 +42,9 @@
     {
       "type": "defeatBoss",
       "bossId": "frost_guard",
-      "bossHp": 22,
+      "bossHp": 18,
       "label": "击败冰霜守卫",
-      "description": "击败霜卫队长；22 步；Boss HP 22；冰≤2"
+      "description": "击败霜卫队长；22 步；Boss HP 18；无冰"
     }
   ]
 }
