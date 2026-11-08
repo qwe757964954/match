@@ -6,6 +6,7 @@ import type { SpriteLibrary } from '../ui/ShellWidgets';
 import { UiTokens } from '../ui/UiTokens';
 import layout from '../ui/p0Layout.json';
 import {
+  P0_CAMP_MAIN,
   P0_HEADER_RESOURCES,
   P0_HERO_CARDS,
   P0_PILL_BG,
@@ -38,8 +39,8 @@ import { commitRun, finishBarracksTutorial, getRun } from './runRoute';
 
 const { ccclass, property } = _decorator;
 
-const PILL_W = 160;
-const PILL_H = 48;
+const PILL_W = 200;
+const PILL_H = 52;
 
 /**
  * 大厅三 Tab：顶栏仅等级 / 木材 / 矿石。营地是天空底 + 五栋立牌，出战只留营地一颗。
@@ -72,8 +73,9 @@ export class LobbyShell extends Component {
 
   onLoad(): void {
     SafeAreaHelper.resolve();
-    this.ensureTree();
+    // 先抓 P0SpriteRefs，再 ensureTree 里 applySprite（出战/底栏/标题）才有帧
     this.library = captureSpriteLibrary(this.node.getChildByName(P0_SPRITE_LIB_NODE));
+    this.ensureTree();
     this.refreshHeader();
     this.refreshChapterPad();
     this.refreshLevelNodes();
@@ -150,8 +152,19 @@ export class LobbyShell extends Component {
   private refreshHeader(): void {
     const progress = getRun().progress;
     const title = this.activeTab === 'camp' ? '英雄营地' : this.activeTab === 'hero' ? '英雄' : '冒险';
+    const titleArt = this.headerBar?.getChildByName('TitleCamp') ?? null;
+    if (titleArt) {
+      titleArt.active = this.activeTab === 'camp';
+      if (this.activeTab === 'camp') {
+        applySprite(titleArt, P0_CAMP_MAIN.title, this.library);
+      }
+    }
     if (this.titleLabel) {
-      this.titleLabel.string = title;
+      // 营地标题已烤进 ui_title_camp，关掉 Label 防叠字
+      this.titleLabel.node.active = this.activeTab !== 'camp';
+      if (this.activeTab !== 'camp') {
+        this.titleLabel.string = title;
+      }
     }
     const summary = this.headerBar?.getChildByName('ResourceLabel');
     if (summary) {
@@ -195,6 +208,10 @@ export class LobbyShell extends Component {
   }
 
   private refreshTabs(): void {
+    const plate = this.tabBar?.getChildByName('TabPlate') ?? null;
+    if (plate) {
+      applySpriteBox(plate, P0_CAMP_MAIN.tabBarBg, this.library, 720, 128);
+    }
     tabBarItems(this.activeTab).forEach((tab) => {
       const node = this.tabBar?.getChildByName(tab.nodeName) ?? null;
       if (!node) {
@@ -353,7 +370,21 @@ export class LobbyShell extends Component {
     }
   }
 
+
+  private refreshDeployArt(): void {
+    const deploy = this.panelCamp?.getChildByName(CAMP_DEPLOY.nodeName) ?? null;
+    if (!deploy) {
+      return;
+    }
+    applySpriteBox(deploy, P0_CAMP_MAIN.battle, this.library, CAMP_DEPLOY.width, CAMP_DEPLOY.height);
+    const caption = deploy.getChildByName('Caption');
+    if (caption) {
+      caption.active = false;
+    }
+  }
+
   private refreshCamp(): void {
+    this.refreshDeployArt();
     const progress = getRun().progress;
     buildCampBuildings(progress.mainlineStage, progress).forEach((building) => {
       const node = this.panelCamp?.getChildByName(building.nodeName) ?? null;
@@ -370,11 +401,17 @@ export class LobbyShell extends Component {
       if (caption) {
         caption.string = building.caption;
       }
+      const captionBg = node?.getChildByName('CaptionBg') ?? null;
+      if (captionBg) {
+        applySprite(captionBg, P0_CAMP_MAIN.bldLabelBg, this.library);
+        captionBg.setPosition(new Vec3(0, captionY, 0));
+        captionBg.active = true;
+      }
       const lock = node?.getChildByName('LockIcon') ?? null;
       if (lock) {
         lock.active = building.locked;
         if (building.locked) {
-          applySprite(lock, P0_HERO_CARDS.lockIcon, this.library);
+          applySprite(lock, P0_CAMP_MAIN.lockGlow, this.library);
         }
       }
       const reason = node?.getChildByName('LockLabel')?.getComponent(Label);
@@ -420,6 +457,7 @@ export class LobbyShell extends Component {
     }
     this.titleLabel =
       this.titleLabel ?? ensureLabel(this.headerBar, 'TitleLabel', '英雄营地', layout.headerTitle[0], layout.headerTitle[1], 28);
+    ensureNode(this.headerBar!, 'TitleCamp', layout.headerTitle[0], layout.headerTitle[1], 400, 80);
     const legacyBattle = this.headerBar.getChildByName('Btn_Battle');
     if (legacyBattle) {
       legacyBattle.active = false;
@@ -439,9 +477,15 @@ export class LobbyShell extends Component {
       summary.active = false;
     }
     if (this.tabBar && !this.tabBar.getChildByName('TabPlate')) {
-      const plate = ensureNode(this.tabBar, 'TabPlate', 0, layout.tabs[1]?.[1] ?? -550, 720, 120);
-      tintBlock(plate, '#E7D3B0', 720, 120);
+      const plate = ensureNode(this.tabBar, 'TabPlate', 0, layout.tabs[1]?.[1] ?? -550, 720, 128);
+      applySpriteBox(plate, P0_CAMP_MAIN.tabBarBg, this.library, 720, 128);
       plate.setSiblingIndex(0);
+    } else if (this.tabBar) {
+      const plate = this.tabBar.getChildByName('TabPlate');
+      if (plate) {
+        applySpriteBox(plate, P0_CAMP_MAIN.tabBarBg, this.library, 720, 128);
+        plate.setSiblingIndex(0);
+      }
     }
     P0_TAB_ORDER.forEach((tab, index) => {
       const at = layout.tabs[index];
@@ -503,8 +547,9 @@ export class LobbyShell extends Component {
       ensureLabel(node, 'Caption', building.caption, 0, captionY, 22);
       const lock = node.getChildByName('LockIcon');
       const lockLabel = node.getChildByName('LockLabel');
+      ensureNode(node, 'CaptionBg', 0, captionY, 120, 36);
       if (building.nodeName === 'Building_Blacksmith') {
-        const icon = lock ?? ensureNode(node, 'LockIcon', 0, 8, 44, 44);
+        const icon = lock ?? ensureNode(node, 'LockIcon', 0, 8, 96, 96);
         icon.active = true;
         // ensureLabel always returns Label; never reuse the Node from getChildByName as if it were Label
         const reason = ensureLabel(node, 'LockLabel', '', 0, captionY - 24, 16);
@@ -530,8 +575,10 @@ export class LobbyShell extends Component {
         CAMP_DEPLOY.width,
         CAMP_DEPLOY.height,
       );
-      tintBlock(deploy, CAMP_DEPLOY.color, CAMP_DEPLOY.width, CAMP_DEPLOY.height);
-      ensureLabel(deploy, 'Caption', CAMP_DEPLOY.caption, 0, 0, 24);
+      applySpriteBox(deploy, P0_CAMP_MAIN.battle, this.library, CAMP_DEPLOY.width, CAMP_DEPLOY.height);
+      const deployCap = ensureLabel(deploy, 'Caption', CAMP_DEPLOY.caption, 0, 0, 24);
+      // 出战字已烤进 ui_btn_battle，关掉 Label 防叠字
+      deployCap.node.active = false;
     }
     if (this.panelHero) {
       ensureLabel(this.panelHero, 'HeroHint', HERO_ROSTER_HINT, layout.heroRoster.hint[0], layout.heroRoster.hint[1], 20);

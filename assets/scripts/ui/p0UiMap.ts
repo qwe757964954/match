@@ -8,6 +8,18 @@ export const P0_HEADER_RESOURCES = [
 
 export const P0_PILL_BG = 'ui_pill_res_bg.png';
 
+/** 营地主界面 HUD（DELIVER_CAMP_MAIN）：标题/出战已烤字，壳侧勿叠 Label。 */
+export const P0_CAMP_MAIN = {
+  title: 'ui_title_camp.png',
+  battle: 'ui_btn_battle.png',
+  battlePressed: 'ui_btn_battle_pressed.png',
+  battleDisabled: 'ui_btn_battle_disabled.png',
+  tabBarBg: 'ui_tab_bar_bg.png',
+  lockGlow: 'icon_lock_glow.png',
+  bldLabelBg: 'ui_bld_label_bg.png',
+} as const;
+
+
 export const P0_TABS = {
   adventure: { on: 'ui_tab_adventure_on.png', off: 'ui_tab_adventure_off.png', caption: '冒险' },
   camp: { on: 'ui_tab_camp_on.png', off: 'ui_tab_camp_off.png', caption: '营地' },
@@ -161,5 +173,6 @@ export function allMountedP0Files(): string[] {
   Object.values(P0_BATTLE_BTNS).forEach((file) => files.add(file));
   Object.values(P0_BTN_SKIN).forEach((file) => files.add(file));
   Object.values(P0_LEVEL_NODES).forEach((file) => files.add(file));
+  Object.values(P0_CAMP_MAIN).forEach((file) => files.add(file));
   return [...files].sort();
 }
