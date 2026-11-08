@@ -590,6 +590,19 @@ export class BattleHudController extends Component {
     }
   }
 
+  private mountAvatar(existing: Node | null, name: string, x: number, y: number): Node {
+    const node = existing ?? this.node.getChildByName(name) ?? ensureNode(this.node, name, x, y, 120, 160);
+    node.setPosition(new Vec3(x, y, 0));
+    ensureNode(node, 'Frame', 0, 20, 96, 120);
+    ensureNode(node, 'Portrait', 0, 28, 88, 104);
+    ensureNode(node, 'Badge', -28, 52, 28, 28);
+    ensureLabel(node, 'Name', '', 0, -36, 16);
+    ensureLabel(node, 'Rage', '', 0, -58, 14);
+    ensureNode(node, 'RageTrack', 0, -76, 96, 12);
+    ensureNode(node, 'RageBar', 0, -76, 72, 8);
+    return node;
+  }
+
   /** 暂停/技能皮必须在 library 就绪后挂，否则会落成纯色块+「暂停」字。 */
   private paintBattleChrome(): void {
     const root = this.node;
