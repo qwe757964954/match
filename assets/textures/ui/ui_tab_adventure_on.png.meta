@@ -1,5 +1,5 @@
 {
-  "ver": "1.0.26",
+  "ver": "1.0.27",
   "importer": "image",
   "imported": true,
   "uuid": "7e8a707c-8fb6-4c73-a4de-fa436a21ce3f",
@@ -22,7 +22,8 @@
         "mipfilter": "none",
         "anisotropy": 0,
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "7e8a707c-8fb6-4c73-a4de-fa436a21ce3f"
+        "imageUuidOrDatabaseUri": "7e8a707c-8fb6-4c73-a4de-fa436a21ce3f",
+        "visible": false
       },
       "ver": "1.0.22",
       "imported": true,
@@ -42,11 +43,11 @@
         "trimThreshold": 1,
         "rotated": false,
         "offsetX": 0,
-        "offsetY": 0,
-        "trimX": 0,
-        "trimY": 0,
-        "width": 56,
-        "height": 56,
+        "offsetY": -0.5,
+        "trimX": 3,
+        "trimY": 5,
+        "width": 50,
+        "height": 47,
         "rawWidth": 56,
         "rawHeight": 56,
         "borderTop": 0,
@@ -60,17 +61,17 @@
         "meshType": 0,
         "vertices": {
           "rawPosition": [
-            -28,
-            -28,
+            -25,
+            -23.5,
             0,
-            28,
-            -28,
+            25,
+            -23.5,
             0,
-            -28,
-            28,
+            -25,
+            23.5,
             0,
-            28,
-            28,
+            25,
+            23.5,
             0
           ],
           "indexes": [
@@ -82,33 +83,33 @@
             3
           ],
           "uv": [
-            0,
-            56,
-            56,
-            56,
-            0,
-            0,
-            56,
-            0
+            3,
+            51,
+            53,
+            51,
+            3,
+            4,
+            53,
+            4
           ],
           "nuv": [
-            0,
-            0,
-            1,
-            0,
-            0,
-            1,
-            1,
-            1
+            0.05357142857142857,
+            0.07142857142857142,
+            0.9464285714285714,
+            0.07142857142857142,
+            0.05357142857142857,
+            0.9107142857142857,
+            0.9464285714285714,
+            0.9107142857142857
           ],
           "minPos": [
-            -28,
-            -28,
+            -25,
+            -23.5,
             0
           ],
           "maxPos": [
-            28,
-            28,
+            25,
+            23.5,
             0
           ]
         },
@@ -128,6 +129,6 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "7e8a707c-8fb6-4c73-a4de-fa436a21ce3f@f9941"
+    "redirect": "7e8a707c-8fb6-4c73-a4de-fa436a21ce3f@6c48a"
   }
 }

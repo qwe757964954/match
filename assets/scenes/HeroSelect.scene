@@ -1,7 +1,7 @@
 [
   {
     "__type__": "cc.SceneAsset",
-    "_name": "",
+    "_name": "HeroSelect",
     "_objFlags": 0,
     "_native": "",
     "scene": {
@@ -28,7 +28,7 @@
     "_globals": {
       "__id__": 346
     },
-    "_id": "scene-root"
+    "_id": "bc32db66-9634-4dea-82f2-2ad5d8d8d6c5"
   },
   {
     "__type__": "cc.Node",
