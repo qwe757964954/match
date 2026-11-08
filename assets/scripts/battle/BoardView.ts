@@ -1,4 +1,4 @@
-import { _decorator, Component, EventTouch, Node, Tween, Vec3, tween } from 'cc';
+import { _decorator, Color, Component, EventTouch, Node, Sprite, Tween, UIOpacity, Vec3, tween } from 'cc';
 import { applySpriteBox, captureSpriteLibrary, ensureNode } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import { tileVisual } from './board/boardSprites';
@@ -28,6 +28,7 @@ export class BoardView extends Component {
   private drag: { row: number; col: number; x: number; y: number } | null = null;
   private cellSize = BOARD_PX / 8;
   private busy = false;
+  private hintNodes: Node[] = [];
 
   onLoad(): void {
     this.ensureTileRoot();
@@ -38,6 +39,7 @@ export class BoardView extends Component {
   }
 
   renderBoard(board: BoardCell[][]): void {
+    this.clearHint();
     this.busy = false;
     this.prepareSprites();
     const root = this.ensureTileRoot();
@@ -333,6 +335,105 @@ export class BoardView extends Component {
       return;
     }
     this.commitSwap(previous, { row, col });
+  }
+
+
+  /** 高亮可换两格：呼吸 2–3 下 + 中间滑向；不自动交换。 */
+  showHint(a: GridPos, b: GridPos): void {
+    this.clearHint();
+    const tileA = this.tileAt(a.row, a.col);
+    const tileB = this.tileAt(b.row, b.col);
+    const gemA = this.gemAt(a.row, a.col);
+    const gemB = this.gemAt(b.row, b.col);
+    if (!tileA || !tileB || !gemA || !gemB) {
+      return;
+    }
+    const library = this.spriteLibrary();
+    const pulsePx = Math.max(36, Math.floor(this.cellSize * 1.05));
+    for (const tile of [tileA, tileB]) {
+      const pulse = ensureNode(tile, 'HintPulse', 0, 0, pulsePx, pulsePx);
+      pulse.setSiblingIndex(0);
+      applySpriteBox(pulse, 'fx_hint_pulse.png', library, pulsePx, pulsePx);
+      if (!library.get('fx_hint_pulse.png')) {
+        const sp = pulse.getComponent(Sprite);
+        if (sp) {
+          sp.color = new Color(255, 220, 120, 180);
+        }
+      }
+      let opacity = pulse.getComponent(UIOpacity);
+      if (!opacity) {
+        opacity = pulse.addComponent(UIOpacity);
+      }
+      opacity.opacity = 80;
+      Tween.stopAllByTarget(opacity);
+      tween(opacity)
+        .to(0.35, { opacity: 220 }, { easing: 'sineInOut' })
+        .to(0.35, { opacity: 80 }, { easing: 'sineInOut' })
+        .to(0.35, { opacity: 220 }, { easing: 'sineInOut' })
+        .to(0.35, { opacity: 80 }, { easing: 'sineInOut' })
+        .to(0.35, { opacity: 200 }, { easing: 'sineInOut' })
+        .delay(0.2)
+        .call(() => {
+          pulse.active = false;
+        })
+        .start();
+      this.hintNodes.push(pulse);
+    }
+    const midX = (tileA.position.x + tileB.position.x) / 2;
+    const midY = (tileA.position.y + tileB.position.y) / 2;
+    const root = this.ensureTileRoot();
+    const swipeW = Math.max(48, Math.floor(this.cellSize * 0.9));
+    const swipeH = Math.max(24, Math.floor(this.cellSize * 0.35));
+    const swipe = ensureNode(root, 'HintSwipe', midX, midY, swipeW, swipeH);
+    applySpriteBox(swipe, 'fx_hint_swipe.png', library, swipeW, swipeH);
+    const angle =
+      a.row === b.row
+        ? b.col > a.col
+          ? 0
+          : 180
+        : b.row > a.row
+          ? -90
+          : 90;
+    swipe.setRotationFromEuler(0, 0, angle);
+    let sop = swipe.getComponent(UIOpacity);
+    if (!sop) {
+      sop = swipe.addComponent(UIOpacity);
+    }
+    sop.opacity = 255;
+    Tween.stopAllByTarget(sop);
+    tween(sop)
+      .delay(1.4)
+      .to(0.25, { opacity: 0 })
+      .call(() => {
+        swipe.active = false;
+      })
+      .start();
+    this.hintNodes.push(swipe);
+    // 轻抬两颗珠，增强可读
+    for (const gem of [gemA, gemB]) {
+      Tween.stopAllByTarget(gem);
+      tween(gem)
+        .to(0.2, { scale: new Vec3(1.1, 1.1, 1) }, { easing: 'sineOut' })
+        .to(0.2, { scale: new Vec3(1, 1, 1) }, { easing: 'sineIn' })
+        .to(0.2, { scale: new Vec3(1.1, 1.1, 1) }, { easing: 'sineOut' })
+        .to(0.2, { scale: new Vec3(1, 1, 1) }, { easing: 'sineIn' })
+        .start();
+    }
+  }
+
+  clearHint(): void {
+    for (const node of this.hintNodes) {
+      if (!node || !node.isValid) {
+        continue;
+      }
+      Tween.stopAllByTarget(node);
+      const op = node.getComponent(UIOpacity);
+      if (op) {
+        Tween.stopAllByTarget(op);
+      }
+      node.destroy();
+    }
+    this.hintNodes = [];
   }
 
   private ensureTileRoot(): Node {
