@@ -99,10 +99,15 @@ export interface BattleObjectiveSnapshot {
   bossMax: number;
 }
 
-function heroResonanceLine(hero: ResonanceHintHero): string {
+export function heroResonanceShort(hero: ResonanceHintHero): string {
   const word = ELEMENT_WORD[hero.element] ?? hero.element;
   const color = RESONANCE_COLOR[hero.element] ?? word;
-  return `${hero.name} · ${word} · 共鸣${color} · 消${color}加速攒怒`;
+  return `${hero.name} · ${word} · 共鸣${color}`;
+}
+
+function heroResonanceLine(hero: ResonanceHintHero): string {
+  const color = RESONANCE_COLOR[hero.element] ?? ELEMENT_WORD[hero.element] ?? hero.element;
+  return `${heroResonanceShort(hero)} · 消${color}加速攒怒`;
 }
 
 /**

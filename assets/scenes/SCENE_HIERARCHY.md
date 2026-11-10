@@ -28,9 +28,8 @@ Canvas
     │   │   ├── Building_Blacksmith Standee = bld_blacksmith.png，锁 + 「第10关后开启」
     │   │   ├── Building_Warehouse  Standee = bld_warehouse.png
     │   │   └── Btn_Deploy          唯一出战（当前主线关 → 选将）
-    │   └── Panel_Hero         英雄 Tab
-    │       ├── HeroHint            卡壳占位说明
-    │       └── HeroRow_<heroId>    现有卡壳列表，立绘下批再换
+    │   └── Panel_Hero         英雄 Tab（无内部 Hint）
+    │       └── HeroRow_<heroId>    头像卡：锁卡只显示解锁条件，已解锁点开轻量详情
     └── TabBar                 底栏：冒险 | 营地 | 英雄（无商店）
         ├── Tab_Adventure
         ├── Tab_Camp

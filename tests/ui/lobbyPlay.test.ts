@@ -14,6 +14,8 @@ import {
   buildAdventureNodes,
   buildCampBuildings,
   buildHeroRoster,
+  heroDetailView,
+  resolveHeroTabClick,
   campCaptionOffset,
   deployTargetLevelId,
   levelBriefingView,
@@ -288,18 +290,39 @@ describe('lobby tabs, camp, and hero roster', () => {
     expect(rows.filter((row) => !row.locked).map((row) => row.heroId)).toEqual(['jinrui']);
     expect(rows.find((row) => row.heroId === 'shuangling')).toMatchObject({
       locked: true,
-      caption: '霜铃\n通关第5关',
+      caption: '通关第5关',
+      face: 'avatar_shuangling.png',
     });
     expect(rows.find((row) => row.heroId === 'langge')?.locked).toBe(true);
     expect(rows.find((row) => row.heroId === 'yaoguang')?.locked).toBe(true);
     expect(rows.find((row) => row.heroId === 'yingren_blade')).toMatchObject({
       locked: true,
       sprite: 'ui_card_hero_locked.png',
-      caption: '影刃\n通关第25关',
+      caption: '通关第25关',
+      face: 'avatar_yingren.png',
     });
+    expect(rows.find((row) => row.heroId === 'jinrui')?.face).toBe('avatar_jinrui.png');
+    expect(rows.find((row) => row.heroId === 'jinrui')?.caption).toBe('烬蕊');
     const atFive = buildHeroRoster(heroesJson.heroes, 5, progress.unlockedHeroIds);
     expect(atFive.find((row) => row.heroId === 'shuangling')?.locked).toBe(false);
     expect(atFive.find((row) => row.heroId === 'yanren')?.locked).toBe(true);
+  });
+
+  it('opens a light detail for unlocked heroes and keeps locked cards closed', () => {
+    const progress = createDefaultProgress();
+    const rows = buildHeroRoster(heroesJson.heroes, progress.mainlineStage, progress.unlockedHeroIds);
+    const jinrui = rows.find((row) => row.heroId === 'jinrui');
+    const frost = rows.find((row) => row.heroId === 'shuangling');
+    expect(resolveHeroTabClick(jinrui!)).toEqual({ type: 'openDetail', heroId: 'jinrui' });
+    expect(resolveHeroTabClick(frost!)).toEqual({ type: 'locked' });
+    expect(heroDetailView('jinrui', heroesJson.heroes)).toMatchObject({
+      name: '烬蕊',
+      art: 'avatar_jinrui.png',
+      skillLine: '烬蕊 · 火花弹',
+      rarity: 'N',
+      resonance: '烬蕊 · 火 · 共鸣红',
+    });
+    expect(heroDetailView('yingren_blade', heroesJson.heroes)?.art).toBe('avatar_yingren.png');
   });
 
   it('labels an upgrade quote only when the cost is not a copy of stock', () => {
@@ -414,6 +437,11 @@ describe('Lobby scene shell', () => {
     expect(findNode(scene, 'Btn_Deploy')._name).toBe('Btn_Deploy');
     expect(spriteOf(scene, findNode(scene, 'Btn_Deploy'))?._color).toMatchObject({ r: 232, g: 184, b: 74 });
 
+    expect(text).not.toContain('卡壳占位');
+    const heroHint = scene.find((obj) => obj.__type__ === 'cc.Node' && obj._name === 'HeroHint');
+    if (heroHint) {
+      expect(heroHint._active).toBe(false);
+    }
     expect(findNode(scene, 'HeroRow_jinrui')._name).toBe('HeroRow_jinrui');
     expect(spriteOf(scene, findNode(scene, 'HeroRow_yingren_blade'))?._spriteFrame?.__uuid__).toBe(frame('ui_card_hero_locked.png'));
     expect(spriteOf(scene, child(scene, findNode(scene, 'Tab_camp'), 'Icon')!)?._spriteFrame?.__uuid__).toBe(

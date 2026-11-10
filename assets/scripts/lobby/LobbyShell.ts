@@ -23,7 +23,6 @@ import {
   CAMP_DEPLOY,
   CAMP_SKY_ART,
   CHAPTER_PAD,
-  HERO_ROSTER_HINT,
   adventureNodeBlockedToast,
   campArtSize,
   campCaptionOffset,
@@ -31,7 +30,9 @@ import {
   buildCampBuildings,
   buildHeroRoster,
   deployTargetLevelId,
+  heroDetailView,
   levelBriefingView,
+  resolveHeroTabClick,
   openAdventureNode,
   panelActive,
   resolveCampBuildingClick,
@@ -78,6 +79,7 @@ export class LobbyShell extends Component {
   private library: SpriteLibrary = new Map();
   private barracksCelebrating = false;
   private briefLevelId: string | null = null;
+  private detailHeroId: string | null = null;
 
   onLoad(): void {
     SafeAreaHelper.resolve();
@@ -100,6 +102,7 @@ export class LobbyShell extends Component {
     bindTap(this.panelCamp?.getChildByName(CAMP_DEPLOY.nodeName) ?? null, () => this.enterCurrentLevel());
     this.bindLevelNodes();
     this.bindCampBuildings();
+    this.bindHeroRoster();
     P0_TAB_ORDER.forEach((tab) => {
       bindTap(this.tabBar?.getChildByName(`Tab_${tab}`) ?? null, () => this.switchTab(tab));
     });
@@ -107,6 +110,7 @@ export class LobbyShell extends Component {
   }
 
   switchTab(tab: LobbyTabId): void {
+    this.hideHeroDetail();
     const resolved = resolveLobbyTab(getRun().progress.pendingBarracksOnly, tab);
     if (resolved.toast) {
       this.showLobbyToast(resolved.toast);
@@ -366,13 +370,26 @@ export class LobbyShell extends Component {
         lock.active = row.locked;
         applySprite(lock, P0_HERO_CARDS.lockIcon, this.library);
       }
+      const face = node?.getChildByName('Face') ?? (node ? ensureNode(node, 'Face', layout.heroRoster.face[0], layout.heroRoster.face[1], layout.heroRoster.faceSize[0], layout.heroRoster.faceSize[1]) : null);
+      if (face && node) {
+        face.active = true;
+        const size = row.locked ? 56 : layout.heroRoster.faceSize[0];
+        applySpriteBox(face, row.face, this.library, size, size);
+        face.setSiblingIndex(0);
+      }
       const name = node?.getChildByName('NameLabel')?.getComponent(Label);
       if (name) {
         name.string = row.caption;
+        name.fontSize = row.locked ? 14 : 18;
+        name.lineHeight = row.locked ? 16 : 22;
+        name.overflow = 2;
+        name.enableWrapText = false;
+        name.color = new Color().fromHEX(row.locked ? '#8A7A68' : UiTokens.text.primary);
       }
       const rarity = node?.getChildByName('RarityLabel')?.getComponent(Label);
       if (rarity) {
-        rarity.string = row.rarity;
+        rarity.string = row.locked ? '' : row.rarity;
+        rarity.node.active = !row.locked;
       }
     });
   }
@@ -391,6 +408,10 @@ export class LobbyShell extends Component {
     P0_TAB_ORDER.forEach((tab) => unbindTap(childByName(this.tabBar, `Tab_${tab}`)));
     listCampaignLevels().forEach((level) => unbindTap(childByName(this.panelAdventure, `LevelNode_${level.id}`)));
     buildCampBuildings().forEach((building) => unbindTap(childByName(this.panelCamp, building.nodeName)));
+    buildHeroRoster(heroesJson.heroes, 1, []).forEach((row) => unbindTap(childByName(this.panelHero, row.nodeName)));
+    const heroDetail = childByName(this.node, 'Overlay_HeroDetail');
+    unbindTap(childByName(heroDetail, 'Btn_Close'));
+    unbindTap(childByName(heroDetail, 'Backdrop'));
     const brief = childByName(this.node, 'Overlay_LevelBrief');
     unbindTap(childByName(brief, 'Btn_Close'));
     unbindTap(childByName(brief, 'Btn_Deploy'));
@@ -404,6 +425,88 @@ export class LobbyShell extends Component {
     }
     this.switchTab('camp');
     this.refreshCamp();
+  }
+
+
+  private bindHeroRoster(): void {
+    buildHeroRoster(heroesJson.heroes, 1, []).forEach((row) => {
+      bindTap(this.panelHero?.getChildByName(row.nodeName) ?? null, () => this.onHeroRow(row.heroId));
+    });
+  }
+
+  private onHeroRow(heroId: string): void {
+    const progress = getRun().progress;
+    const row = buildHeroRoster(heroesJson.heroes, progress.mainlineStage, progress.unlockedHeroIds).find((item) => item.heroId === heroId);
+    if (!row) {
+      return;
+    }
+    const action = resolveHeroTabClick(row);
+    if (action.type === 'locked') {
+      return;
+    }
+    this.showHeroDetail(action.heroId);
+  }
+
+  private showHeroDetail(heroId: string): void {
+    const detail = heroDetailView(heroId, heroesJson.heroes);
+    if (!detail) {
+      return;
+    }
+    this.detailHeroId = heroId;
+    const overlay = this.ensureHeroDetail();
+    overlay.active = true;
+    overlay.setSiblingIndex(this.node.children.length - 1);
+    const setText = (name: string, value: string): void => {
+      const label = overlay.getChildByName(name)?.getComponent(Label);
+      if (label) {
+        label.string = value;
+        label.node.active = true;
+      }
+    };
+    setText('Name', detail.name);
+    setText('Skill', detail.skillLine);
+    setText('Rarity', `稀有度 ${detail.rarity}`);
+    setText('Resonance', detail.resonance);
+    const art = overlay.getChildByName('Art');
+    if (art) {
+      applySpriteBox(art, detail.art, this.library, 200, 200);
+      art.active = true;
+    }
+  }
+
+  private hideHeroDetail(): void {
+    this.detailHeroId = null;
+    const overlay = this.node.getChildByName('Overlay_HeroDetail');
+    if (overlay) {
+      overlay.active = false;
+    }
+  }
+
+  private ensureHeroDetail(): Node {
+    let overlay = this.node.getChildByName('Overlay_HeroDetail');
+    if (!overlay) {
+      overlay = ensureNode(this.node, 'Overlay_HeroDetail', 0, 0, 720, 1280);
+      const backdrop = ensureNode(overlay, 'Backdrop', 0, 0, 720, 1280);
+      tintBlock(backdrop, '#000000', 720, 1280);
+      const shade = backdrop.getComponent(Sprite);
+      if (shade) {
+        shade.color = new Color(0, 0, 0, 140);
+      }
+      tintBlock(ensureNode(overlay, 'Panel', 0, 40, 560, 620), '#F5EDE0', 560, 620);
+      ensureLabel(overlay, 'Name', '', 0, 280, 28);
+      ensureNode(overlay, 'Art', 0, 110, 200, 200);
+      ensureLabel(overlay, 'Skill', '', 0, -40, 22);
+      ensureLabel(overlay, 'Rarity', '', 0, -90, 20);
+      ensureLabel(overlay, 'Resonance', '', 0, -140, 20);
+      const close = ensureNode(overlay, 'Btn_Close', 220, 300, 72, 48);
+      tintBlock(close, '#6B4F2A', 72, 48);
+      const closeCap = ensureLabel(close, 'Caption', '关闭', 0, 0, 18);
+      closeCap.color = new Color().fromHEX('#FFFFFF');
+      bindTap(backdrop, () => this.hideHeroDetail());
+      bindTap(close, () => this.hideHeroDetail());
+    }
+    overlay.active = false;
+    return overlay;
   }
 
   private bindCampBuildings(): void {
@@ -837,14 +940,19 @@ export class LobbyShell extends Component {
       deployCap.node.active = false;
     }
     if (this.panelHero) {
-      ensureLabel(this.panelHero, 'HeroHint', HERO_ROSTER_HINT, layout.heroRoster.hint[0], layout.heroRoster.hint[1], 20);
+      const leftoverHint = this.panelHero.getChildByName('HeroHint');
+      if (leftoverHint) {
+        leftoverHint.active = false;
+      }
       const [w, h] = layout.heroRoster.size;
+      const [faceW, faceH] = layout.heroRoster.faceSize;
       buildHeroRoster(heroesJson.heroes, 1, []).forEach((row, index) => {
         const at = layout.heroRoster.slots[index];
         if (!at) {
           return;
         }
         const node = ensureNode(this.panelHero!, row.nodeName, at[0], at[1], w, h);
+        ensureNode(node, 'Face', layout.heroRoster.face[0], layout.heroRoster.face[1], faceW, faceH);
         ensureNode(node, 'Badge', layout.heroRoster.badge[0], layout.heroRoster.badge[1], 40, 40);
         ensureNode(node, 'LockIcon', layout.heroRoster.lock[0], layout.heroRoster.lock[1], 44, 44);
         ensureLabel(node, 'RarityLabel', row.rarity, layout.heroRoster.rarity[0], layout.heroRoster.rarity[1], 16);
@@ -852,6 +960,7 @@ export class LobbyShell extends Component {
       });
     }
     this.ensureLevelBrief();
+    this.ensureHeroDetail();
     this.ensureBarracksCelebrate().active = false;
     const smith = this.node.getChildByName('Overlay_Blacksmith');
     if (smith) {

@@ -1,5 +1,7 @@
 import type { HeroSelectSource } from './heroSelectCards';
 import { elementBadgeFile } from './heroSelectCards';
+import skillsJson from '../../configs/skills.json';
+import { heroAvatarFace } from '../ui/p0UiMap';
 import { heroUnlockReason, isHeroUnlocked, ProgressRules } from '../domain/ProgressRules';
 import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
 import { barracksOnlyLockText, isCampBuildingInteractive } from './campFlow';
@@ -8,7 +10,7 @@ import { P0_TAB_ORDER, P0_TABS, heroCardSprite, levelNodeSprite, tabSprite } fro
 import layout from '../ui/p0Layout.json';
 import campSprites from '../ui/campSpriteIndex.json';
 import type { LobbyTabId } from './SceneNames';
-import { briefingObjectiveText, campaignChapterName, getCampaignLevel, levelDeployCount, listCampaignLevels } from './campaignLevels';
+import { briefingObjectiveText, campaignChapterName, getCampaignLevel, heroResonanceShort, levelDeployCount, listCampaignLevels } from './campaignLevels';
 import { visualForLevel } from '../ui/levelNodeVisual';
 import type { RunState } from './runRoute';
 import { selectLevel } from './runRoute';
@@ -39,8 +41,6 @@ export const CAMP_DEPLOY = {
   x: layout.campDeploy.pos[0],
   y: layout.campDeploy.pos[1],
 };
-
-export const HERO_ROSTER_HINT = '卡壳占位，立绘下批替换';
 
 const CAMP_CAPTION: Record<string, string> = {
   Building_MainHall: '主殿',
@@ -138,7 +138,20 @@ export interface HeroRosterRow {
   lockReason: string | null;
   sprite: string;
   badge: string | null;
+  /** 锁卡只显示一行解锁条件，与选人页对齐。 */
   caption: string;
+  face: string;
+}
+
+export type HeroTabClick = { type: 'openDetail'; heroId: string } | { type: 'locked' };
+
+export interface HeroDetailView {
+  heroId: string;
+  name: string;
+  art: string;
+  skillLine: string;
+  rarity: string;
+  resonance: string;
 }
 
 export interface TabBarItem {
@@ -343,7 +356,34 @@ export function buildHeroRoster(
       lockReason,
       sprite: heroCardSprite(locked ? 'locked' : 'normal'),
       badge: elementBadgeFile(hero.element),
-      caption: locked ? `${hero.name}\n${lockReason ?? '未解锁'}` : hero.name,
+      caption: locked ? (lockReason ?? '未解锁') : hero.name,
+      face: heroAvatarFace(hero.id),
     };
   });
+}
+
+export function resolveHeroTabClick(row: Pick<HeroRosterRow, 'heroId' | 'locked'>): HeroTabClick {
+  if (row.locked) {
+    return { type: 'locked' };
+  }
+  return { type: 'openDetail', heroId: row.heroId };
+}
+
+export function heroDetailView(
+  heroId: string,
+  heroes: readonly (HeroSelectSource & { skillId?: string; resonanceElement?: string })[] = [],
+): HeroDetailView | null {
+  const hero = heroes.find((item) => item.id === heroId);
+  if (!hero) {
+    return null;
+  }
+  const skill = skillsJson.skills.find((item) => item.id === hero.skillId || item.heroId === heroId);
+  return {
+    heroId,
+    name: hero.name,
+    art: heroAvatarFace(heroId),
+    skillLine: skill?.name ?? hero.name,
+    rarity: hero.rarity ?? 'N',
+    resonance: heroResonanceShort({ name: hero.name, element: hero.resonanceElement ?? hero.element }),
+  };
 }

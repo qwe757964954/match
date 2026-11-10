@@ -75,14 +75,34 @@ export const P0_BATTLE_BG = 'bg_battle.jpg';
 export const P0_HERO_SELECT_BG = 'bg_hero_select.jpg';
 export const P0_SETTLE_BG = 'bg_settle.jpg';
 
+/** 表里的 id（如 yingren_blade）对到切图键（yingren）。 */
+export function heroArtKey(heroId: string): string {
+  if (heroId in P0_AVATAR || heroId in P0_PORTRAIT || heroId in P0_BUST) {
+    return heroId;
+  }
+  const short = heroId.replace(/_blade$/, '');
+  if (short in P0_AVATAR || short in P0_PORTRAIT || short in P0_BUST) {
+    return short;
+  }
+  return 'jinrui';
+}
+
+/** 英雄 Tab 本轮只用头像，避免没立绘的人空框。 */
+export function heroAvatarFace(heroId: string): string {
+  const key = heroArtKey(heroId);
+  return P0_AVATAR[key] ?? P0_AVATAR.jinrui;
+}
+
 /** 对局 HUD：bust > portrait > avatar。 */
 export function heroHudFace(heroId: string): string {
-  return P0_BUST[heroId] ?? P0_PORTRAIT[heroId] ?? P0_AVATAR[heroId] ?? P0_AVATAR.jinrui;
+  const key = heroArtKey(heroId);
+  return P0_BUST[key] ?? P0_PORTRAIT[key] ?? P0_AVATAR[key] ?? P0_AVATAR.jinrui;
 }
 
 /** 选人/结算：portrait > avatar。 */
 export function heroSelectFace(heroId: string): string {
-  return P0_PORTRAIT[heroId] ?? P0_AVATAR[heroId] ?? P0_AVATAR.jinrui;
+  const key = heroArtKey(heroId);
+  return P0_PORTRAIT[key] ?? P0_AVATAR[key] ?? P0_AVATAR.jinrui;
 }
 
 export const P0_SMITH = {

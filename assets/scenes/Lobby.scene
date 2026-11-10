@@ -6601,7 +6601,7 @@
       "__id__": 186
     },
     "_children": [],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 189
@@ -6673,7 +6673,7 @@
       "a": 255
     },
     "_sharedMaterial": null,
-    "_string": "卡壳占位，立绘下批替换",
+    "_string": "",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 20,
@@ -6693,7 +6693,7 @@
       "__id__": 188
     },
     "_objFlags": 0,
-    "_enabled": true
+    "_enabled": false
   },
   {
     "__type__": "cc.Node",
