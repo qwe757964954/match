@@ -34,6 +34,18 @@ export interface PlayerProgressSnapshot {
   pendingBarracksOnly: boolean;
   /** 关 10 通关铁匠兑现叙事已播。 */
   smithNarrativeSeen: boolean;
+  /** 符文库存；源表未给掉落数量，默认 0，不编造。 */
+  rune?: number;
+  /** 主殿等级；通关第 20 关点亮/升 1 级。 */
+  palaceLevel?: number;
+  /** 通关第 15 关后仓库已点亮，可进轻量页。 */
+  warehouseLit?: boolean;
+  /** 第 15 / 20 关短回营：点亮仓库或主殿期间先留在营地。 */
+  pendingShortCamp?: 'warehouse' | 'palace' | null;
+  /** 第 15 关短回营：引导再升兵营 1 级（点击，不自动）。 */
+  pendingBarracksLevelUp?: boolean;
+  /** 第 20 关霜原领主首败免费铁匠已用，与第 10 关额度分开。 */
+  frostLordBlacksmithUsed?: boolean;
 }
 
 export interface ConfigVersionResult {
@@ -68,5 +80,11 @@ export function createDefaultProgress(): PlayerProgressSnapshot {
     barracksTutorialDone: false,
     pendingBarracksOnly: false,
     smithNarrativeSeen: false,
+    rune: 0,
+    palaceLevel: 0,
+    warehouseLit: false,
+    pendingShortCamp: null,
+    pendingBarracksLevelUp: false,
+    frostLordBlacksmithUsed: false,
   };
 }

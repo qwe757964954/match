@@ -1,0 +1,38 @@
+{
+  "board": {
+    "rows": 8,
+    "cols": 8
+  },
+  "maxDeploy": 2,
+  "id": "main_17",
+  "name": "主线 · 第 17 关",
+  "mainlineIndex": 17,
+  "moveLimit": 19,
+  "difficultyBand": "medium",
+  "recommendedResonance": "ice",
+  "recommendedHeroIds": [
+    "jinrui",
+    "shuangling"
+  ],
+  "defaultHeroId": "jinrui",
+  "obstacleBias": "portal",
+  "obstacles": {
+    "iceCount": 6,
+    "chainCount": 0,
+    "boxCount": 0,
+    "portalCount": 3
+  },
+  "teaching": {
+    "forceSkillOnMove": 0,
+    "lessonKey": "portal_mix"
+  },
+  "objectives": [
+    {
+      "type": "collectElement",
+      "element": "ice",
+      "count": 13,
+      "label": "收集冰晶",
+      "description": "收集冰晶 ×13（门 3 对 + 单层冰 6）"
+    }
+  ]
+}

@@ -1,17 +1,262 @@
 {
-  "version": 1,
+  "version": 2,
   "chapter": 1,
   "chapterName": "营地初章",
+  "chapters": [
+    {
+      "id": 1,
+      "name": "营地初章",
+      "levels": [
+        {
+          "id": "main_01",
+          "mainlineIndex": 1,
+          "file": "main_01.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_02",
+          "mainlineIndex": 2,
+          "file": "main_02.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_03",
+          "mainlineIndex": 3,
+          "file": "main_03.json",
+          "kind": "boss"
+        },
+        {
+          "id": "main_04",
+          "mainlineIndex": 4,
+          "file": "main_04.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_05",
+          "mainlineIndex": 5,
+          "file": "main_05.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_06",
+          "mainlineIndex": 6,
+          "file": "main_06.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_07",
+          "mainlineIndex": 7,
+          "file": "main_07.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_08",
+          "mainlineIndex": 8,
+          "file": "main_08.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_09",
+          "mainlineIndex": 9,
+          "file": "main_09.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_10",
+          "mainlineIndex": 10,
+          "file": "main_10.json",
+          "kind": "boss"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "霜原",
+      "unlockAfterStage": 10,
+      "levels": [
+        {
+          "id": "main_11",
+          "mainlineIndex": 11,
+          "file": "main_11.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_12",
+          "mainlineIndex": 12,
+          "file": "main_12.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_13",
+          "mainlineIndex": 13,
+          "file": "main_13.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_14",
+          "mainlineIndex": 14,
+          "file": "main_14.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_15",
+          "mainlineIndex": 15,
+          "file": "main_15.json",
+          "kind": "boss"
+        },
+        {
+          "id": "main_16",
+          "mainlineIndex": 16,
+          "file": "main_16.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_17",
+          "mainlineIndex": 17,
+          "file": "main_17.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_18",
+          "mainlineIndex": 18,
+          "file": "main_18.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_19",
+          "mainlineIndex": 19,
+          "file": "main_19.json",
+          "kind": "normal"
+        },
+        {
+          "id": "main_20",
+          "mainlineIndex": 20,
+          "file": "main_20.json",
+          "kind": "boss"
+        }
+      ]
+    }
+  ],
   "levels": [
-    { "id": "main_01", "mainlineIndex": 1, "file": "main_01.json", "kind": "normal" },
-    { "id": "main_02", "mainlineIndex": 2, "file": "main_02.json", "kind": "normal" },
-    { "id": "main_03", "mainlineIndex": 3, "file": "main_03.json", "kind": "boss" },
-    { "id": "main_04", "mainlineIndex": 4, "file": "main_04.json", "kind": "normal" },
-    { "id": "main_05", "mainlineIndex": 5, "file": "main_05.json", "kind": "normal" },
-    { "id": "main_06", "mainlineIndex": 6, "file": "main_06.json", "kind": "normal" },
-    { "id": "main_07", "mainlineIndex": 7, "file": "main_07.json", "kind": "normal" },
-    { "id": "main_08", "mainlineIndex": 8, "file": "main_08.json", "kind": "normal" },
-    { "id": "main_09", "mainlineIndex": 9, "file": "main_09.json", "kind": "normal" },
-    { "id": "main_10", "mainlineIndex": 10, "file": "main_10.json", "kind": "boss" }
+    {
+      "id": "main_01",
+      "mainlineIndex": 1,
+      "file": "main_01.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_02",
+      "mainlineIndex": 2,
+      "file": "main_02.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_03",
+      "mainlineIndex": 3,
+      "file": "main_03.json",
+      "kind": "boss"
+    },
+    {
+      "id": "main_04",
+      "mainlineIndex": 4,
+      "file": "main_04.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_05",
+      "mainlineIndex": 5,
+      "file": "main_05.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_06",
+      "mainlineIndex": 6,
+      "file": "main_06.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_07",
+      "mainlineIndex": 7,
+      "file": "main_07.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_08",
+      "mainlineIndex": 8,
+      "file": "main_08.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_09",
+      "mainlineIndex": 9,
+      "file": "main_09.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_10",
+      "mainlineIndex": 10,
+      "file": "main_10.json",
+      "kind": "boss"
+    },
+    {
+      "id": "main_11",
+      "mainlineIndex": 11,
+      "file": "main_11.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_12",
+      "mainlineIndex": 12,
+      "file": "main_12.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_13",
+      "mainlineIndex": 13,
+      "file": "main_13.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_14",
+      "mainlineIndex": 14,
+      "file": "main_14.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_15",
+      "mainlineIndex": 15,
+      "file": "main_15.json",
+      "kind": "boss"
+    },
+    {
+      "id": "main_16",
+      "mainlineIndex": 16,
+      "file": "main_16.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_17",
+      "mainlineIndex": 17,
+      "file": "main_17.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_18",
+      "mainlineIndex": 18,
+      "file": "main_18.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_19",
+      "mainlineIndex": 19,
+      "file": "main_19.json",
+      "kind": "normal"
+    },
+    {
+      "id": "main_20",
+      "mainlineIndex": 20,
+      "file": "main_20.json",
+      "kind": "boss"
+    }
   ]
 }

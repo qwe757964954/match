@@ -15,6 +15,8 @@ export interface BoardModelOptions {
   cols?: number;
   random?: () => number;
   seedBoard?: BoardCell[][];
+  /** 清障关允许邻消打掉传送门（每端 hp 1）。初章传送门仍不可打。 */
+  breakPortals?: boolean;
 }
 
 /**
@@ -25,12 +27,14 @@ export class BoardModel {
   readonly rows: number;
   readonly cols: number;
   private readonly random: () => number;
+  private readonly breakPortals: boolean;
   private grid: BoardCell[][];
 
   constructor(options: BoardModelOptions = {}) {
     this.rows = options.rows ?? 8;
     this.cols = options.cols ?? 8;
     this.random = options.random ?? Math.random;
+    this.breakPortals = options.breakPortals === true;
     this.grid = options.seedBoard
       ? this.cloneGrid(options.seedBoard)
       : this.createInitialBoard();
@@ -537,7 +541,7 @@ export class BoardModel {
 
   private chipObstacle(row: number, col: number): void {
     const cell = this.grid[row][col];
-    if (!cell.obstacle || cell.obstacle === 'portal') {
+    if (!cell.obstacle || (cell.obstacle === 'portal' && !this.breakPortals)) {
       return;
     }
     const hp = (cell.obstacleHp ?? 1) - 1;
@@ -546,7 +550,7 @@ export class BoardModel {
       return;
     }
     this.grid[row][col] = {
-      element: cell.obstacle === 'box' ? null : cell.element,
+      element: cell.obstacle === 'box' || cell.obstacle === 'portal' ? null : cell.element,
       blocked: false,
       special: cell.special ?? null,
     };

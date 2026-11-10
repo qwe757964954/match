@@ -2,7 +2,7 @@ import type { LevelConfig } from '../domain/LevelTypes';
 import { ProgressRules } from '../domain/ProgressRules';
 import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
 
-export type CampForceMode = 'barracksOnly' | null;
+export type CampForceMode = 'barracksOnly' | 'shortReturn' | null;
 
 export interface WinFlowResult {
   progress: PlayerProgressSnapshot;
@@ -20,15 +20,42 @@ export function resolveWinFlow(progress: PlayerProgressSnapshot, level: LevelCon
     ...progress,
     mainlineStage,
   };
+  const giftId = level?.teaching?.giftHeroId;
+  if (giftId && !next.unlockedHeroIds.includes(giftId)) {
+    next = { ...next, unlockedHeroIds: [...next.unlockedHeroIds, giftId] };
+  }
 
   const forceFromLevel = level?.postClear?.forceCamp === 'barracksOnly';
   const forceFromRule =
     !!level &&
     level.mainlineIndex === ProgressRules.barracksUpgradeAfterStage &&
     !progress.barracksTutorialDone;
-  const forceCamp: CampForceMode = !progress.barracksTutorialDone && (forceFromLevel || forceFromRule) ? 'barracksOnly' : null;
+  let forceCamp: CampForceMode =
+    !progress.barracksTutorialDone && (forceFromLevel || forceFromRule) ? 'barracksOnly' : null;
   if (forceCamp) {
     next = { ...next, pendingBarracksOnly: true };
+  }
+
+  const shortCamp = level?.postClear?.forceCamp;
+  if (shortCamp === 'shortReturnWarehouse') {
+    forceCamp = 'shortReturn';
+    next = {
+      ...next,
+      pendingShortCamp: 'warehouse',
+      warehouseLit: true,
+      pendingBarracksLevelUp: true,
+    };
+  } else if (shortCamp === 'shortReturnPalace') {
+    const unlocked = next.unlockedHeroIds.includes('shuangyu')
+      ? next.unlockedHeroIds
+      : [...next.unlockedHeroIds, 'shuangyu'];
+    forceCamp = 'shortReturn';
+    next = {
+      ...next,
+      pendingShortCamp: 'palace',
+      palaceLevel: Math.max(1, (progress.palaceLevel ?? 0) + 1),
+      unlockedHeroIds: unlocked,
+    };
   }
 
   const smithNarrative =
@@ -56,17 +83,53 @@ export function completeBarracksTutorial(progress: PlayerProgressSnapshot): Play
   };
 }
 
-/** 强制访营期间只允许点兵营；其它建筑锁住。 */
-export function isCampBuildingInteractive(nodeName: string, progress: PlayerProgressSnapshot): boolean {
-  if (!progress.pendingBarracksOnly) {
-    return true;
+/** 第 15 关短回营：点兵营再升 1 级，清短回营标记，可回冒险。不走关 3 教程旗标。 */
+export function completeShortCampBarracks(progress: PlayerProgressSnapshot): PlayerProgressSnapshot {
+  if (!progress.pendingBarracksLevelUp && progress.pendingShortCamp !== 'warehouse') {
+    return progress;
   }
-  return nodeName === 'Building_Barracks';
+  return {
+    ...progress,
+    barracksLevel: (progress.barracksLevel ?? 0) + 1,
+    pendingBarracksLevelUp: false,
+    pendingShortCamp: progress.pendingShortCamp === 'warehouse' ? null : progress.pendingShortCamp,
+  };
+}
+
+/** 第 20 关短回营：点亮主殿轻量页后可离营。 */
+export function completeShortCampPalace(progress: PlayerProgressSnapshot): PlayerProgressSnapshot {
+  if (progress.pendingShortCamp !== 'palace') {
+    return progress;
+  }
+  return {
+    ...progress,
+    pendingShortCamp: null,
+  };
+}
+
+/** 强制访营期间只允许点指定建筑。 */
+export function isCampBuildingInteractive(nodeName: string, progress: PlayerProgressSnapshot): boolean {
+  if (progress.pendingBarracksOnly) {
+    return nodeName === 'Building_Barracks';
+  }
+  if (progress.pendingShortCamp === 'warehouse') {
+    return nodeName === 'Building_Barracks' || nodeName === 'Building_Warehouse';
+  }
+  if (progress.pendingShortCamp === 'palace') {
+    return nodeName === 'Building_MainHall' || nodeName === 'Building_Warehouse';
+  }
+  return true;
 }
 
 export function barracksOnlyLockText(nodeName: string, progress: PlayerProgressSnapshot): string | null {
-  if (!progress.pendingBarracksOnly || nodeName === 'Building_Barracks') {
-    return null;
+  if (progress.pendingBarracksOnly) {
+    return nodeName === 'Building_Barracks' ? null : '先升兵营';
   }
-  return '先升兵营';
+  if (progress.pendingShortCamp === 'warehouse') {
+    return nodeName === 'Building_Barracks' || nodeName === 'Building_Warehouse' ? null : '先回营地';
+  }
+  if (progress.pendingShortCamp === 'palace') {
+    return nodeName === 'Building_MainHall' || nodeName === 'Building_Warehouse' ? null : '先回营地';
+  }
+  return null;
 }

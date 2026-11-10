@@ -1,0 +1,38 @@
+{
+  "board": {
+    "rows": 8,
+    "cols": 8
+  },
+  "maxDeploy": 2,
+  "id": "main_12",
+  "name": "主线 · 第 12 关",
+  "mainlineIndex": 12,
+  "moveLimit": 21,
+  "difficultyBand": "medium",
+  "recommendedResonance": "fire",
+  "recommendedHeroIds": [
+    "jinrui"
+  ],
+  "defaultHeroId": "jinrui",
+  "obstacleBias": "ice",
+  "obstacles": {
+    "iceCount": 6,
+    "iceDoubleCount": 4,
+    "chainCount": 0,
+    "boxCount": 0,
+    "portalCount": 0
+  },
+  "teaching": {
+    "forceSkillOnMove": 0,
+    "lessonKey": "double_ice_first"
+  },
+  "objectives": [
+    {
+      "type": "collectElement",
+      "element": "ice",
+      "count": 14,
+      "label": "收集冰晶",
+      "description": "收集冰晶 ×14（双层冰首秀；双层冰 4 + 单层冰 6）"
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import type { SkillAction } from './battleSkill';
 import { rageMaxForHero, skillButtonText, type HeroBattleSpec } from './battleSkill';
 import { BoardModel } from './board/BoardModel';
 import { TileElement, type BoardCell, type CascadeStep, type GridPos } from './board/BoardTypes';
-import { placeObstacles } from './board/placeObstacles';
+import { countObstacleUnits, placeObstacles } from './board/placeObstacles';
 import { floatScoresForSteps } from './matchFeel';
 
 const ELEMENT_NAME: Record<TileElement, ResonanceElement> = {
@@ -86,6 +86,8 @@ export class BattleSession {
   private activeIndex = 0;
   private skillReleased = false;
   private readonly collected: Partial<Record<ResonanceElement, number>> = {};
+  private readonly obstacleUnitsStart: number;
+  private obstaclesCleared = 0;
 
   constructor(level: LevelConfig, options: BattleSessionOptions = {}) {
     this.level = level;
@@ -97,11 +99,13 @@ export class BattleSession {
       cols,
       random,
       seedBoard: options.seedBoard,
+      breakPortals: level.objectives.some((objective) => objective.type === 'clearObstacle'),
     });
     if (!options.seedBoard) {
       this.model.setBoard(placeObstacles(this.model.getBoard(), level, random));
     }
     this.model.reshuffleUntilPlayable();
+    this.obstacleUnitsStart = countObstacleUnits(this.model.getBoard());
     this.heroes = buildHeroSlots(level, options);
     this.movesLeft = level.moveLimit;
     const boss = level.objectives.find((objective) => objective.type === 'defeatBoss');
@@ -234,7 +238,12 @@ export class BattleSession {
     });
   }
 
+  private refreshObstaclesCleared(): void {
+    this.obstaclesCleared = Math.max(0, this.obstacleUnitsStart - countObstacleUnits(this.model.getBoard()));
+  }
+
   private evaluate(): void {
+    this.refreshObstaclesCleared();
     if (this.objectivesMet()) {
       this.status = 'win';
       return;
@@ -256,6 +265,9 @@ export class BattleSession {
       if (objective.type === 'tutorialRage') {
         const force = this.level.teaching?.forceSkillOnMove ?? 0;
         return force > 0 ? this.skillReleased : this.heroes.some((hero) => hero.rage > 0);
+      }
+      if (objective.type === 'clearObstacle') {
+        return this.obstaclesCleared >= (objective.count ?? 0);
       }
       return true;
     });
@@ -283,7 +295,7 @@ export class BattleSession {
       })),
       board: this.model.getBoard(),
       objectiveText: battleObjectiveText(this.level, {
-        collected: this.collected,
+        collected: { ...this.collected, obstacle: this.obstaclesCleared },
         bossHp: this.bossHp,
         bossMax: this.bossMax,
       }),

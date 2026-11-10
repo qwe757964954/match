@@ -9,6 +9,16 @@ import main07 from '../../configs/levels/main_07.json';
 import main08 from '../../configs/levels/main_08.json';
 import main09 from '../../configs/levels/main_09.json';
 import main10 from '../../configs/levels/main_10.json';
+import main11 from '../../configs/levels/main_11.json';
+import main12 from '../../configs/levels/main_12.json';
+import main13 from '../../configs/levels/main_13.json';
+import main14 from '../../configs/levels/main_14.json';
+import main15 from '../../configs/levels/main_15.json';
+import main16 from '../../configs/levels/main_16.json';
+import main17 from '../../configs/levels/main_17.json';
+import main18 from '../../configs/levels/main_18.json';
+import main19 from '../../configs/levels/main_19.json';
+import main20 from '../../configs/levels/main_20.json';
 import type { LevelConfig } from '../domain/LevelTypes';
 
 export interface CampaignLevel extends LevelConfig {
@@ -26,12 +36,40 @@ const FILES: LevelConfig[] = [
   main08 as LevelConfig,
   main09 as LevelConfig,
   main10 as LevelConfig,
+  main11 as LevelConfig,
+  main12 as LevelConfig,
+  main13 as LevelConfig,
+  main14 as LevelConfig,
+  main15 as LevelConfig,
+  main16 as LevelConfig,
+  main17 as LevelConfig,
+  main18 as LevelConfig,
+  main19 as LevelConfig,
+  main20 as LevelConfig,
 ];
 
 const KIND = new Map(levelIndex.levels.map((entry) => [entry.id, entry.kind]));
 
-export function campaignChapterName(): string {
-  return levelIndex.chapterName;
+export function campaignChapterId(mainlineStage: number): 1 | 2 {
+  return mainlineStage >= 11 ? 2 : 1;
+}
+
+export function campaignChapterName(mainlineStage = 1): string {
+  const chapters = (levelIndex as { chapters?: { id: number; name: string }[] }).chapters;
+  const id = campaignChapterId(mainlineStage);
+  const named = chapters?.find((chapter) => chapter.id === id)?.name;
+  if (named) {
+    return named;
+  }
+  return id === 2 ? '霜原' : levelIndex.chapterName;
+}
+
+export function listCampaignChapterLevels(mainlineStage: number): CampaignLevel[] {
+  const chapter = campaignChapterId(mainlineStage);
+  return listCampaignLevels().filter((level) => {
+    const index = level.mainlineIndex;
+    return chapter === 2 ? index >= 11 && index <= 20 : index >= 1 && index <= 10;
+  });
 }
 
 export function listCampaignLevels(): CampaignLevel[] {
@@ -185,8 +223,18 @@ export function battleObjectiveText(level: LevelConfig | null, snap: BattleObjec
     }
     const element = objective.element ?? 'fire';
     const current = snap.collected[element] ?? 0;
-    const noun = COLLECT_NOUN[element] ?? element;
+    const noun =
+      element === 'ice' && (level.mainlineIndex ?? 0) >= 11
+        ? '冰晶'
+        : (COLLECT_NOUN[element] ?? element);
     lines.push(`收集${noun} ${current}/${objective.count ?? 0}`);
+  });
+  level.objectives.forEach((objective) => {
+    if (objective.type !== 'clearObstacle') {
+      return;
+    }
+    const current = snap.collected['obstacle'] ?? 0;
+    lines.push(`清除障碍 ${current}/${objective.count ?? 0}`);
   });
   if (lines.length > 0) {
     return lines.join('\n');
@@ -236,6 +284,18 @@ export function briefingObjectiveText(level: LevelConfig | null): string {
     } else {
       const noun = COLLECT_NOUN[objective.element ?? 'fire'] ?? '元素';
       lines.push(`收集${noun} ×${objective.count ?? 0}`);
+    }
+  });
+  level.objectives.forEach((objective) => {
+    if (objective.type !== 'clearObstacle') {
+      return;
+    }
+    const raw = (objective.label && objective.label.trim()) || '清除障碍';
+    const count = objective.count ?? 0;
+    if (count && !/[×xX]\s*\d+/.test(raw)) {
+      lines.push(`${raw} ×${count}`);
+    } else {
+      lines.push(raw);
     }
   });
   return lines.join('\n') || level.name;

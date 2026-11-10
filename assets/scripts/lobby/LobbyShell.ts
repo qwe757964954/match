@@ -16,13 +16,14 @@ import {
 } from '../ui/p0UiMap';
 
 import heroesJson from '../../configs/heroes.json';
-import { listCampaignLevels } from './campaignLevels';
+import { campaignChapterName, listCampaignChapterLevels, listCampaignLevels } from './campaignLevels';
 import { BlacksmithOverlay } from './BlacksmithOverlay';
 import {
   BARRACKS_VISIT_TOAST,
   CAMP_DEPLOY,
   CAMP_SKY_ART,
   CHAPTER_PAD,
+  SHORT_CAMP_TOAST,
   adventureNodeBlockedToast,
   campArtSize,
   campCaptionOffset,
@@ -32,6 +33,7 @@ import {
   deployTargetLevelId,
   heroDetailView,
   levelBriefingView,
+  palaceLightView,
   resolveHeroTabClick,
   openAdventureNode,
   panelActive,
@@ -39,10 +41,11 @@ import {
   resolveLobbyTab,
   tabBarItems,
   upgradeNeedLine,
+  warehouseLightView,
 } from './lobbyPlay';
 import { LobbyTabId } from './SceneNames';
 import { SceneRouter } from './SceneRouter';
-import { commitRun, finishBarracksTutorial, getRun, resolveLobbyLanding } from './runRoute';
+import { commitRun, finishBarracksTutorial, finishShortCampBarracks, finishShortCampPalace, getRun, resolveLobbyLanding } from './runRoute';
 
 const { ccclass, property } = _decorator;
 
@@ -111,7 +114,9 @@ export class LobbyShell extends Component {
 
   switchTab(tab: LobbyTabId): void {
     this.hideHeroDetail();
-    const resolved = resolveLobbyTab(getRun().progress.pendingBarracksOnly, tab);
+    this.hideWarehouse();
+    this.hidePalace();
+    const resolved = resolveLobbyTab(getRun().progress.pendingBarracksOnly, tab, getRun().progress.pendingShortCamp);
     if (resolved.toast) {
       this.showLobbyToast(resolved.toast);
     }
@@ -152,6 +157,10 @@ export class LobbyShell extends Component {
       this.showLobbyToast(BARRACKS_VISIT_TOAST);
       return;
     }
+    if (getRun().progress.pendingShortCamp) {
+      this.showLobbyToast(SHORT_CAMP_TOAST);
+      return;
+    }
     const levelId = deployTargetLevelId(getRun().progress.mainlineStage);
     if (!levelId) {
       return;
@@ -164,7 +173,7 @@ export class LobbyShell extends Component {
     const blocked = adventureNodeBlockedToast(current, levelId);
     if (blocked) {
       this.showLobbyToast(blocked);
-      if (current.progress.pendingBarracksOnly) {
+      if (current.progress.pendingBarracksOnly || current.progress.pendingShortCamp) {
         this.switchTab('camp');
       }
       return;
@@ -267,7 +276,7 @@ export class LobbyShell extends Component {
       applySprite(icon, tab.sprite, this.library);
       // 只亮当前 Tab：选中全白，未选中压暗；避免冒险屏看起来像亮了英雄
       const selected = tab.id === this.activeTab;
-      const locked = getRun().progress.pendingBarracksOnly && tab.id !== 'camp';
+      const locked = (getRun().progress.pendingBarracksOnly || !!getRun().progress.pendingShortCamp) && tab.id !== 'camp';
       const sprite = icon.getComponent(Sprite);
       if (sprite) {
         sprite.color = locked
@@ -293,14 +302,22 @@ export class LobbyShell extends Component {
     }
     const caption = pad?.getChildByName('Caption')?.getComponent(Label);
     if (caption) {
-      caption.string = CHAPTER_PAD.caption;
+      caption.string = campaignChapterName(getRun().progress.mainlineStage);
     }
     pad?.setSiblingIndex(0);
   }
 
   private refreshLevelNodes(): void {
     const [w, h] = layout.levelNodeSize;
-    buildAdventureNodes(getRun().progress.mainlineStage).forEach((level) => {
+    const stage = getRun().progress.mainlineStage;
+    const visible = new Set(buildAdventureNodes(stage).map((level) => level.nodeName));
+    listCampaignLevels().forEach((level) => {
+      const node = this.panelAdventure?.getChildByName(`LevelNode_${level.id}`) ?? null;
+      if (node) {
+        node.active = visible.has(`LevelNode_${level.id}`);
+      }
+    });
+    buildAdventureNodes(stage).forEach((level) => {
       const node = this.panelAdventure?.getChildByName(level.nodeName) ?? null;
       applySpriteBox(node, level.sprite, this.library, w, h);
       if (!node) {
@@ -417,10 +434,17 @@ export class LobbyShell extends Component {
     unbindTap(childByName(brief, 'Btn_Deploy'));
     unbindTap(childByName(brief, 'Backdrop'));
     unbindTap(childByName(childByName(this.node, 'BarracksCelebrate'), 'Btn_ContinueAdv'));
+    const warehouse = childByName(this.node, 'Overlay_Warehouse');
+    unbindTap(childByName(warehouse, 'Btn_Close'));
+    unbindTap(childByName(warehouse, 'Backdrop'));
+    const palace = childByName(this.node, 'Overlay_Palace');
+    unbindTap(childByName(palace, 'Btn_Close'));
+    unbindTap(childByName(palace, 'Backdrop'));
   }
 
   private applyPendingBarracksVisit(): void {
-    if (!getRun().progress.pendingBarracksOnly) {
+    const progress = getRun().progress;
+    if (!progress.pendingBarracksOnly && !progress.pendingShortCamp) {
       return;
     }
     this.switchTab('camp');
@@ -531,6 +555,14 @@ export class LobbyShell extends Component {
     }
     if (action.type === 'openBlacksmith') {
       this.openLobbyBlacksmith();
+      return;
+    }
+    if (action.type === 'openWarehouse') {
+      this.showWarehouse();
+      return;
+    }
+    if (action.type === 'openPalace') {
+      this.showPalace();
     }
   }
 
@@ -698,7 +730,12 @@ export class LobbyShell extends Component {
   }
 
   private completeBarracksAndCelebrate(): void {
-    commitRun(finishBarracksTutorial(getRun()));
+    const progress = getRun().progress;
+    if (progress.pendingShortCamp === 'warehouse' || progress.pendingBarracksLevelUp) {
+      commitRun(finishShortCampBarracks(getRun()));
+    } else {
+      commitRun(finishBarracksTutorial(getRun()));
+    }
     this.refreshHeader();
     this.refreshCamp();
     this.barracksCelebrating = true;
@@ -760,6 +797,96 @@ export class LobbyShell extends Component {
       bindTap(btn, () => this.finishBarracksCelebrate());
     }
     return bar;
+  }
+
+
+  private showWarehouse(): void {
+    const view = warehouseLightView(getRun().progress);
+    const overlay = this.ensureWarehouse();
+    this.paintLightPage(overlay, view.title, view.lines);
+    overlay.active = true;
+    overlay.setSiblingIndex(this.node.children.length - 1);
+  }
+
+  private hideWarehouse(): void {
+    const overlay = this.node.getChildByName('Overlay_Warehouse');
+    if (overlay) {
+      overlay.active = false;
+    }
+  }
+
+  private ensureWarehouse(): Node {
+    let overlay = this.node.getChildByName('Overlay_Warehouse');
+    if (!overlay) {
+      overlay = this.buildLightOverlay('Overlay_Warehouse', () => this.hideWarehouse());
+    }
+    overlay.active = false;
+    return overlay;
+  }
+
+  private showPalace(): void {
+    if (getRun().progress.pendingShortCamp === 'palace') {
+      commitRun(finishShortCampPalace(getRun()));
+      this.refreshCamp();
+    }
+    const view = palaceLightView(getRun().progress);
+    const overlay = this.ensurePalace();
+    this.paintLightPage(overlay, view.title, view.lines);
+    overlay.active = true;
+    overlay.setSiblingIndex(this.node.children.length - 1);
+  }
+
+  private hidePalace(): void {
+    const overlay = this.node.getChildByName('Overlay_Palace');
+    if (overlay) {
+      overlay.active = false;
+    }
+  }
+
+  private ensurePalace(): Node {
+    let overlay = this.node.getChildByName('Overlay_Palace');
+    if (!overlay) {
+      overlay = this.buildLightOverlay('Overlay_Palace', () => this.hidePalace());
+    }
+    overlay.active = false;
+    return overlay;
+  }
+
+  private buildLightOverlay(name: string, onClose: () => void): Node {
+    const overlay = ensureNode(this.node, name, 0, 0, 720, 1280);
+    const backdrop = ensureNode(overlay, 'Backdrop', 0, 0, 720, 1280);
+    tintBlock(backdrop, '#000000', 720, 1280);
+    const shade = backdrop.getComponent(Sprite);
+    if (shade) {
+      shade.color = new Color(0, 0, 0, 140);
+    }
+    tintBlock(ensureNode(overlay, 'Panel', 0, 40, 560, 560), '#F5EDE0', 560, 560);
+    ensureLabel(overlay, 'Title', '', 0, 240, 28);
+    ensureLabel(overlay, 'Line0', '', 0, 140, 22);
+    ensureLabel(overlay, 'Line1', '', 0, 90, 22);
+    ensureLabel(overlay, 'Line2', '', 0, 40, 22);
+    ensureLabel(overlay, 'Line3', '', 0, -10, 20);
+    const close = ensureNode(overlay, 'Btn_Close', 220, 260, 72, 48);
+    tintBlock(close, '#6B4F2A', 72, 48);
+    const closeCap = ensureLabel(close, 'Caption', '关闭', 0, 0, 18);
+    closeCap.color = new Color().fromHEX('#FFFFFF');
+    bindTap(backdrop, onClose);
+    bindTap(close, onClose);
+    return overlay;
+  }
+
+  private paintLightPage(overlay: Node, title: string, lines: string[]): void {
+    const titleLabel = overlay.getChildByName('Title')?.getComponent(Label);
+    if (titleLabel) {
+      titleLabel.string = title;
+    }
+    lines.forEach((line, index) => {
+      const label = overlay.getChildByName(`Line${index}`)?.getComponent(Label);
+      if (label) {
+        label.string = line;
+        label.node.active = true;
+      }
+    });
   }
 
   private openLobbyBlacksmith(): void {
@@ -864,12 +991,16 @@ export class LobbyShell extends Component {
       pad.setSiblingIndex(0);
     }
     const [nodeW, nodeH] = layout.levelNodeSize;
-    listCampaignLevels().forEach((level, index) => {
-      const at = layout.levelNodes[index];
+    const stage = getRun().progress.mainlineStage;
+    const chapterLevels = listCampaignChapterLevels(stage);
+    listCampaignLevels().forEach((level) => {
+      const slot = chapterLevels.findIndex((item) => item.id === level.id);
+      const at = slot >= 0 ? layout.levelNodes[slot] : layout.levelNodes[(level.mainlineIndex - 1) % 10];
       if (!at || !this.panelAdventure) {
         return;
       }
       const node = ensureNode(this.panelAdventure, `LevelNode_${level.id}`, at[0], at[1], nodeW, nodeH);
+      node.active = slot >= 0;
       ensureLabel(node, 'Caption', `${level.mainlineIndex}`, layout.levelCaption[0], layout.levelCaption[1], 18);
       const name = ensureLabel(node, 'NameLabel', level.name, 0, 48, 12);
       name.overflow = 1;
@@ -921,7 +1052,7 @@ export class LobbyShell extends Component {
           lockLabel.active = false;
         }
       }
-      if (building.nodeName === 'Building_MainHall') {
+      if (building.nodeName === 'Building_MainHall' || building.nodeName === 'Building_Barracks') {
         ensureLabel(node, 'UpgradeLabel', '', 0, -150, 16);
       }
     });
@@ -961,6 +1092,8 @@ export class LobbyShell extends Component {
     }
     this.ensureLevelBrief();
     this.ensureHeroDetail();
+    this.ensureWarehouse();
+    this.ensurePalace();
     this.ensureBarracksCelebrate().active = false;
     const smith = this.node.getChildByName('Overlay_Blacksmith');
     if (smith) {

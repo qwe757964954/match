@@ -48,8 +48,9 @@
       "resonanceElement": "ice",
       "skillId": "skill_shuangyu_ice_line",
       "unlock": {
-        "type": "locked",
-        "reason": "主线解锁"
+        "type": "stageGift",
+        "stage": 20,
+        "reason": "通关第20关"
       },
       "maxRage": 10
     },
@@ -61,8 +62,9 @@
       "resonanceElement": "wind",
       "skillId": "skill_fengxing_gust",
       "unlock": {
-        "type": "locked",
-        "reason": "酒馆解锁"
+        "type": "stageGift",
+        "stage": 13,
+        "reason": "通关第13关"
       },
       "maxRage": 9
     },

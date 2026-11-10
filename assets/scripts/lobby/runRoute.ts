@@ -3,7 +3,7 @@ import { createDefaultProgress } from '../platform/PlatformTypes';
 import { visualForLevel } from '../ui/levelNodeVisual';
 import { P0_SETTLE } from '../ui/p0UiMap';
 import { getCampaignLevel } from './campaignLevels';
-import { completeBarracksTutorial, resolveWinFlow, type CampForceMode } from './campFlow';
+import { completeBarracksTutorial, completeShortCampBarracks, completeShortCampPalace, resolveWinFlow, type CampForceMode } from './campFlow';
 import { resolveDefeatFlow, withSmithOfferConsumed } from './DefeatFlow';
 
 export type RunPhase = 'lobby' | 'heroSelect' | 'battle' | 'settleLose' | 'settleWin' | 'smith';
@@ -134,7 +134,8 @@ export function openSmith(state: RunState): RunState {
 }
 
 export function dismissSmith(state: RunState, retry: boolean): RunState {
-  const progress = state.smithOffer ? withSmithOfferConsumed(state.progress) : state.progress;
+  const level = getCampaignLevel(state.levelId);
+  const progress = state.smithOffer ? withSmithOfferConsumed(state.progress, level) : state.progress;
   return {
     ...state,
     progress,
@@ -163,14 +164,39 @@ export function finishBarracksTutorial(state: RunState): RunState {
   };
 }
 
+export function finishShortCampBarracks(state: RunState): RunState {
+  return {
+    ...state,
+    phase: 'lobby',
+    progress: completeShortCampBarracks(state.progress),
+    forceCamp: null,
+    clearNarrative: null,
+    smithNarrative: false,
+    settleTitle: null,
+  };
+}
+
+export function finishShortCampPalace(state: RunState): RunState {
+  return {
+    ...state,
+    phase: 'lobby',
+    progress: completeShortCampPalace(state.progress),
+    forceCamp: null,
+    clearNarrative: null,
+    smithNarrative: false,
+    settleTitle: null,
+  };
+}
+
 /** 下次进大厅落在营地或冒险。强制访营仍优先生效。 */
 export function requestLobbyLanding(state: RunState, landing: LobbyLanding): RunState {
   return { ...state, lobbyLanding: landing };
 }
 
-/** 进大厅时的 Tab：强制访营或结算「回营地」落营地，其余走冒险。 */
+/** 进大厅时的 Tab：强制访营、短回营或结算「回营地」落营地，其余走冒险。 */
 export function resolveLobbyLanding(state: RunState): { tab: LobbyLanding; next: RunState } {
-  const tab: LobbyLanding = state.progress.pendingBarracksOnly || state.lobbyLanding === 'camp' ? 'camp' : 'adventure';
+  const forced = state.progress.pendingBarracksOnly || !!state.progress.pendingShortCamp;
+  const tab: LobbyLanding = forced || state.lobbyLanding === 'camp' ? 'camp' : 'adventure';
   return { tab, next: { ...state, lobbyLanding: 'adventure' } };
 }
 

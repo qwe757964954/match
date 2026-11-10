@@ -3,7 +3,7 @@ import type { TileElement } from '../battle/board/BoardTypes';
 export type ResonanceElement = 'fire' | 'ice' | 'wind' | 'light' | 'dark';
 
 export interface LevelObjective {
-  type: 'defeatBoss' | 'collectElement' | 'tutorialRage';
+  type: 'defeatBoss' | 'collectElement' | 'tutorialRage' | 'clearObstacle';
   bossId?: string;
   bossHp?: number;
   bossHpPercentStart?: number;
@@ -16,8 +16,14 @@ export interface LevelObjective {
 
 export interface LevelObstacles {
   icePercent?: number;
+  /** 单层冰格数（hp 1）。有计数时不再按 icePercent 铺。 */
+  iceCount?: number;
+  /** 双层冰格数（hp 2，邻消两次）。 */
+  iceDoubleCount?: number;
   chainCount?: number;
   boxCount?: number;
+  /** 双层盒格数（hp 2）。从 boxCount 里划出，其余仍为 hp 1。 */
+  boxDoubleCount?: number;
   portalCount?: number;
   noStack?: boolean;
 }
@@ -29,7 +35,7 @@ export interface LevelLoseFlow {
 
 export interface LevelPostClear {
   /** 通关后强制进营地引导。 */
-  forceCamp?: 'barracksOnly';
+  forceCamp?: 'barracksOnly' | 'shortReturnWarehouse' | 'shortReturnPalace';
   /** 结算/叙事短文案。 */
   narrative?: string;
 }
@@ -40,6 +46,7 @@ export interface LevelConfig {
   mainlineIndex: number;
   moveLimit: number;
   recommendedResonance: ResonanceElement;
+  recommendedHeroIds?: string[];
   obstacleBias?: 'none' | 'ice' | 'fire' | 'wind' | 'chain' | 'box' | 'portal' | 'mixed';
   obstacles?: LevelObstacles;
   board: { rows: number; cols: number };
@@ -49,6 +56,7 @@ export interface LevelConfig {
     lessonKey?: string;
     /** 关 8：进局后点头像切换当前技能。 */
     teachAvatarSwitch?: boolean;
+    giftHeroId?: string;
   };
   objectives: LevelObjective[];
   loseFlow?: LevelLoseFlow;

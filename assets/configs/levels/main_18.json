@@ -1,0 +1,37 @@
+{
+  "board": {
+    "rows": 8,
+    "cols": 8
+  },
+  "maxDeploy": 2,
+  "id": "main_18",
+  "name": "主线 · 第 18 关",
+  "mainlineIndex": 18,
+  "moveLimit": 19,
+  "difficultyBand": "medium",
+  "recommendedResonance": "fire",
+  "recommendedHeroIds": [
+    "jinrui",
+    "shuangling"
+  ],
+  "defaultHeroId": "jinrui",
+  "obstacleBias": "mixed",
+  "obstacles": {
+    "iceCount": 0,
+    "chainCount": 6,
+    "boxCount": 2,
+    "portalCount": 2
+  },
+  "teaching": {
+    "forceSkillOnMove": 0,
+    "lessonKey": "thickest_regular"
+  },
+  "objectives": [
+    {
+      "type": "clearObstacle",
+      "count": 10,
+      "label": "清除障碍",
+      "description": "清除障碍 ×10（锁 6 + 盒 2 + 门 2 对）"
+    }
+  ]
+}

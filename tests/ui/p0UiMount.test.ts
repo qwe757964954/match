@@ -227,7 +227,9 @@ describe('lose flow', () => {
     expect(main10.moveLimit).toBe(22);
     expect(main10.loseFlow).toEqual({ openBlacksmith: true, preserveProgress: true });
     expect(main10.objectives[0].bossHp).toBe(18);
-    expect(listCampaignLevels().map((level) => level.id)).toEqual([
+    const chapter1Moves = [20, 20, 21, 20, 26, 20, 19, 26, 19, 22];
+    const all = listCampaignLevels();
+    expect(all.slice(0, 10).map((level) => level.id)).toEqual([
       'main_01',
       'main_02',
       'main_03',
@@ -239,8 +241,30 @@ describe('lose flow', () => {
       'main_09',
       'main_10',
     ]);
-    const moves = [20, 20, 21, 20, 26, 20, 19, 26, 19, 22];
-    expect(listCampaignLevels().map((level) => level.moveLimit)).toEqual(moves);
+    expect(all.slice(0, 10).map((level) => level.moveLimit)).toEqual(chapter1Moves);
+    expect(all.map((level) => level.id)).toEqual([
+      'main_01',
+      'main_02',
+      'main_03',
+      'main_04',
+      'main_05',
+      'main_06',
+      'main_07',
+      'main_08',
+      'main_09',
+      'main_10',
+      'main_11',
+      'main_12',
+      'main_13',
+      'main_14',
+      'main_15',
+      'main_16',
+      'main_17',
+      'main_18',
+      'main_19',
+      'main_20',
+    ]);
+    expect(all.slice(10).map((level) => level.moveLimit)).toEqual([22, 21, 26, 20, 21, 19, 19, 19, 20, 21]);
   });
 });
 

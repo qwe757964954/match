@@ -21,11 +21,15 @@ export interface DefeatFlowResult {
  * 关卡 loseFlow.openBlacksmith，或 ProgressRules 首败铁匠关，且尚未使用时，结算后开铁匠。
  */
 export function resolveDefeatFlow(progress: PlayerProgressSnapshot, level?: LevelConfig | null): DefeatFlowResult {
+  const frostLord =
+    !!level?.loseFlow?.openBlacksmith && level.mainlineIndex === 20;
   const levelOffers =
     !!level?.loseFlow?.openBlacksmith &&
     (level.mainlineIndex == null || level.mainlineIndex === progress.mainlineStage);
   const ruleOffers = shouldShowBlacksmithOverlay(progress.mainlineStage, progress.firstDefeatBlacksmithUsed, true);
-  const openBlacksmith = (levelOffers || ruleOffers) && !progress.firstDefeatBlacksmithUsed;
+  const openBlacksmith = frostLord
+    ? !progress.frostLordBlacksmithUsed
+    : (levelOffers || ruleOffers) && !progress.firstDefeatBlacksmithUsed;
   return {
     mainlineStage: progress.mainlineStage,
     level: progress.level,
@@ -41,7 +45,16 @@ export function resolveDefeatFlow(progress: PlayerProgressSnapshot, level?: Leve
 }
 
 /** 铁匠浮层关闭后只记下“首败赠送已用”，资源与关卡进度不动。 */
-export function withSmithOfferConsumed(progress: PlayerProgressSnapshot): PlayerProgressSnapshot {
+export function withSmithOfferConsumed(
+  progress: PlayerProgressSnapshot,
+  level?: LevelConfig | null,
+): PlayerProgressSnapshot {
+  if (level?.mainlineIndex === 20) {
+    return {
+      ...progress,
+      frostLordBlacksmithUsed: true,
+    };
+  }
   return {
     ...progress,
     firstDefeatBlacksmithUsed: true,

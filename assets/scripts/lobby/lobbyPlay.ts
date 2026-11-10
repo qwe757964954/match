@@ -10,13 +10,13 @@ import { P0_TAB_ORDER, P0_TABS, heroCardSprite, levelNodeSprite, tabSprite } fro
 import layout from '../ui/p0Layout.json';
 import campSprites from '../ui/campSpriteIndex.json';
 import type { LobbyTabId } from './SceneNames';
-import { briefingObjectiveText, campaignChapterName, getCampaignLevel, heroResonanceShort, levelDeployCount, listCampaignLevels } from './campaignLevels';
+import { briefingObjectiveText, campaignChapterName, getCampaignLevel, heroResonanceShort, levelDeployCount, listCampaignChapterLevels, listCampaignLevels } from './campaignLevels';
 import { visualForLevel } from '../ui/levelNodeVisual';
 import type { RunState } from './runRoute';
 import { selectLevel } from './runRoute';
 
 /**
- * 冒险章可玩数据：节点读 main_01–main_10，章底是章 1 营地地图。
+ * 冒险章可玩数据：第 1–10 关营地初章，第 11–20 关霜原，复用 10 个节点槽。
  * Boss 皮只跟关卡索引 kind。main_01 的训练木人仍算当前关，不画 Boss 节点。
  */
 export const ADVENTURE_CHAPTER_BG = 'bg_adventure_ch1.jpg';
@@ -105,14 +105,15 @@ export type CampBuildingAction =
   | { type: 'toast'; text: string }
   | { type: 'upgradeBarracks' }
   | { type: 'openHeroTab' }
-  | { type: 'openBlacksmith' };
+  | { type: 'openBlacksmith' }
+  | { type: 'openWarehouse' }
+  | { type: 'openPalace' };
 
 export const BARRACKS_VISIT_TOAST = '先升兵营';
+export const SHORT_CAMP_TOAST = '先回营地';
 
 export const CLOSED_BUILDING_PREVIEW: Record<string, string> = {
-  Building_MainHall: '未开放：营地等级',
   Building_Tavern: '未开放：委托与招募',
-  Building_Warehouse: '未开放：建材与图鉴',
 };
 
 export interface CampBuildingView {
@@ -161,8 +162,12 @@ export interface TabBarItem {
   caption: string;
 }
 
+export function chapterPadCaption(mainlineStage = 1): string {
+  return campaignChapterName(mainlineStage);
+}
+
 export function buildAdventureNodes(progressStage: number): AdventureNodeView[] {
-  return listCampaignLevels().map((level) => {
+  return listCampaignChapterLevels(progressStage).map((level) => {
     const visual = visualForLevel({
       mainlineIndex: level.mainlineIndex,
       progressStage,
@@ -194,6 +199,9 @@ export function adventureNodeBlockedToast(state: RunState, levelId: string): str
   if (state.progress.pendingBarracksOnly) {
     return BARRACKS_VISIT_TOAST;
   }
+  if (state.progress.pendingShortCamp) {
+    return SHORT_CAMP_TOAST;
+  }
   const view = buildAdventureNodes(state.progress.mainlineStage).find((node) => node.levelId === levelId);
   if (!view || view.enterable) {
     return null;
@@ -205,9 +213,13 @@ export function adventureNodeBlockedToast(state: RunState, levelId: string): str
 export function resolveLobbyTab(
   pendingBarracksOnly: boolean,
   tab: LobbyTabId,
+  pendingShortCamp: PlayerProgressSnapshot['pendingShortCamp'] = null,
 ): { tab: LobbyTabId; toast: string | null } {
   if (pendingBarracksOnly && tab !== 'camp') {
     return { tab: 'camp', toast: BARRACKS_VISIT_TOAST };
+  }
+  if (pendingShortCamp && tab !== 'camp') {
+    return { tab: 'camp', toast: SHORT_CAMP_TOAST };
   }
   return { tab, toast: null };
 }
@@ -284,13 +296,34 @@ export function blacksmithLockText(mainlineStage: number): string | null {
 
 export function resolveCampBuildingClick(
   nodeName: string,
-  progress: Pick<PlayerProgressSnapshot, 'pendingBarracksOnly' | 'barracksTutorialDone' | 'mainlineStage'>,
+  progress: Pick<
+    PlayerProgressSnapshot,
+    'pendingBarracksOnly' | 'barracksTutorialDone' | 'mainlineStage' | 'pendingShortCamp' | 'pendingBarracksLevelUp'
+  >,
 ): CampBuildingAction {
   if (progress.pendingBarracksOnly) {
     if (nodeName === 'Building_Barracks') {
       return { type: 'upgradeBarracks' };
     }
     return { type: 'toast', text: BARRACKS_VISIT_TOAST };
+  }
+  if (progress.pendingShortCamp === 'warehouse') {
+    if (nodeName === 'Building_Barracks') {
+      return { type: 'upgradeBarracks' };
+    }
+    if (nodeName === 'Building_Warehouse') {
+      return { type: 'openWarehouse' };
+    }
+    return { type: 'toast', text: SHORT_CAMP_TOAST };
+  }
+  if (progress.pendingShortCamp === 'palace') {
+    if (nodeName === 'Building_MainHall') {
+      return { type: 'openPalace' };
+    }
+    if (nodeName === 'Building_Warehouse') {
+      return { type: 'openWarehouse' };
+    }
+    return { type: 'toast', text: SHORT_CAMP_TOAST };
   }
   if (nodeName === 'Building_Barracks') {
     return { type: 'openHeroTab' };
@@ -302,6 +335,12 @@ export function resolveCampBuildingClick(
     }
     return { type: 'openBlacksmith' };
   }
+  if (nodeName === 'Building_Warehouse') {
+    return { type: 'openWarehouse' };
+  }
+  if (nodeName === 'Building_MainHall') {
+    return { type: 'openPalace' };
+  }
   const preview = CLOSED_BUILDING_PREVIEW[nodeName];
   if (preview) {
     return { type: 'toast', text: preview };
@@ -309,13 +348,40 @@ export function resolveCampBuildingClick(
   return { type: 'toast', text: '未开放' };
 }
 
+export function warehouseLightView(progress: PlayerProgressSnapshot): { title: string; lines: string[] } {
+  return {
+    title: '仓库',
+    lines: [
+      `木材 ${progress.wood}`,
+      `矿石 ${progress.ore}`,
+      `符文 ${progress.rune ?? 0}`,
+      '每日材料本（未开放）',
+    ],
+  };
+}
+
+export function palaceLightView(progress: PlayerProgressSnapshot): { title: string; lines: string[] } {
+  return {
+    title: '主殿',
+    lines: [
+      `营地等级 ${progress.level}`,
+      `主殿等级 ${progress.palaceLevel ?? 0}`,
+      '战力上限随营地等级提升',
+      `符文 ${progress.rune ?? 0}`,
+    ],
+  };
+}
+
 export function buildCampBuildings(
   mainlineStage = 1,
-  progress: Pick<PlayerProgressSnapshot, 'pendingBarracksOnly'> | null = null,
+  progress: Pick<PlayerProgressSnapshot, 'pendingBarracksOnly' | 'pendingShortCamp' | 'pendingBarracksLevelUp'> | null = null,
 ): CampBuildingView[] {
   const colors = layout.buildingColors as Record<string, string>;
-  const pending = !!progress?.pendingBarracksOnly;
-  const snapshot = { pendingBarracksOnly: pending } as PlayerProgressSnapshot;
+  const snapshot = {
+    pendingBarracksOnly: !!progress?.pendingBarracksOnly,
+    pendingShortCamp: progress?.pendingShortCamp ?? null,
+    pendingBarracksLevelUp: !!progress?.pendingBarracksLevelUp,
+  } as PlayerProgressSnapshot;
   return (layout.buildings as [string, number, number][]).map(([nodeName, x, y]) => {
     const barracksLock = barracksOnlyLockText(nodeName, snapshot);
     const smithLock = nodeName === 'Building_Blacksmith' ? blacksmithLockText(mainlineStage) : null;
@@ -334,7 +400,7 @@ export function buildCampBuildings(
       color: colors[nodeName] ?? CHAPTER_PAD.color,
       locked: lockText !== null || !interactive,
       lockText,
-      upgradeText: nodeName === 'Building_Barracks' && snapshot.pendingBarracksOnly ? '升 1 级' : null,
+      upgradeText: nodeName === 'Building_Barracks' && (snapshot.pendingBarracksOnly || snapshot.pendingBarracksLevelUp) ? '升 1 级' : null,
     };
   });
 }
