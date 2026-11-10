@@ -1,7 +1,9 @@
-M0 Prefab 占位目录。在 Creator 中按 `assets/scenes/SCENE_HIERARCHY.md` 搭好后另存为：
+# 预制体
 
-- lobby/HeaderBar.prefab
-- lobby/BottomTabBar.prefab
-- lobby/CampPanel.prefab
-- hero-select/HeroCard.prefab
-- battle/BattleHUD.prefab
+界面预制体已改放到 Asset Bundle 目录：
+
+- `assets/bundles/lobby/LobbyView.prefab`
+- `assets/bundles/hero/HeroSelectView.prefab`
+- `assets/bundles/battle/BattleView.prefab`
+
+这里原先规划的 HeaderBar / TabBar 等细拆预制体尚未做，本轮先按整页界面拆包。

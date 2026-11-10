@@ -1,5 +1,8 @@
 # 场景节点命名（对照效果图 battle / camp / select）
 
+运行入口是单场景 `assets/scenes/Main.scene`。大厅 / 选将 / 对局分别是 Bundle `lobby` / `hero` / `battle` 里的预制体 `LobbyView` / `HeroSelectView` / `BattleView`，由 `SceneRouter` 在 `ViewRoot` 下加载。下面的 Lobby / HeroSelect / Battle 层级仍适用于对应预制体（以及对照用的旧场景文件）。
+
+
 P0 切图在 `assets/textures/ui/`。营地天空和五栋立牌在 `assets/textures/camp/`。三个场景都有隐藏节点 `P0SpriteRefs`（子节点名即文件名），运行时按文件名把 SpriteFrame 赋到下面这些节点。顶栏只有等级 / 木材 / 矿石。
 
 主路径：冒险页 `LevelNode_*` → 选人确认 → `Battle`。棋盘用 `assets/textures/gems` 与 `assets/textures/obstacles`。目标达成走 `presentVictory()`（`ui_settle_title_win`，当前关推进主线）；步数耗尽走 `presentDefeat()`（`ui_settle_title_lose`）→ `Btn_ToUpgrade` 打开 `Overlay_Blacksmith`。第 10 关 `loseFlow`（且 `ProgressRules` 首败铁匠）不改主线进度、等级、木材、矿石。

@@ -312,10 +312,11 @@ export class BattleHudController extends Component {
 
 
   private paintBattleBg(): void {
-    const canvas = this.node.parent;
+    const host = this.node.parent;
     const bg =
       this.node.getChildByName('BattleBg') ??
-      canvas?.getChildByName('bg') ??
+      host?.getChildByName('bg') ??
+      host?.parent?.getChildByName('bg') ??
       null;
     if (!bg) {
       return;
