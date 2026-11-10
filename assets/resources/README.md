@@ -4,7 +4,7 @@ Cocos Creator 内置的默认 Asset Bundle（目录名必须是 assets/resources
 
 本包放需要跨界面共享、或可按路径动态加载的资源：
 
-- configs/ 关卡、英雄、技能、建筑表
+- configs/ 关卡、英雄、技能表
 - textures/ 界面切图、营地立牌、棋盘宝石与障碍、提示特效
 - audio/ 消除、连锁、落子音效
 

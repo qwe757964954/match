@@ -30,13 +30,13 @@ describe('P0 UI mount', () => {
           if (entry.isDirectory()) {
             return readTree(full);
           }
-          if (!/\.(ts|json|scene)$/.test(entry.name)) {
+          if (!/\.(ts|json|scene|prefab)$/.test(entry.name)) {
             return '';
           }
           return fs.readFileSync(full, 'utf8');
         })
         .join('\n');
-    const blob = ['assets/resources/configs', 'assets/scripts', 'assets/scenes'].map((rel) => readTree(path.join(root, rel))).join('\n');
+    const blob = ['assets/resources/configs', 'assets/scripts', 'assets/scenes', 'assets/bundles'].map((rel) => readTree(path.join(root, rel))).join('\n');
     expect(blob).not.toMatch(/炽蕊|织蓝/);
     expect(blob).toContain('烬蕊');
   });
@@ -244,16 +244,21 @@ describe('lose flow', () => {
   });
 });
 
-describe('scenes reference P0 sprites', () => {
+describe('view prefabs reference P0 sprites', () => {
   it('compresses script uuids the way Creator 3.8 scenes do', () => {
     expect(compressUuid('5372d6f5-721e-43f6-b004-d30da1c8a9a0', false)).toBe('5372db1ch5D9rAE0w2hyKmg');
   });
 
-  it('points Lobby, HeroSelect, and Battle at the polished frames', () => {
+  it('points lobby, hero, and battle views at the polished frames', () => {
     const lobbyMeta = JSON.parse(fs.readFileSync(path.join(root, 'assets/scripts/lobby/LobbyShell.ts.meta'), 'utf8'));
     const lobbyCid = compressUuid(lobbyMeta.uuid, false);
-    for (const sceneName of ['Lobby.scene', 'HeroSelect.scene', 'Battle.scene']) {
-      const text = fs.readFileSync(path.join(root, 'assets/scenes', sceneName), 'utf8');
+    const views = [
+      'assets/bundles/lobby/LobbyView.prefab',
+      'assets/bundles/hero/HeroSelectView.prefab',
+      'assets/bundles/battle/BattleView.prefab',
+    ];
+    for (const viewPath of views) {
+      const text = fs.readFileSync(path.join(root, viewPath), 'utf8');
       const scene = JSON.parse(text);
       expect(Array.isArray(scene)).toBe(true);
       for (const file of Object.keys(spriteIndex)) {
@@ -265,16 +270,16 @@ describe('scenes reference P0 sprites', () => {
       }
       expect(text).not.toMatch(/金币|能量/);
     }
-    const lobby = fs.readFileSync(path.join(root, 'assets/scenes/Lobby.scene'), 'utf8');
+    const lobby = fs.readFileSync(path.join(root, 'assets/bundles/lobby/LobbyView.prefab'), 'utf8');
     expect(lobby).toContain(lobbyCid);
     expect(lobby).toContain(spriteIndex['icon_res_ore.png'].spriteFrame);
     expect(lobby).toContain(spriteIndex['ui_tab_camp_on.png'].spriteFrame);
-    const battle = fs.readFileSync(path.join(root, 'assets/scenes/Battle.scene'), 'utf8');
+    const battle = fs.readFileSync(path.join(root, 'assets/bundles/battle/BattleView.prefab'), 'utf8');
     expect(battle).toContain(spriteIndex['ui_settle_title_lose.png'].spriteFrame);
     expect(battle).toContain(spriteIndex['ui_hint_collect_flame.png'].spriteFrame);
     expect(battle).toContain(spriteIndex['icon_drop_ore.png'].spriteFrame);
     expect(battle).toContain(spriteIndex['ui_panel_smith.png'].spriteFrame);
-    const hero = fs.readFileSync(path.join(root, 'assets/scenes/HeroSelect.scene'), 'utf8');
+    const hero = fs.readFileSync(path.join(root, 'assets/bundles/hero/HeroSelectView.prefab'), 'utf8');
     expect(hero).toContain(spriteIndex['ui_card_hero_locked.png'].spriteFrame);
     expect(hero).toContain(spriteIndex['ui_btn_smith_go.png'].spriteFrame);
     expect(hero).toContain(spriteIndex['ui_btn_smith_skip.png'].spriteFrame);

@@ -16,7 +16,7 @@
 
 ## 2. 前端改进与优化
 
-场景名：`Lobby` / `HeroSelect` / `Battle`。`SceneRouter` 把 `director.loadScene` 推迟到本帧结束，避免点击回调里拆掉 Camera。保持这个顺序。
+运行入口是单场景 `Main`。大厅 / 选将 / 对局是 Bundle 预制体 `LobbyView` / `HeroSelectView` / `BattleView`，由 `SceneRouter` 在 `ViewRoot` 下加载；切界面放到本帧结束，避免点击回调里拆掉 Camera。
 
 ### 包体与分包
 

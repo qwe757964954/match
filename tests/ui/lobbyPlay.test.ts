@@ -72,7 +72,7 @@ const CHAPTER_NODE_SLOTS = [
 ] as const;
 
 function loadLobby(): SceneObj[] {
-  return JSON.parse(fs.readFileSync(path.join(root, 'assets/scenes/Lobby.scene'), 'utf8')) as SceneObj[];
+  return JSON.parse(fs.readFileSync(path.join(root, 'assets/bundles/lobby/LobbyView.prefab'), 'utf8')) as SceneObj[];
 }
 
 function findNode(scene: SceneObj[], name: string): SceneObj {
@@ -309,10 +309,10 @@ describe('lobby tabs, camp, and hero roster', () => {
   });
 });
 
-describe('Lobby scene shell', () => {
+describe('Lobby view shell', () => {
   it('bakes the chapter map under the ten level nodes and a sky camp of standees', () => {
     const scene = loadLobby();
-    const text = fs.readFileSync(path.join(root, 'assets/scenes/Lobby.scene'), 'utf8');
+    const text = fs.readFileSync(path.join(root, 'assets/bundles/lobby/LobbyView.prefab'), 'utf8');
     expect(text).not.toMatch(/bigmap|Demo3\.8|chapter_map|map_bg/);
     expect(findNode(scene, 'Panel_Adventure')._active).toBe(false);
     expect(findNode(scene, 'Panel_Camp')._active).toBe(true);

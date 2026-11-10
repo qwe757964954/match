@@ -115,9 +115,6 @@ const OBSTACLE_FILES = [
   'obs_portal.png',
   'obs_portal_a.png',
   'obs_portal_b.png',
-  'obstacle_portal.png',
-  'obstacle_portal_a.png',
-  'obstacle_portal_b.png',
 ] as const;
 
 describe('board sprites', () => {
@@ -560,8 +557,8 @@ describe('settlement route', () => {
     expect(skillActionForHero('shuangling')).toEqual({ type: 'breakObstacle', obstacle: 'ice' });
   });
 
-  it('mounts board frames on the battle scene and drives settlement from the session', () => {
-    const battle = fs.readFileSync(path.join(root, 'assets/scenes/Battle.scene'), 'utf8');
+  it('mounts board frames on the battle view and drives settlement from the session', () => {
+    const battle = fs.readFileSync(path.join(root, 'assets/bundles/battle/BattleView.prefab'), 'utf8');
     expect(battle).toContain('TileRoot');
     expect(battle).toContain('Tile_0_0');
     expect(battle).toContain('BoardSpriteRefs');
@@ -610,7 +607,7 @@ describe('settlement route', () => {
     expect(hud).toContain('this.presentVictory()');
     expect(hud).toContain("state.status === 'lose'");
     expect(hud).toContain('this.presentDefeat()');
-    const lobby = fs.readFileSync(path.join(root, 'assets/scenes/Lobby.scene'), 'utf8');
+    const lobby = fs.readFileSync(path.join(root, 'assets/bundles/lobby/LobbyView.prefab'), 'utf8');
     expect(lobby).not.toMatch(/bigmap|chapter_map|map_bg/);
   });
 });
