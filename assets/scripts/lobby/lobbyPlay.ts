@@ -8,7 +8,7 @@ import { P0_TAB_ORDER, P0_TABS, heroCardSprite, levelNodeSprite, tabSprite } fro
 import layout from '../ui/p0Layout.json';
 import campSprites from '../ui/campSpriteIndex.json';
 import type { LobbyTabId } from './SceneNames';
-import { campaignChapterName, listCampaignLevels } from './campaignLevels';
+import { briefingObjectiveText, campaignChapterName, getCampaignLevel, levelDeployCount, listCampaignLevels } from './campaignLevels';
 import { visualForLevel } from '../ui/levelNodeVisual';
 import type { RunState } from './runRoute';
 import { selectLevel } from './runRoute';
@@ -85,11 +85,35 @@ export function campCaptionOffset(file: string): number {
 export interface AdventureNodeView {
   levelId: string;
   mainlineIndex: number;
+  name: string;
   nodeName: string;
   visual: LevelNodeVisual;
   sprite: string;
   enterable: boolean;
 }
+
+export interface LevelBriefingView {
+  levelId: string;
+  name: string;
+  mainlineIndex: number;
+  objective: string;
+  moves: number;
+  deployCount: number;
+}
+
+export type CampBuildingAction =
+  | { type: 'toast'; text: string }
+  | { type: 'upgradeBarracks' }
+  | { type: 'openHeroTab' }
+  | { type: 'openBlacksmith' };
+
+export const BARRACKS_VISIT_TOAST = '先升兵营';
+
+export const CLOSED_BUILDING_PREVIEW: Record<string, string> = {
+  Building_MainHall: '未开放：营地等级',
+  Building_Tavern: '未开放：委托与招募',
+  Building_Warehouse: '未开放：建材与图鉴',
+};
 
 export interface CampBuildingView {
   nodeName: string;
@@ -134,6 +158,7 @@ export function buildAdventureNodes(progressStage: number): AdventureNodeView[] 
     return {
       levelId: level.id,
       mainlineIndex: level.mainlineIndex,
+      name: level.name,
       nodeName: `LevelNode_${level.id}`,
       visual,
       sprite: levelNodeSprite(visual),
@@ -142,13 +167,63 @@ export function buildAdventureNodes(progressStage: number): AdventureNodeView[] 
   });
 }
 
-/** 点节点：锁关留在大厅；当前 / 已通 / 当前 Boss 带上关卡 id 进选将。 */
+/** 锁关提示：通过上一关解锁。 */
+export function lockedStageUnlockToast(mainlineIndex: number): string | null {
+  const need = mainlineIndex - 1;
+  if (need < 1) {
+    return null;
+  }
+  return `通过第 ${need} 关解锁`;
+}
+
+/** 点节点被挡时的提示；可进则 null。强制访营优先生效。 */
+export function adventureNodeBlockedToast(state: RunState, levelId: string): string | null {
+  if (state.progress.pendingBarracksOnly) {
+    return BARRACKS_VISIT_TOAST;
+  }
+  const view = buildAdventureNodes(state.progress.mainlineStage).find((node) => node.levelId === levelId);
+  if (!view || view.enterable) {
+    return null;
+  }
+  return lockedStageUnlockToast(view.mainlineIndex);
+}
+
+/** 强制访营期间离开营地 Tab 则挡回营地。 */
+export function resolveLobbyTab(
+  pendingBarracksOnly: boolean,
+  tab: LobbyTabId,
+): { tab: LobbyTabId; toast: string | null } {
+  if (pendingBarracksOnly && tab !== 'camp') {
+    return { tab: 'camp', toast: BARRACKS_VISIT_TOAST };
+  }
+  return { tab, toast: null };
+}
+
+/** 点节点：强制访营或锁关留在大厅；当前 / 已通 / 当前 Boss 带上关卡 id 进选将。 */
 export function openAdventureNode(state: RunState, levelId: string): RunState {
+  if (adventureNodeBlockedToast(state, levelId)) {
+    return state;
+  }
   const view = buildAdventureNodes(state.progress.mainlineStage).find((node) => node.levelId === levelId);
   if (!view?.enterable) {
     return state;
   }
   return selectLevel(state, levelId);
+}
+
+export function levelBriefingView(levelId: string): LevelBriefingView | null {
+  const level = getCampaignLevel(levelId);
+  if (!level) {
+    return null;
+  }
+  return {
+    levelId: level.id,
+    name: level.name,
+    mainlineIndex: level.mainlineIndex,
+    objective: briefingObjectiveText(level),
+    moves: level.moveLimit,
+    deployCount: levelDeployCount(level),
+  };
 }
 
 export function deployTargetLevelId(mainlineStage: number): string | null {
@@ -186,11 +261,39 @@ export function upgradeNeedLine(
   return `升级需 木材 ${cost.wood} · 矿石 ${cost.ore}`;
 }
 
+/** 通关第 10 关后（mainlineStage > 10）才从营地打开铁匠。 */
 export function blacksmithLockText(mainlineStage: number): string | null {
-  if (mainlineStage >= ProgressRules.firstDefeatBlacksmithStage) {
+  if (mainlineStage > ProgressRules.firstDefeatBlacksmithStage) {
     return null;
   }
-  return '第10关后开启';
+  return '通关第10关解锁';
+}
+
+export function resolveCampBuildingClick(
+  nodeName: string,
+  progress: Pick<PlayerProgressSnapshot, 'pendingBarracksOnly' | 'barracksTutorialDone' | 'mainlineStage'>,
+): CampBuildingAction {
+  if (progress.pendingBarracksOnly) {
+    if (nodeName === 'Building_Barracks') {
+      return { type: 'upgradeBarracks' };
+    }
+    return { type: 'toast', text: BARRACKS_VISIT_TOAST };
+  }
+  if (nodeName === 'Building_Barracks') {
+    return { type: 'openHeroTab' };
+  }
+  if (nodeName === 'Building_Blacksmith') {
+    const lock = blacksmithLockText(progress.mainlineStage);
+    if (lock) {
+      return { type: 'toast', text: lock };
+    }
+    return { type: 'openBlacksmith' };
+  }
+  const preview = CLOSED_BUILDING_PREVIEW[nodeName];
+  if (preview) {
+    return { type: 'toast', text: preview };
+  }
+  return { type: 'toast', text: '未开放' };
 }
 
 export function buildCampBuildings(

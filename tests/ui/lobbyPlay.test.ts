@@ -10,17 +10,21 @@ import {
   CHAPTER_PAD,
   CAMP_BUILDING_ART,
   CAMP_SKY_ART,
+  adventureNodeBlockedToast,
   buildAdventureNodes,
   buildCampBuildings,
   buildHeroRoster,
   campCaptionOffset,
   deployTargetLevelId,
+  levelBriefingView,
   upgradeNeedLine,
   openAdventureNode,
   panelActive,
+  resolveCampBuildingClick,
+  resolveLobbyTab,
   tabBarItems,
 } from '../../assets/scripts/lobby/lobbyPlay';
-import { confirmDeploy, createRun } from '../../assets/scripts/lobby/runRoute';
+import { confirmDeploy, createRun, requestLobbyLanding, resolveLobbyLanding } from '../../assets/scripts/lobby/runRoute';
 import layout from '../../assets/scripts/ui/p0Layout.json';
 import spriteIndex from '../../assets/scripts/ui/p0SpriteIndex.json';
 import campSprites from '../../assets/scripts/ui/campSpriteIndex.json';
@@ -373,7 +377,7 @@ describe('Lobby scene shell', () => {
     expect(child(scene, findNode(scene, 'P0SpriteRefs'), CAMP_SKY_ART)).toBeTruthy();
     expect(scene.some((obj) => obj._name === 'Btn_Battle')).toBe(false);
     expect(text).not.toContain('等级 8 · 木材 1200 · 矿石 340');
-    expect(text).toContain('第10关后开启');
+    expect(text).toContain('通关第10关解锁');
     expect(scene.filter((obj) => obj.__type__ === 'cc.Label' && obj._string === '出战')).toHaveLength(1);
     const levelPill = findNode(scene, 'Pill_level');
     expect(child(scene, levelPill, 'KindLabel')).toBeTruthy();
@@ -418,5 +422,76 @@ describe('Lobby scene shell', () => {
     expect(spriteOf(scene, child(scene, findNode(scene, 'Tab_adventure'), 'Icon')!)?._spriteFrame?.__uuid__).toBe(
       frame('ui_tab_adventure_off.png'),
     );
+  });
+});
+
+describe('lobby gate, landing, buildings, and briefing', () => {
+  it('blocks adventure tabs and enterable stages during forced barracks visit', () => {
+    const progress = { ...createDefaultProgress(), mainlineStage: 4, pendingBarracksOnly: true };
+    const state = createRun(progress);
+    expect(openAdventureNode(state, 'main_04')).toBe(state);
+    expect(adventureNodeBlockedToast(state, 'main_04')).toBe('先升兵营');
+    expect(adventureNodeBlockedToast(state, 'main_06')).toBe('先升兵营');
+    expect(resolveLobbyTab(true, 'adventure')).toEqual({ tab: 'camp', toast: '先升兵营' });
+    expect(resolveLobbyTab(true, 'hero')).toEqual({ tab: 'camp', toast: '先升兵营' });
+    expect(resolveLobbyTab(true, 'camp')).toEqual({ tab: 'camp', toast: null });
+    expect(resolveLobbyTab(false, 'adventure')).toEqual({ tab: 'adventure', toast: null });
+  });
+
+  it('toasts the previous-stage unlock requirement for a locked node', () => {
+    const state = createRun({ ...createDefaultProgress(), mainlineStage: 5 });
+    expect(adventureNodeBlockedToast(state, 'main_06')).toBe('通过第 5 关解锁');
+    expect(adventureNodeBlockedToast(state, 'main_10')).toBe('通过第 9 关解锁');
+    expect(adventureNodeBlockedToast(state, 'main_05')).toBeNull();
+    expect(adventureNodeBlockedToast(state, 'main_03')).toBeNull();
+    expect(adventureNodeBlockedToast(state, 'missing')).toBeNull();
+    expect(openAdventureNode(state, 'main_06')).toBe(state);
+  });
+
+  it('lands on adventure by default, camp only for forced visit or 回营地', () => {
+    const fresh = createRun();
+    expect(resolveLobbyLanding(fresh)).toEqual({ tab: 'adventure', next: { ...fresh, lobbyLanding: 'adventure' } });
+    const fromCampBtn = requestLobbyLanding(fresh, 'camp');
+    expect(resolveLobbyLanding(fromCampBtn).tab).toBe('camp');
+    expect(resolveLobbyLanding(fromCampBtn).next.lobbyLanding).toBe('adventure');
+    const pending = createRun({ ...createDefaultProgress(), pendingBarracksOnly: true });
+    expect(resolveLobbyLanding(requestLobbyLanding(pending, 'adventure')).tab).toBe('camp');
+  });
+
+  it('routes camp building taps: toast, barracks, and smith', () => {
+    const pending = { ...createDefaultProgress(), pendingBarracksOnly: true, mainlineStage: 4 };
+    expect(resolveCampBuildingClick('Building_Barracks', pending)).toEqual({ type: 'upgradeBarracks' });
+    expect(resolveCampBuildingClick('Building_Tavern', pending)).toEqual({ type: 'toast', text: '先升兵营' });
+    expect(resolveCampBuildingClick('Building_MainHall', pending)).toEqual({ type: 'toast', text: '先升兵营' });
+    const after = { ...createDefaultProgress(), barracksTutorialDone: true, pendingBarracksOnly: false, mainlineStage: 4 };
+    expect(resolveCampBuildingClick('Building_Barracks', after)).toEqual({ type: 'openHeroTab' });
+    expect(resolveCampBuildingClick('Building_MainHall', after)).toEqual({ type: 'toast', text: '未开放：营地等级' });
+    expect(resolveCampBuildingClick('Building_Tavern', after)).toEqual({ type: 'toast', text: '未开放：委托与招募' });
+    expect(resolveCampBuildingClick('Building_Warehouse', after)).toEqual({ type: 'toast', text: '未开放：建材与图鉴' });
+    expect(resolveCampBuildingClick('Building_Blacksmith', after)).toEqual({ type: 'toast', text: '通关第10关解锁' });
+    const atTen = { ...after, mainlineStage: 10 };
+    expect(resolveCampBuildingClick('Building_Blacksmith', atTen)).toEqual({ type: 'toast', text: '通关第10关解锁' });
+    const clearedTen = { ...after, mainlineStage: 11 };
+    expect(resolveCampBuildingClick('Building_Blacksmith', clearedTen)).toEqual({ type: 'openBlacksmith' });
+  });
+
+  it('builds a level briefing without resonance and labels nodes with the config name', () => {
+    const nodes = buildAdventureNodes(1);
+    expect(nodes[0]).toMatchObject({ levelId: 'main_01', name: '主线 · 第 1 关', mainlineIndex: 1 });
+    const first = levelBriefingView('main_01');
+    expect(first).toMatchObject({
+      name: '主线 · 第 1 关',
+      moves: 20,
+      deployCount: 1,
+    });
+    expect(first?.objective).toContain('收集火焰');
+    expect(JSON.stringify(first)).not.toMatch(/共鸣|推荐/);
+    const boss = levelBriefingView('main_03');
+    expect(boss).toMatchObject({ moves: 21, deployCount: 1 });
+    expect(boss?.objective).toContain('击败营地入侵者');
+    expect(boss?.objective).not.toContain('HP');
+    const late = levelBriefingView('main_08');
+    expect(late).toMatchObject({ deployCount: 2, moves: 26 });
+    expect(levelBriefingView('missing')).toBeNull();
   });
 });

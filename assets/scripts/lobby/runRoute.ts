@@ -8,6 +8,8 @@ import { resolveDefeatFlow, withSmithOfferConsumed } from './DefeatFlow';
 
 export type RunPhase = 'lobby' | 'heroSelect' | 'battle' | 'settleLose' | 'settleWin' | 'smith';
 
+export type LobbyLanding = 'adventure' | 'camp';
+
 export interface RunState {
   phase: RunPhase;
   levelId: string | null;
@@ -21,6 +23,8 @@ export interface RunState {
   clearNarrative: string | null;
   /** 关 10 通关铁匠叙事标记（本局结算展示用）。 */
   smithNarrative: boolean;
+  /** 进大厅落在哪一 Tab。强制访营会覆盖为营地；用完后清回冒险。 */
+  lobbyLanding: LobbyLanding;
 }
 
 export function createRun(progress: PlayerProgressSnapshot = createDefaultProgress()): RunState {
@@ -33,6 +37,7 @@ export function createRun(progress: PlayerProgressSnapshot = createDefaultProgre
     forceCamp: null,
     clearNarrative: null,
     smithNarrative: false,
+    lobbyLanding: 'adventure',
   };
 }
 
@@ -156,6 +161,17 @@ export function finishBarracksTutorial(state: RunState): RunState {
     smithNarrative: false,
     settleTitle: null,
   };
+}
+
+/** 下次进大厅落在营地或冒险。强制访营仍优先生效。 */
+export function requestLobbyLanding(state: RunState, landing: LobbyLanding): RunState {
+  return { ...state, lobbyLanding: landing };
+}
+
+/** 进大厅时的 Tab：强制访营或结算「回营地」落营地，其余走冒险。 */
+export function resolveLobbyLanding(state: RunState): { tab: LobbyLanding; next: RunState } {
+  const tab: LobbyLanding = state.progress.pendingBarracksOnly || state.lobbyLanding === 'camp' ? 'camp' : 'adventure';
+  return { tab, next: { ...state, lobbyLanding: 'adventure' } };
 }
 
 let current = createRun();

@@ -3,7 +3,7 @@ import { applySprite, bindTap, captureSpriteLibrary, ensureLabel, ensureNode, un
 import layout from '../ui/p0Layout.json';
 import { P0_SMITH, P0_SPRITE_LIB_NODE } from '../ui/p0UiMap';
 import { SceneRouter } from './SceneRouter';
-import { commitRun, dismissSmith, getRun } from './runRoute';
+import { commitRun, dismissSmith, getRun, requestLobbyLanding } from './runRoute';
 
 const { ccclass, property } = _decorator;
 
@@ -21,6 +21,8 @@ export class BlacksmithOverlay extends Component {
 
   /** 首败赠送：关闭后回大厅或再战，不改关卡进度与资源。 */
   fromDefeat = false;
+  /** 营地建筑打开：跳过/开战都留在大厅，不直接进对局。 */
+  fromLobby = false;
 
   private wired = false;
 
@@ -35,11 +37,20 @@ export class BlacksmithOverlay extends Component {
 
   showFromDefeat(): void {
     this.fromDefeat = true;
+    this.fromLobby = false;
     this.node.active = true;
     this.mount();
   }
 
   show(): void {
+    this.fromLobby = false;
+    this.node.active = true;
+    this.mount();
+  }
+
+  showFromLobby(): void {
+    this.fromDefeat = false;
+    this.fromLobby = true;
     this.node.active = true;
     this.mount();
   }
@@ -94,13 +105,17 @@ export class BlacksmithOverlay extends Component {
   }
 
   private finish(retry: boolean): void {
+    if (this.fromLobby) {
+      this.hide();
+      return;
+    }
     if (!this.fromDefeat) {
       this.hide();
       SceneRouter.goBattle();
       return;
     }
     const next = dismissSmith(getRun(), retry);
-    commitRun(next);
+    commitRun(retry ? next : requestLobbyLanding(next, 'adventure'));
     this.hide();
     if (retry) {
       SceneRouter.goBattle();

@@ -206,6 +206,46 @@ export function objectiveCaption(level: LevelConfig | null): string {
   return battleObjectiveText(level, initialObjectiveSnapshot(level));
 }
 
+/** 关卡浮层胜利目标：只要短标签，不要进度条或设计备注。 */
+export function briefingObjectiveText(level: LevelConfig | null): string {
+  if (!level) {
+    return '';
+  }
+  const lines: string[] = [];
+  const boss = bossObjectiveTitle(level);
+  if (boss) {
+    lines.push(boss);
+  }
+  level.objectives.forEach((objective) => {
+    if (objective.type !== 'collectElement') {
+      return;
+    }
+    const raw = (objective.label && objective.label.trim()) || objective.description || '';
+    const cut = raw.split(/[（(；;]/)[0]?.trim() ?? '';
+    if (cut) {
+      if (objective.count && !/[×xX]\s*\d+/.test(cut)) {
+        lines.push(`${cut} ×${objective.count}`);
+      } else {
+        lines.push(cut);
+      }
+    } else {
+      const noun = COLLECT_NOUN[objective.element ?? 'fire'] ?? '元素';
+      lines.push(`收集${noun} ×${objective.count ?? 0}`);
+    }
+  });
+  return lines.join('\n') || level.name;
+}
+
+export function levelDeployCount(level: LevelConfig | null): number {
+  if (!level) {
+    return 1;
+  }
+  if (level.maxDeploy && level.maxDeploy > 0) {
+    return level.maxDeploy;
+  }
+  return 1;
+}
+
 /** 直接进 Battle 场景时，用关卡表上的默认出战，而不是空编队。 */
 export function deployParty(level: LevelConfig, selectedIds: readonly string[]): string[] {
   const cap = level.maxDeploy && level.maxDeploy > 0 ? level.maxDeploy : 2;

@@ -9,7 +9,7 @@ import {
 } from '../lobby/campaignLevels';
 import { BlacksmithOverlay } from '../lobby/BlacksmithOverlay';
 import { SceneRouter } from '../lobby/SceneRouter';
-import { commitRun, getRun, loseBattle, openSmith, selectLevel, winBattle } from '../lobby/runRoute';
+import { commitRun, getRun, loseBattle, openSmith, requestLobbyLanding, selectLevel, winBattle } from '../lobby/runRoute';
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
@@ -85,9 +85,9 @@ export class BattleHudController extends Component {
     this.paintBattleBg();
     this.paintBattleChrome();
     this.refreshBattleInfo();
-    bindTap(this.pauseButton, () => SceneRouter.goLobby());
+    bindTap(this.pauseButton, () => this.goLobbyWithLanding('adventure'));
     bindTap(this.settleOverlay?.getChildByName('Btn_NextLevel') ?? null, () => this.onNextLevel());
-    bindTap(this.settleOverlay?.getChildByName('Btn_ToCamp') ?? null, () => SceneRouter.goLobby());
+    bindTap(this.settleOverlay?.getChildByName('Btn_ToCamp') ?? null, () => this.goLobbyWithLanding('camp'));
     bindTap(this.settleOverlay?.getChildByName('Btn_ToUpgrade') ?? null, () => this.onUpgrade());
     bindTap(this.node.getChildByName('Btn_Skill'), () => this.onSkill());
     bindTap(this.heroAvatarLeft, () => this.onPortrait(0));
@@ -479,14 +479,19 @@ export class BattleHudController extends Component {
     overlay.active = true;
   }
 
+  private goLobbyWithLanding(landing: 'adventure' | 'camp'): void {
+    commitRun(requestLobbyLanding(getRun(), landing));
+    SceneRouter.goLobby();
+  }
+
   private onNextLevel(): void {
     if (getRun().forceCamp) {
-      SceneRouter.goLobby();
+      this.goLobbyWithLanding('camp');
       return;
     }
     const upcoming = nextCampaignLevel(getRun().levelId);
     if (!upcoming) {
-      SceneRouter.goLobby();
+      this.goLobbyWithLanding('adventure');
       return;
     }
     const selected = selectLevel(getRun(), upcoming.id);
