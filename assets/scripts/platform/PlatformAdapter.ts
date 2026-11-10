@@ -182,9 +182,7 @@ function parseQuery(query: unknown): Record<string, string> {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
   var wx: { getLaunchOptionsSync?: () => { query?: Record<string, string> } } | undefined;
-  // eslint-disable-next-line no-var
   var tt: { getLaunchOptionsSync?: () => { query?: Record<string, string> } } | undefined;
 }
 
