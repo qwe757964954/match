@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import heroesJson from '../../assets/configs/heroes.json';
-import main01 from '../../assets/configs/levels/main_01.json';
+import heroesJson from '../../assets/resources/configs/heroes.json';
+import main01 from '../../assets/resources/configs/levels/main_01.json';
 import { createDefaultProgress } from '../../assets/scripts/platform/PlatformTypes';
 import { headerValue } from '../../assets/scripts/lobby/LobbyShell';
 import {
@@ -224,7 +224,7 @@ describe('adventure chapter nodes', () => {
     expect(CHAPTER_PAD.y).toBe(-56);
     expect(layout.levelNodes).toEqual(CHAPTER_NODE_SLOTS.map((slot) => [...slot]));
     expect(layout.levelNodeSize).toEqual([72, 72]);
-    const jpg = fs.readFileSync(path.join(root, 'assets/textures/ui/bg_adventure_ch1.jpg'));
+    const jpg = fs.readFileSync(path.join(root, 'assets/resources/textures/ui/bg_adventure_ch1.jpg'));
     expect(jpegSize(jpg)).toEqual({ width: 720, height: 960 });
     expect(spriteIndex['bg_adventure_ch1.jpg']).toMatchObject({
       width: 720,

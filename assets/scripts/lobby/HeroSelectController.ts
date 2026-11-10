@@ -1,5 +1,5 @@
 import { _decorator, Color, Component, Label, Node, UITransform, Vec3, isValid } from 'cc';
-import heroesJson from '../../configs/heroes.json';
+import heroesJson from '../../resources/configs/heroes.json';
 import { maxSelectableHeroes } from '../domain/ProgressRules';
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';

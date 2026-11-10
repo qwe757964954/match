@@ -1,4 +1,4 @@
-/** P0 切图挂点。文件名与 assets/textures/ui 一致，不含关卡数值。 */
+/** P0 切图挂点。文件名与 assets/resources/textures/ui 一致，不含关卡数值。 */
 
 export const P0_HEADER_RESOURCES = [
   { id: 'level', icon: 'icon_res_level.png', caption: '等级' },
@@ -45,7 +45,7 @@ export const P0_ELEMENT_BADGES = {
   dark: 'badge_element_dark.png',
 } as const;
 
-/** 半身/立绘。文件在 assets/textures/ui。 */
+/** 半身/立绘。文件在 assets/resources/textures/ui。 */
 export const P0_PORTRAIT: Record<string, string> = {
   jinrui: 'portrait_jinrui.png',
   shuangling: 'portrait_shuangling.png',

@@ -105,7 +105,7 @@ export class MatchFeelAudio extends Component {
   private playClip(clip: AudioClip | null, pitch: number, volume: number): void {
     if (!clip) {
       // 仍走播放入口：无 clip 时不闷声吞掉调用，便于 Creator 控制台看见缺资源
-      console.warn('[MatchFeelAudio] missing AudioClip — check assets/audio/');
+      console.warn('[MatchFeelAudio] missing AudioClip — check assets/resources/audio/');
       return;
     }
     const source = this.ensureSource();

@@ -13,7 +13,7 @@
 ## 路径
 
 - 共享仓：`hero-camp-art/sfx/`
-- 工程副本：`assets/audio/`（已放 ogg+mp3，方便 Creator 直接挂）
+- 工程副本：`assets/resources/audio/`（已放 ogg+mp3，方便 Creator 直接挂）
 
 ## 程序侧（码农前端）
 

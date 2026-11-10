@@ -1,5 +1,5 @@
-import heroesJson from '../../../configs/heroes.json';
-import skillsJson from '../../../configs/skills.json';
+import heroesJson from '../../../resources/configs/heroes.json';
+import skillsJson from '../../../resources/configs/skills.json';
 
 export interface SkillDefinition {
   id: string;

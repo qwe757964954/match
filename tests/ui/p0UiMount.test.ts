@@ -3,9 +3,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createDefaultProgress } from '../../assets/scripts/platform/PlatformTypes';
 import { ProgressRules } from '../../assets/scripts/domain/ProgressRules';
-import heroesJson from '../../assets/configs/heroes.json';
-import main01 from '../../assets/configs/levels/main_01.json';
-import main10 from '../../assets/configs/levels/main_10.json';
+import heroesJson from '../../assets/resources/configs/heroes.json';
+import main01 from '../../assets/resources/configs/levels/main_01.json';
+import main10 from '../../assets/resources/configs/levels/main_10.json';
 import { headerLine } from '../../assets/scripts/lobby/LobbyShell';
 import { resolveDefeatFlow, withSmithOfferConsumed } from '../../assets/scripts/lobby/DefeatFlow';
 import { buildHeroSelectCards } from '../../assets/scripts/lobby/heroSelectCards';
@@ -36,7 +36,7 @@ describe('P0 UI mount', () => {
           return fs.readFileSync(full, 'utf8');
         })
         .join('\n');
-    const blob = ['assets/configs', 'assets/scripts', 'assets/scenes'].map((rel) => readTree(path.join(root, rel))).join('\n');
+    const blob = ['assets/resources/configs', 'assets/scripts', 'assets/scenes'].map((rel) => readTree(path.join(root, rel))).join('\n');
     expect(blob).not.toMatch(/炽蕊|织蓝/);
     expect(blob).toContain('烬蕊');
   });
@@ -61,14 +61,14 @@ describe('P0 UI mount', () => {
 
   it('mounts every ui png, including the polished ore, lose title, and flame hint', () => {
     const onDisk = fs
-      .readdirSync(path.join(root, 'assets/textures/ui'))
+      .readdirSync(path.join(root, 'assets/resources/textures/ui'))
       .filter((name) => name.endsWith('.png'))
       .sort();
     expect(allMountedP0Files()).toEqual(onDisk);
     expect(Object.keys(spriteIndex).filter((name) => name.endsWith('.png')).sort()).toEqual(onDisk);
     expect(spriteIndex['bg_adventure_ch1.jpg']).toMatchObject({ width: 720, height: 960 });
     const chapterMeta = JSON.parse(
-      fs.readFileSync(path.join(root, 'assets/textures/ui/bg_adventure_ch1.jpg.meta'), 'utf8'),
+      fs.readFileSync(path.join(root, 'assets/resources/textures/ui/bg_adventure_ch1.jpg.meta'), 'utf8'),
     );
     expect(chapterMeta.importer).toBe('image');
     expect(chapterMeta.userData.type).toBe('sprite-frame');
@@ -76,10 +76,10 @@ describe('P0 UI mount', () => {
     expect(chapterMeta.files).toContain('.jpg');
     expect(chapterMeta.subMetas.f9941.importer).toBe('sprite-frame');
     expect(chapterMeta.uuid).toBe(spriteIndex['bg_adventure_ch1.jpg'].uuid);
-    expect(fs.statSync(path.join(root, 'assets/textures/ui/icon_res_ore.png')).size).toBe(4329);
-    expect(fs.statSync(path.join(root, 'assets/textures/ui/icon_drop_ore.png')).size).toBe(7015);
-    expect(fs.statSync(path.join(root, 'assets/textures/ui/ui_settle_title_lose.png')).size).toBe(56570);
-    expect(fs.statSync(path.join(root, 'assets/textures/ui/ui_hint_collect_flame.png')).size).toBe(940);
+    expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/icon_res_ore.png')).size).toBe(4329);
+    expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/icon_drop_ore.png')).size).toBe(7015);
+    expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/ui_settle_title_lose.png')).size).toBe(56570);
+    expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/ui_hint_collect_flame.png')).size).toBe(940);
     expect(P0_SETTLE.titleLose).toBe('ui_settle_title_lose.png');
     expect(P0_SETTLE.dropOre).toBe('icon_drop_ore.png');
     expect(P0_SETTLE.collectFlameHint).toBe('ui_hint_collect_flame.png');
@@ -87,7 +87,7 @@ describe('P0 UI mount', () => {
     expect(P0_SMITH.go).toBe('ui_btn_smith_go.png');
     expect(P0_SMITH.skip).toBe('ui_btn_smith_skip.png');
     for (const name of onDisk) {
-      const meta = JSON.parse(fs.readFileSync(path.join(root, 'assets/textures/ui', `${name}.meta`), 'utf8'));
+      const meta = JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/textures/ui', `${name}.meta`), 'utf8'));
       expect(meta.importer).toBe('image');
       expect(meta.userData.type).toBe('sprite-frame');
       expect(meta.subMetas.f9941.importer).toBe('sprite-frame');

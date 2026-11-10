@@ -50,7 +50,7 @@ const CAMP_CAPTION: Record<string, string> = {
   Building_Warehouse: '仓库',
 };
 
-/** 营地天空与五栋立牌。文件在 assets/textures/camp/。 */
+/** 营地天空与五栋立牌。文件在 assets/resources/textures/camp/。 */
 export const CAMP_SKY_ART = 'bg_camp_sky.jpg';
 
 export const CAMP_BUILDING_ART: Record<string, string> = {

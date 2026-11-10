@@ -1,8 +1,8 @@
 {
-  "ver": "1.0.26",
+  "ver": "1.0.27",
   "importer": "image",
   "imported": true,
-  "uuid": "e7a50123-49b9-4d66-a073-4de3d3a0e5ad",
+  "uuid": "58f00442-7a1d-4a28-9e70-caf5d21c511b",
   "files": [
     ".json",
     ".png"
@@ -10,19 +10,20 @@
   "subMetas": {
     "6c48a": {
       "importer": "texture",
-      "uuid": "e7a50123-49b9-4d66-a073-4de3d3a0e5ad@6c48a",
-      "displayName": "ui_tab_bar_bg",
+      "uuid": "58f00442-7a1d-4a28-9e70-caf5d21c511b@6c48a",
+      "displayName": "fx_hint_swipe",
       "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "clamp-to-edge",
         "wrapModeT": "clamp-to-edge",
+        "imageUuidOrDatabaseUri": "58f00442-7a1d-4a28-9e70-caf5d21c511b",
+        "isUuid": true,
+        "visible": false,
         "minfilter": "linear",
         "magfilter": "linear",
         "mipfilter": "none",
-        "anisotropy": 0,
-        "isUuid": true,
-        "imageUuidOrDatabaseUri": "e7a50123-49b9-4d66-a073-4de3d3a0e5ad"
+        "anisotropy": 0
       },
       "ver": "1.0.22",
       "imported": true,
@@ -33,22 +34,21 @@
     },
     "f9941": {
       "importer": "sprite-frame",
-      "uuid": "e7a50123-49b9-4d66-a073-4de3d3a0e5ad@f9941",
-      "displayName": "ui_tab_bar_bg",
+      "uuid": "58f00442-7a1d-4a28-9e70-caf5d21c511b@f9941",
+      "displayName": "fx_hint_swipe",
       "id": "f9941",
       "name": "spriteFrame",
       "userData": {
-        "trimType": "auto",
         "trimThreshold": 1,
         "rotated": false,
-        "offsetX": 0,
+        "offsetX": -0.5,
         "offsetY": 0,
-        "trimX": 0,
-        "trimY": 0,
-        "width": 720,
-        "height": 128,
-        "rawWidth": 720,
-        "rawHeight": 128,
+        "trimX": 62,
+        "trimY": 4,
+        "width": 35,
+        "height": 56,
+        "rawWidth": 160,
+        "rawHeight": 64,
         "borderTop": 0,
         "borderBottom": 0,
         "borderLeft": 0,
@@ -60,17 +60,17 @@
         "meshType": 0,
         "vertices": {
           "rawPosition": [
-            -360,
-            -64,
+            -17.5,
+            -28,
             0,
-            360,
-            -64,
+            17.5,
+            -28,
             0,
-            -360,
-            64,
+            -17.5,
+            28,
             0,
-            360,
-            64,
+            17.5,
+            28,
             0
           ],
           "indexes": [
@@ -82,39 +82,40 @@
             3
           ],
           "uv": [
-            0,
-            128,
-            720,
-            128,
-            0,
-            0,
-            720,
-            0
+            62,
+            60,
+            97,
+            60,
+            62,
+            4,
+            97,
+            4
           ],
           "nuv": [
-            0,
-            0,
-            1,
-            0,
-            0,
-            1,
-            1,
-            1
+            0.3875,
+            0.0625,
+            0.60625,
+            0.0625,
+            0.3875,
+            0.9375,
+            0.60625,
+            0.9375
           ],
           "minPos": [
-            -360,
-            -64,
+            -17.5,
+            -28,
             0
           ],
           "maxPos": [
-            360,
-            64,
+            17.5,
+            28,
             0
           ]
         },
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "e7a50123-49b9-4d66-a073-4de3d3a0e5ad@6c48a",
-        "atlasUuid": ""
+        "imageUuidOrDatabaseUri": "58f00442-7a1d-4a28-9e70-caf5d21c511b@6c48a",
+        "atlasUuid": "",
+        "trimType": "auto"
       },
       "ver": "1.0.12",
       "imported": true,
@@ -126,8 +127,11 @@
   },
   "userData": {
     "type": "sprite-frame",
-    "fixAlphaTransparencyArtifacts": false,
+    "fixable": true,
     "hasAlpha": true,
-    "redirect": "e7a50123-49b9-4d66-a073-4de3d3a0e5ad@f9941"
+    "fixableWidth": 0,
+    "fixableHeight": 0,
+    "fixAlphaTransparencyArtifacts": false,
+    "redirect": "58f00442-7a1d-4a28-9e70-caf5d21c511b@6c48a"
   }
 }

@@ -1,14 +1,14 @@
-import levelIndex from '../../configs/levels/index.json';
-import main01 from '../../configs/levels/main_01.json';
-import main02 from '../../configs/levels/main_02.json';
-import main03 from '../../configs/levels/main_03.json';
-import main04 from '../../configs/levels/main_04.json';
-import main05 from '../../configs/levels/main_05.json';
-import main06 from '../../configs/levels/main_06.json';
-import main07 from '../../configs/levels/main_07.json';
-import main08 from '../../configs/levels/main_08.json';
-import main09 from '../../configs/levels/main_09.json';
-import main10 from '../../configs/levels/main_10.json';
+import levelIndex from '../../resources/configs/levels/index.json';
+import main01 from '../../resources/configs/levels/main_01.json';
+import main02 from '../../resources/configs/levels/main_02.json';
+import main03 from '../../resources/configs/levels/main_03.json';
+import main04 from '../../resources/configs/levels/main_04.json';
+import main05 from '../../resources/configs/levels/main_05.json';
+import main06 from '../../resources/configs/levels/main_06.json';
+import main07 from '../../resources/configs/levels/main_07.json';
+import main08 from '../../resources/configs/levels/main_08.json';
+import main09 from '../../resources/configs/levels/main_09.json';
+import main10 from '../../resources/configs/levels/main_10.json';
 import type { LevelConfig } from '../domain/LevelTypes';
 
 export interface CampaignLevel extends LevelConfig {

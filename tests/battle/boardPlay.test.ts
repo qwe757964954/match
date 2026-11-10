@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import main01 from '../../assets/configs/levels/main_01.json';
-import main04 from '../../assets/configs/levels/main_04.json';
-import main05 from '../../assets/configs/levels/main_05.json';
-import main09 from '../../assets/configs/levels/main_09.json';
-import main10 from '../../assets/configs/levels/main_10.json';
+import main01 from '../../assets/resources/configs/levels/main_01.json';
+import main04 from '../../assets/resources/configs/levels/main_04.json';
+import main05 from '../../assets/resources/configs/levels/main_05.json';
+import main09 from '../../assets/resources/configs/levels/main_09.json';
+import main10 from '../../assets/resources/configs/levels/main_10.json';
 import { BattleSession, bossDamagePerGem } from '../../assets/scripts/battle/BattleSession';
 import { heroBattleSpec, skillButtonText } from '../../assets/scripts/battle/battleSkill';
 import { battleObjectiveText, battleTitle, initialObjectiveSnapshot } from '../../assets/scripts/lobby/campaignLevels';
@@ -153,9 +153,9 @@ describe('board sprites', () => {
   });
 
   it('ships every gem and obstacle png as a sprite frame', () => {
-    const gems = fs.readdirSync(path.join(root, 'assets/textures/gems')).filter((name) => name.endsWith('.png')).sort();
+    const gems = fs.readdirSync(path.join(root, 'assets/resources/textures/gems')).filter((name) => name.endsWith('.png')).sort();
     const obstacles = fs
-      .readdirSync(path.join(root, 'assets/textures/obstacles'))
+      .readdirSync(path.join(root, 'assets/resources/textures/obstacles'))
       .filter((name) => name.endsWith('.png'))
       .sort();
     expect(gems).toEqual([...GEM_FILES].sort());
@@ -163,7 +163,7 @@ describe('board sprites', () => {
     expect(Object.keys(boardIndex).sort()).toEqual([...gems, ...obstacles].sort());
     for (const name of Object.keys(boardIndex)) {
       const folder = name.startsWith('obs_') || name.startsWith('obstacle_') ? 'obstacles' : 'gems';
-      const file = path.join(root, 'assets/textures', folder, name);
+      const file = path.join(root, 'assets/resources/textures', folder, name);
       const meta = JSON.parse(fs.readFileSync(`${file}.meta`, 'utf8')) as {
         importer: string;
         uuid: string;
@@ -582,7 +582,7 @@ describe('settlement route', () => {
     const portrait = sceneChild(scene, left, 'Portrait');
     const face = uiIndex['portrait_jinrui.png'].spriteFrame;
     const blank = uiIndex['ui_card_hero_selected.png'].spriteFrame;
-    const portraitFile = path.join(root, 'assets/textures/ui/portrait_jinrui.png');
+    const portraitFile = path.join(root, 'assets/resources/textures/ui/portrait_jinrui.png');
     expect(fs.existsSync(portraitFile)).toBe(true);
     expect(fs.statSync(portraitFile).size).toBeGreaterThan(400);
     expect(portrait?._active).toBe(true);
