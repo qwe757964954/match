@@ -73,3 +73,5 @@ npm run meta   # 为新资源批量生成 .meta（无 Creator 时）
 ---
 
 M0 完成标准对照 TECH-BRIEF：工程可导入、三 Tab 空壳脚本与场景模板、PlatformAdapter、BoardModel+单测、关卡 schema 与 1–3 关、8 英雄技能骨架、本 README。
+
+相关规范：前后端改进与优化见 [docs/FRONTEND_BACKEND_STANDARDS.md](docs/FRONTEND_BACKEND_STANDARDS.md)。
