@@ -15,20 +15,85 @@ export class EventTouch {
 }
 export class Node {
   static EventType = { TOUCH_START: 'touch-start', TOUCH_MOVE: 'touch-move', TOUCH_END: 'touch-end', TOUCH_CANCEL: 'touch-cancel' };
+  name: string;
   active = true;
+  layer = 0;
+  parent: Node | null = null;
+  children: Node[] = [];
+  position = new Vec3();
+  private components: unknown[] = [];
+  private listeners = new Map<string, Array<() => void>>();
+
+  constructor(name = '') {
+    this.name = name;
+  }
+
+  getChildByName(name: string): Node | null {
+    return this.children.find((child) => child.name === name) ?? null;
+  }
+
+  addChild(child: Node): void {
+    child.parent = this;
+    this.children.push(child);
+  }
+
+  setPosition(pos: Vec3): void {
+    this.position = pos;
+  }
+
   setSiblingIndex(_index: number): void {}
-  getComponent(_type: unknown): null {
-    return null;
+
+  getComponent<T>(type: new (...args: never[]) => T): T | null {
+    return (this.components.find((comp) => comp instanceof type) as T | undefined) ?? null;
   }
-  addComponent(_type: unknown): UITransform {
-    return new UITransform();
+
+  addComponent<T>(type: new () => T): T {
+    const created = new type();
+    if (typeof created === 'object' && created !== null && 'node' in created) {
+      (created as { node: Node }).node = this;
+    }
+    this.components.push(created);
+    return created;
   }
-  on(_type: string, _handler: () => void): void {}
-  off(_type: string): void {}
+
+  on(type: string, handler: () => void): void {
+    const list = this.listeners.get(type) ?? [];
+    list.push(handler);
+    this.listeners.set(type, list);
+  }
+
+  off(type: string): void {
+    this.listeners.delete(type);
+  }
+
+  emit(type: string): void {
+    const list = this.listeners.get(type);
+    if (!list) {
+      return;
+    }
+    for (const handler of [...list]) {
+      handler();
+    }
+  }
 }
-export class Label {}
+export class Label {
+  string = '';
+  fontSize = 0;
+  lineHeight = 0;
+  color: Color | null = null;
+  horizontalAlign = 0;
+  verticalAlign = 0;
+  overflow = 0;
+  enableWrapText = false;
+  node: Node | null = null;
+}
 export class SpriteFrame {}
-export class Sprite {}
+export class Sprite {
+  type = 0;
+  sizeMode = 0;
+  spriteFrame: SpriteFrame | null = null;
+  color: Color | null = null;
+}
 export class Color {
   fromHEX(_hex: string): this {
     return this;

@@ -89,9 +89,17 @@ export const P0_SMITH = {
   panel: 'ui_panel_smith.png',
   go: 'ui_btn_smith_go.png',
   skip: 'ui_btn_smith_skip.png',
+  /**
+   * 营地关闭钮。暂用无字 ui_btn_secondary。
+   * 美术补 ui_btn_smith_close.png（560×64，烤字「关闭」）后只改这一项。
+   */
+  campClose: 'ui_btn_secondary.png',
   buffExtraStep: 'icon_buff_extra_step.png',
   buffStartBomb: 'icon_buff_start_bomb.png',
 } as const;
+
+/** 营地关闭钮叠字。换成烤字 ui_btn_smith_close 时改为 ''，避免叠在烤字上。 */
+export const P0_SMITH_CAMP_CLOSE_CAPTION: string = '关闭';
 
 export const P0_BATTLE_BTNS = {
   pause: 'ui_btn_pause.png',
