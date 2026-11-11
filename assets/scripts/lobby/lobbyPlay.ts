@@ -298,7 +298,7 @@ export function resolveCampBuildingClick(
   nodeName: string,
   progress: Pick<
     PlayerProgressSnapshot,
-    'pendingBarracksOnly' | 'barracksTutorialDone' | 'mainlineStage' | 'pendingShortCamp' | 'pendingBarracksLevelUp'
+    'pendingBarracksOnly' | 'barracksTutorialDone' | 'mainlineStage' | 'pendingShortCamp' | 'pendingBarracksLevelUp' | 'warehouseLit' | 'palaceLevel'
   >,
 ): CampBuildingAction {
   if (progress.pendingBarracksOnly) {
@@ -336,9 +336,15 @@ export function resolveCampBuildingClick(
     return { type: 'openBlacksmith' };
   }
   if (nodeName === 'Building_Warehouse') {
+    if (!progress.warehouseLit) {
+      return { type: 'toast', text: '未开放' };
+    }
     return { type: 'openWarehouse' };
   }
   if (nodeName === 'Building_MainHall') {
+    if ((progress.palaceLevel ?? 0) < 1) {
+      return { type: 'toast', text: '未开放' };
+    }
     return { type: 'openPalace' };
   }
   const preview = CLOSED_BUILDING_PREVIEW[nodeName];
@@ -374,18 +380,26 @@ export function palaceLightView(progress: PlayerProgressSnapshot): { title: stri
 
 export function buildCampBuildings(
   mainlineStage = 1,
-  progress: Pick<PlayerProgressSnapshot, 'pendingBarracksOnly' | 'pendingShortCamp' | 'pendingBarracksLevelUp'> | null = null,
+  progress: Pick<PlayerProgressSnapshot, 'pendingBarracksOnly' | 'pendingShortCamp' | 'pendingBarracksLevelUp' | 'warehouseLit' | 'palaceLevel'> | null = null,
 ): CampBuildingView[] {
   const colors = layout.buildingColors as Record<string, string>;
   const snapshot = {
     pendingBarracksOnly: !!progress?.pendingBarracksOnly,
     pendingShortCamp: progress?.pendingShortCamp ?? null,
     pendingBarracksLevelUp: !!progress?.pendingBarracksLevelUp,
+    warehouseLit: !!progress?.warehouseLit,
+    palaceLevel: progress?.palaceLevel ?? 0,
   } as PlayerProgressSnapshot;
   return (layout.buildings as [string, number, number][]).map(([nodeName, x, y]) => {
     const barracksLock = barracksOnlyLockText(nodeName, snapshot);
     const smithLock = nodeName === 'Building_Blacksmith' ? blacksmithLockText(mainlineStage) : null;
-    const lockText = barracksLock ?? smithLock;
+    const warehouseLock = nodeName === 'Building_Warehouse' && !snapshot.warehouseLit && snapshot.pendingShortCamp !== 'warehouse' && snapshot.pendingShortCamp !== 'palace'
+      ? '未开放'
+      : null;
+    const palaceLock = nodeName === 'Building_MainHall' && (snapshot.palaceLevel ?? 0) < 1 && snapshot.pendingShortCamp !== 'palace'
+      ? '未开放'
+      : null;
+    const lockText = barracksLock ?? smithLock ?? warehouseLock ?? palaceLock;
     const sprite = CAMP_BUILDING_ART[nodeName] ?? 'bld_main_hall.png';
     const size = campArtSize(sprite);
     const interactive = isCampBuildingInteractive(nodeName, snapshot);

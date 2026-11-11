@@ -11,12 +11,15 @@ const GEM_FILE: Record<TileElement, string> = {
 export interface TileVisual {
   gem: string | null;
   overlay: string | null;
+  /** 双层盒没有第二张皮时，用剩余层数标出来。 */
+  hpMark?: string | null;
 }
 
 /** 宝石层与障碍层用的切图文件名。箱子和传送门盖住格子，冰和锁链叠在宝石上。 */
 export function tileVisual(cell: BoardCell): TileVisual {
   if (cell.obstacle === 'box') {
-    return { gem: 'obs_box.png', overlay: null };
+    const hp = cell.obstacleHp ?? 1;
+    return { gem: 'obs_box.png', overlay: null, hpMark: hp >= 2 ? String(hp) : null };
   }
   if (cell.obstacle === 'portal') {
     return { gem: cell.portalSide === 'b' ? 'obs_portal_b.png' : 'obs_portal_a.png', overlay: null };

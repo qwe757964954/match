@@ -495,9 +495,11 @@ describe('lobby gate, landing, buildings, and briefing', () => {
     expect(resolveCampBuildingClick('Building_MainHall', pending)).toEqual({ type: 'toast', text: '先升兵营' });
     const after = { ...createDefaultProgress(), barracksTutorialDone: true, pendingBarracksOnly: false, mainlineStage: 4 };
     expect(resolveCampBuildingClick('Building_Barracks', after)).toEqual({ type: 'openHeroTab' });
-    expect(resolveCampBuildingClick('Building_MainHall', after)).toEqual({ type: 'openPalace' });
+    expect(resolveCampBuildingClick('Building_MainHall', after)).toEqual({ type: 'toast', text: '未开放' });
     expect(resolveCampBuildingClick('Building_Tavern', after)).toEqual({ type: 'toast', text: '未开放：委托与招募' });
-    expect(resolveCampBuildingClick('Building_Warehouse', after)).toEqual({ type: 'openWarehouse' });
+    expect(resolveCampBuildingClick('Building_Warehouse', after)).toEqual({ type: 'toast', text: '未开放' });
+    expect(resolveCampBuildingClick('Building_Warehouse', { ...after, warehouseLit: true })).toEqual({ type: 'openWarehouse' });
+    expect(resolveCampBuildingClick('Building_MainHall', { ...after, palaceLevel: 1 })).toEqual({ type: 'openPalace' });
     expect(resolveCampBuildingClick('Building_Blacksmith', after)).toEqual({ type: 'toast', text: '通关第10关解锁' });
     const atTen = { ...after, mainlineStage: 10 };
     expect(resolveCampBuildingClick('Building_Blacksmith', atTen)).toEqual({ type: 'toast', text: '通关第10关解锁' });

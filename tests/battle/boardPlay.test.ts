@@ -130,6 +130,12 @@ describe('board sprites', () => {
     expect(tileVisual(cell(null, { blocked: true, obstacle: 'box', obstacleHp: 1 }))).toEqual({
       gem: 'obs_box.png',
       overlay: null,
+      hpMark: null,
+    });
+    expect(tileVisual(cell(null, { blocked: true, obstacle: 'box', obstacleHp: 2 }))).toEqual({
+      gem: 'obs_box.png',
+      overlay: null,
+      hpMark: '2',
     });
     expect(tileVisual(cell(TileElement.Fire, { blocked: true, obstacle: 'chain', obstacleHp: 1 })).overlay).toBe(
       'obs_chain.png',

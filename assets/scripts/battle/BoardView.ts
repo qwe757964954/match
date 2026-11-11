@@ -18,6 +18,7 @@ import { tileVisual } from './board/boardSprites';
 import type { BoardCell, CascadeStep, GridPos } from './board/BoardTypes';
 import { neighborFromSwipe } from './board/swipeNeighbor';
 import { MatchFeelAudio } from './MatchFeelAudio';
+import { UiTokens } from '../ui/UiTokens';
 
 const { ccclass, property } = _decorator;
 
@@ -123,6 +124,13 @@ export class BoardView extends Component {
     if (visual.overlay) {
       applySpriteBox(overlay, visual.overlay, library, spritePx, spritePx);
     }
+    const mark = ensureLabel(tile, 'HpMark', visual.hpMark ?? '', 0, 0, Math.max(18, Math.floor(spritePx * 0.42)));
+    mark.node.active = !!visual.hpMark;
+    if (visual.hpMark) {
+      mark.string = visual.hpMark;
+      mark.color = new Color().fromHEX(UiTokens.text.inverse);
+    }
+    this.bindTileInput(mark.node, row, col);
   }
 
   prepareSprites(): void {
@@ -147,6 +155,7 @@ export class BoardView extends Component {
       this.unbindTileInput(tile);
       this.unbindTileInput(tile.getChildByName('Gem'));
       this.unbindTileInput(tile.getChildByName('Overlay'));
+      this.unbindTileInput(tile.getChildByName('HpMark'));
     }
   }
 

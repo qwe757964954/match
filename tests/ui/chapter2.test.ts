@@ -170,11 +170,14 @@ describe('hero gifts and camp light pages', () => {
     expect(isHeroUnlocked('yingren_blade', 25, [])).toBe(true);
   });
 
-  it('opens warehouse and palace light pages, and keeps the tavern closed', () => {
+  it('keeps warehouse and palace closed until they are lit, and keeps the tavern closed', () => {
     const after = { ...createDefaultProgress(), barracksTutorialDone: true, mainlineStage: 11 };
-    expect(resolveCampBuildingClick('Building_Warehouse', after)).toEqual({ type: 'openWarehouse' });
-    expect(resolveCampBuildingClick('Building_MainHall', after)).toEqual({ type: 'openPalace' });
+    expect(resolveCampBuildingClick('Building_Warehouse', after)).toEqual({ type: 'toast', text: '未开放' });
+    expect(resolveCampBuildingClick('Building_MainHall', after)).toEqual({ type: 'toast', text: '未开放' });
     expect(resolveCampBuildingClick('Building_Tavern', after)).toEqual({ type: 'toast', text: '未开放：委托与招募' });
+    expect(resolveCampBuildingClick('Building_Warehouse', { ...after, warehouseLit: true })).toEqual({ type: 'openWarehouse' });
+    expect(resolveCampBuildingClick('Building_MainHall', { ...after, warehouseLit: true })).toEqual({ type: 'toast', text: '未开放' });
+    expect(resolveCampBuildingClick('Building_MainHall', { ...after, warehouseLit: true, palaceLevel: 1 })).toEqual({ type: 'openPalace' });
     const warehouse = warehouseLightView(after);
     expect(warehouse.title).toBe('仓库');
     expect(warehouse.lines).toEqual([
@@ -216,6 +219,9 @@ describe('short return after L15 and L20', () => {
     expect(after.progress.pendingBarracksLevelUp).toBe(false);
     expect(after.progress.barracksLevel).toBe(2);
     expect(after.forceCamp).toBeNull();
+    expect(after.progress.warehouseLit).toBe(true);
+    expect(resolveCampBuildingClick('Building_Warehouse', after.progress)).toEqual({ type: 'openWarehouse' });
+    expect(resolveCampBuildingClick('Building_MainHall', after.progress)).toEqual({ type: 'toast', text: '未开放' });
   });
 
   it('lands camp after L20, lights the palace, gifts 霜羽, and keeps rune stock at 0', () => {
@@ -236,6 +242,8 @@ describe('short return after L15 and L20', () => {
     expect(resolveCampBuildingClick('Building_MainHall', state.progress)).toEqual({ type: 'openPalace' });
     const after = finishShortCampPalace(state);
     expect(after.progress.pendingShortCamp).toBeNull();
+    expect(after.progress.palaceLevel).toBe(1);
+    expect(resolveCampBuildingClick('Building_MainHall', after.progress)).toEqual({ type: 'openPalace' });
   });
 
   it('offers a free L20 blacksmith once, separate from the L10 quota', () => {
