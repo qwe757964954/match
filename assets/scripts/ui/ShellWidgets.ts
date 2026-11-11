@@ -99,7 +99,7 @@ export function ensureLabel(parent: Node, name: string, text: string, x: number,
 }
 
 export function bindTap(node: Node | null, handler: () => void): void {
-  if (!node || node.active === false) {
+  if (!node || !isValid(node, true) || node.active === false) {
     return;
   }
   const ui = node.getComponent(UITransform) ?? node.addComponent(UITransform);
@@ -113,5 +113,8 @@ export function bindTap(node: Node | null, handler: () => void): void {
 }
 
 export function unbindTap(node: Node | null): void {
-  node?.off(Node.EventType.TOUCH_END);
+  if (!node || !isValid(node, true)) {
+    return;
+  }
+  node.off(Node.EventType.TOUCH_END);
 }

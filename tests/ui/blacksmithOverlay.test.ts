@@ -141,4 +141,13 @@ describe('blacksmith overlay camp close', () => {
     expect(loaded).toEqual(['battle']);
     expect(viewRoot.getChildByName('BattleView')).not.toBeNull();
   });
+
+  it('onDestroy does not throw after the button nodes are already destroyed', () => {
+    const { overlay } = mountOverlay();
+    overlay.showFromLobby();
+    for (const child of [...overlay.node.children]) {
+      child.destroy();
+    }
+    expect(() => overlay.onDestroy()).not.toThrow();
+  });
 });

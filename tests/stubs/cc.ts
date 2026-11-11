@@ -74,12 +74,18 @@ export class Node {
   }
 
   on(type: string, handler: () => void): void {
+    if (this.destroyed) {
+      throw new TypeError("Cannot read properties of null (reading 'on')");
+    }
     const list = this.listeners.get(type) ?? [];
     list.push(handler);
     this.listeners.set(type, list);
   }
 
   off(type: string): void {
+    if (this.destroyed) {
+      throw new TypeError("Cannot read properties of null (reading 'off')");
+    }
     this.listeners.delete(type);
   }
 

@@ -327,5 +327,11 @@ describe('scene teardown guards', () => {
     expect(src).toMatch(/export function childByName/);
     expect(src).toMatch(/isValid\(parent/);
   });
+
+  it('ShellWidgets bindTap and unbindTap skip destroyed nodes', () => {
+    const src = fs.readFileSync(path.join(root, 'assets/scripts/ui/ShellWidgets.ts'), 'utf8');
+    expect(src).toMatch(/export function bindTap[\s\S]*?isValid\(node/);
+    expect(src).toMatch(/export function unbindTap[\s\S]*?isValid\(node/);
+  });
 });
 
