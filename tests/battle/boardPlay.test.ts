@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import main01 from '../../assets/configs/levels/main_01.json';
-import main04 from '../../assets/configs/levels/main_04.json';
-import main05 from '../../assets/configs/levels/main_05.json';
-import main09 from '../../assets/configs/levels/main_09.json';
-import main10 from '../../assets/configs/levels/main_10.json';
+import main01 from '../../assets/resources/configs/levels/main_01.json';
+import main04 from '../../assets/resources/configs/levels/main_04.json';
+import main05 from '../../assets/resources/configs/levels/main_05.json';
+import main09 from '../../assets/resources/configs/levels/main_09.json';
+import main10 from '../../assets/resources/configs/levels/main_10.json';
 import { BattleSession, bossDamagePerGem } from '../../assets/scripts/battle/BattleSession';
 import { heroBattleSpec, skillButtonText } from '../../assets/scripts/battle/battleSkill';
 import { battleObjectiveText, battleTitle, initialObjectiveSnapshot } from '../../assets/scripts/lobby/campaignLevels';
@@ -115,9 +115,6 @@ const OBSTACLE_FILES = [
   'obs_portal.png',
   'obs_portal_a.png',
   'obs_portal_b.png',
-  'obstacle_portal.png',
-  'obstacle_portal_a.png',
-  'obstacle_portal_b.png',
 ] as const;
 
 describe('board sprites', () => {
@@ -153,9 +150,9 @@ describe('board sprites', () => {
   });
 
   it('ships every gem and obstacle png as a sprite frame', () => {
-    const gems = fs.readdirSync(path.join(root, 'assets/textures/gems')).filter((name) => name.endsWith('.png')).sort();
+    const gems = fs.readdirSync(path.join(root, 'assets/resources/textures/gems')).filter((name) => name.endsWith('.png')).sort();
     const obstacles = fs
-      .readdirSync(path.join(root, 'assets/textures/obstacles'))
+      .readdirSync(path.join(root, 'assets/resources/textures/obstacles'))
       .filter((name) => name.endsWith('.png'))
       .sort();
     expect(gems).toEqual([...GEM_FILES].sort());
@@ -163,7 +160,7 @@ describe('board sprites', () => {
     expect(Object.keys(boardIndex).sort()).toEqual([...gems, ...obstacles].sort());
     for (const name of Object.keys(boardIndex)) {
       const folder = name.startsWith('obs_') || name.startsWith('obstacle_') ? 'obstacles' : 'gems';
-      const file = path.join(root, 'assets/textures', folder, name);
+      const file = path.join(root, 'assets/resources/textures', folder, name);
       const meta = JSON.parse(fs.readFileSync(`${file}.meta`, 'utf8')) as {
         importer: string;
         uuid: string;
@@ -560,8 +557,8 @@ describe('settlement route', () => {
     expect(skillActionForHero('shuangling')).toEqual({ type: 'breakObstacle', obstacle: 'ice' });
   });
 
-  it('mounts board frames on the battle scene and drives settlement from the session', () => {
-    const battle = fs.readFileSync(path.join(root, 'assets/scenes/Battle.scene'), 'utf8');
+  it('mounts board frames on the battle view and drives settlement from the session', () => {
+    const battle = fs.readFileSync(path.join(root, 'assets/bundles/battle/BattleView.prefab'), 'utf8');
     expect(battle).toContain('TileRoot');
     expect(battle).toContain('Tile_0_0');
     expect(battle).toContain('BoardSpriteRefs');
@@ -582,7 +579,7 @@ describe('settlement route', () => {
     const portrait = sceneChild(scene, left, 'Portrait');
     const face = uiIndex['portrait_jinrui.png'].spriteFrame;
     const blank = uiIndex['ui_card_hero_selected.png'].spriteFrame;
-    const portraitFile = path.join(root, 'assets/textures/ui/portrait_jinrui.png');
+    const portraitFile = path.join(root, 'assets/resources/textures/ui/portrait_jinrui.png');
     expect(fs.existsSync(portraitFile)).toBe(true);
     expect(fs.statSync(portraitFile).size).toBeGreaterThan(400);
     expect(portrait?._active).toBe(true);
@@ -610,7 +607,7 @@ describe('settlement route', () => {
     expect(hud).toContain('this.presentVictory()');
     expect(hud).toContain("state.status === 'lose'");
     expect(hud).toContain('this.presentDefeat()');
-    const lobby = fs.readFileSync(path.join(root, 'assets/scenes/Lobby.scene'), 'utf8');
+    const lobby = fs.readFileSync(path.join(root, 'assets/bundles/lobby/LobbyView.prefab'), 'utf8');
     expect(lobby).not.toMatch(/bigmap|chapter_map|map_bg/);
   });
 });

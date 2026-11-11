@@ -3,9 +3,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createDefaultProgress } from '../../assets/scripts/platform/PlatformTypes';
 import { ProgressRules } from '../../assets/scripts/domain/ProgressRules';
-import heroesJson from '../../assets/configs/heroes.json';
-import main01 from '../../assets/configs/levels/main_01.json';
-import main10 from '../../assets/configs/levels/main_10.json';
+import heroesJson from '../../assets/resources/configs/heroes.json';
+import main01 from '../../assets/resources/configs/levels/main_01.json';
+import main10 from '../../assets/resources/configs/levels/main_10.json';
 import { headerLine } from '../../assets/scripts/lobby/LobbyShell';
 import { resolveDefeatFlow, withSmithOfferConsumed } from '../../assets/scripts/lobby/DefeatFlow';
 import { buildHeroSelectCards } from '../../assets/scripts/lobby/heroSelectCards';
@@ -30,13 +30,13 @@ describe('P0 UI mount', () => {
           if (entry.isDirectory()) {
             return readTree(full);
           }
-          if (!/\.(ts|json|scene)$/.test(entry.name)) {
+          if (!/\.(ts|json|scene|prefab)$/.test(entry.name)) {
             return '';
           }
           return fs.readFileSync(full, 'utf8');
         })
         .join('\n');
-    const blob = ['assets/configs', 'assets/scripts', 'assets/scenes'].map((rel) => readTree(path.join(root, rel))).join('\n');
+    const blob = ['assets/resources/configs', 'assets/scripts', 'assets/scenes', 'assets/bundles'].map((rel) => readTree(path.join(root, rel))).join('\n');
     expect(blob).not.toMatch(/炽蕊|织蓝/);
     expect(blob).toContain('烬蕊');
   });
@@ -61,14 +61,14 @@ describe('P0 UI mount', () => {
 
   it('mounts every ui png, including the polished ore, lose title, and flame hint', () => {
     const onDisk = fs
-      .readdirSync(path.join(root, 'assets/textures/ui'))
+      .readdirSync(path.join(root, 'assets/resources/textures/ui'))
       .filter((name) => name.endsWith('.png'))
       .sort();
     expect(allMountedP0Files()).toEqual(onDisk);
     expect(Object.keys(spriteIndex).filter((name) => name.endsWith('.png')).sort()).toEqual(onDisk);
     expect(spriteIndex['bg_adventure_ch1.jpg']).toMatchObject({ width: 720, height: 960 });
     const chapterMeta = JSON.parse(
-      fs.readFileSync(path.join(root, 'assets/textures/ui/bg_adventure_ch1.jpg.meta'), 'utf8'),
+      fs.readFileSync(path.join(root, 'assets/resources/textures/ui/bg_adventure_ch1.jpg.meta'), 'utf8'),
     );
     expect(chapterMeta.importer).toBe('image');
     expect(chapterMeta.userData.type).toBe('sprite-frame');
@@ -76,10 +76,10 @@ describe('P0 UI mount', () => {
     expect(chapterMeta.files).toContain('.jpg');
     expect(chapterMeta.subMetas.f9941.importer).toBe('sprite-frame');
     expect(chapterMeta.uuid).toBe(spriteIndex['bg_adventure_ch1.jpg'].uuid);
-    expect(fs.statSync(path.join(root, 'assets/textures/ui/icon_res_ore.png')).size).toBe(4329);
-    expect(fs.statSync(path.join(root, 'assets/textures/ui/icon_drop_ore.png')).size).toBe(7015);
-    expect(fs.statSync(path.join(root, 'assets/textures/ui/ui_settle_title_lose.png')).size).toBe(56570);
-    expect(fs.statSync(path.join(root, 'assets/textures/ui/ui_hint_collect_flame.png')).size).toBe(940);
+    expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/icon_res_ore.png')).size).toBe(4329);
+    expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/icon_drop_ore.png')).size).toBe(7015);
+    expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/ui_settle_title_lose.png')).size).toBe(56570);
+    expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/ui_hint_collect_flame.png')).size).toBe(940);
     expect(P0_SETTLE.titleLose).toBe('ui_settle_title_lose.png');
     expect(P0_SETTLE.dropOre).toBe('icon_drop_ore.png');
     expect(P0_SETTLE.collectFlameHint).toBe('ui_hint_collect_flame.png');
@@ -87,7 +87,7 @@ describe('P0 UI mount', () => {
     expect(P0_SMITH.go).toBe('ui_btn_smith_go.png');
     expect(P0_SMITH.skip).toBe('ui_btn_smith_skip.png');
     for (const name of onDisk) {
-      const meta = JSON.parse(fs.readFileSync(path.join(root, 'assets/textures/ui', `${name}.meta`), 'utf8'));
+      const meta = JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/textures/ui', `${name}.meta`), 'utf8'));
       expect(meta.importer).toBe('image');
       expect(meta.userData.type).toBe('sprite-frame');
       expect(meta.subMetas.f9941.importer).toBe('sprite-frame');
@@ -268,16 +268,21 @@ describe('lose flow', () => {
   });
 });
 
-describe('scenes reference P0 sprites', () => {
+describe('view prefabs reference P0 sprites', () => {
   it('compresses script uuids the way Creator 3.8 scenes do', () => {
     expect(compressUuid('5372d6f5-721e-43f6-b004-d30da1c8a9a0', false)).toBe('5372db1ch5D9rAE0w2hyKmg');
   });
 
-  it('points Lobby, HeroSelect, and Battle at the polished frames', () => {
+  it('points lobby, hero, and battle views at the polished frames', () => {
     const lobbyMeta = JSON.parse(fs.readFileSync(path.join(root, 'assets/scripts/lobby/LobbyShell.ts.meta'), 'utf8'));
     const lobbyCid = compressUuid(lobbyMeta.uuid, false);
-    for (const sceneName of ['Lobby.scene', 'HeroSelect.scene', 'Battle.scene']) {
-      const text = fs.readFileSync(path.join(root, 'assets/scenes', sceneName), 'utf8');
+    const views = [
+      'assets/bundles/lobby/LobbyView.prefab',
+      'assets/bundles/hero/HeroSelectView.prefab',
+      'assets/bundles/battle/BattleView.prefab',
+    ];
+    for (const viewPath of views) {
+      const text = fs.readFileSync(path.join(root, viewPath), 'utf8');
       const scene = JSON.parse(text);
       expect(Array.isArray(scene)).toBe(true);
       for (const file of Object.keys(spriteIndex)) {
@@ -289,16 +294,16 @@ describe('scenes reference P0 sprites', () => {
       }
       expect(text).not.toMatch(/金币|能量/);
     }
-    const lobby = fs.readFileSync(path.join(root, 'assets/scenes/Lobby.scene'), 'utf8');
+    const lobby = fs.readFileSync(path.join(root, 'assets/bundles/lobby/LobbyView.prefab'), 'utf8');
     expect(lobby).toContain(lobbyCid);
     expect(lobby).toContain(spriteIndex['icon_res_ore.png'].spriteFrame);
     expect(lobby).toContain(spriteIndex['ui_tab_camp_on.png'].spriteFrame);
-    const battle = fs.readFileSync(path.join(root, 'assets/scenes/Battle.scene'), 'utf8');
+    const battle = fs.readFileSync(path.join(root, 'assets/bundles/battle/BattleView.prefab'), 'utf8');
     expect(battle).toContain(spriteIndex['ui_settle_title_lose.png'].spriteFrame);
     expect(battle).toContain(spriteIndex['ui_hint_collect_flame.png'].spriteFrame);
     expect(battle).toContain(spriteIndex['icon_drop_ore.png'].spriteFrame);
     expect(battle).toContain(spriteIndex['ui_panel_smith.png'].spriteFrame);
-    const hero = fs.readFileSync(path.join(root, 'assets/scenes/HeroSelect.scene'), 'utf8');
+    const hero = fs.readFileSync(path.join(root, 'assets/bundles/hero/HeroSelectView.prefab'), 'utf8');
     expect(hero).toContain(spriteIndex['ui_card_hero_locked.png'].spriteFrame);
     expect(hero).toContain(spriteIndex['ui_btn_smith_go.png'].spriteFrame);
     expect(hero).toContain(spriteIndex['ui_btn_smith_skip.png'].spriteFrame);

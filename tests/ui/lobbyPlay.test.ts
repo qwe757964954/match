@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import heroesJson from '../../assets/configs/heroes.json';
-import main01 from '../../assets/configs/levels/main_01.json';
+import heroesJson from '../../assets/resources/configs/heroes.json';
+import main01 from '../../assets/resources/configs/levels/main_01.json';
 import { createDefaultProgress } from '../../assets/scripts/platform/PlatformTypes';
 import { headerValue } from '../../assets/scripts/lobby/LobbyShell';
 import {
@@ -74,7 +74,7 @@ const CHAPTER_NODE_SLOTS = [
 ] as const;
 
 function loadLobby(): SceneObj[] {
-  return JSON.parse(fs.readFileSync(path.join(root, 'assets/scenes/Lobby.scene'), 'utf8')) as SceneObj[];
+  return JSON.parse(fs.readFileSync(path.join(root, 'assets/bundles/lobby/LobbyView.prefab'), 'utf8')) as SceneObj[];
 }
 
 function findNode(scene: SceneObj[], name: string): SceneObj {
@@ -226,7 +226,7 @@ describe('adventure chapter nodes', () => {
     expect(CHAPTER_PAD.y).toBe(-56);
     expect(layout.levelNodes).toEqual(CHAPTER_NODE_SLOTS.map((slot) => [...slot]));
     expect(layout.levelNodeSize).toEqual([72, 72]);
-    const jpg = fs.readFileSync(path.join(root, 'assets/textures/ui/bg_adventure_ch1.jpg'));
+    const jpg = fs.readFileSync(path.join(root, 'assets/resources/textures/ui/bg_adventure_ch1.jpg'));
     expect(jpegSize(jpg)).toEqual({ width: 720, height: 960 });
     expect(spriteIndex['bg_adventure_ch1.jpg']).toMatchObject({
       width: 720,
@@ -334,10 +334,10 @@ describe('lobby tabs, camp, and hero roster', () => {
   });
 });
 
-describe('Lobby scene shell', () => {
+describe('Lobby view shell', () => {
   it('bakes the chapter map under the ten level nodes and a sky camp of standees', () => {
     const scene = loadLobby();
-    const text = fs.readFileSync(path.join(root, 'assets/scenes/Lobby.scene'), 'utf8');
+    const text = fs.readFileSync(path.join(root, 'assets/bundles/lobby/LobbyView.prefab'), 'utf8');
     expect(text).not.toMatch(/bigmap|Demo3\.8|chapter_map|map_bg/);
     expect(findNode(scene, 'Panel_Adventure')._active).toBe(false);
     expect(findNode(scene, 'Panel_Camp')._active).toBe(true);

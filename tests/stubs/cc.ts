@@ -43,6 +43,23 @@ export class Node {
 
   setSiblingIndex(_index: number): void {}
 
+
+  removeFromParent(): void {
+    if (!this.parent) {
+      return;
+    }
+    this.parent.children = this.parent.children.filter((node) => node !== this);
+    this.parent = null;
+  }
+
+  destroyed = false;
+
+  destroy(): void {
+    this.removeFromParent();
+    this.active = false;
+    this.destroyed = true;
+  }
+
   getComponent<T>(type: new (...args: never[]) => T): T | null {
     return (this.components.find((comp) => comp instanceof type) as T | undefined) ?? null;
   }
@@ -75,6 +92,10 @@ export class Node {
       handler();
     }
   }
+}
+export class Prefab {}
+export function instantiate(_prefab: Prefab): Node {
+  return new Node();
 }
 export class Label {
   string = '';
@@ -139,6 +160,9 @@ export class AudioSource {
 }
 export const assetManager = {
   loadAny: (_uuid: unknown, cb: (err: Error | null, asset: unknown) => void) => cb(null, new AudioClip()),
+  loadBundle: (_name: string, cb: (err: Error | null, bundle: unknown) => void) => cb(null, {
+    load: (_path: string, _type: unknown, done: (err: Error | null, asset: unknown) => void) => done(null, new Prefab()),
+  }),
 };
 export class UIOpacity {
   opacity = 255;
@@ -160,6 +184,12 @@ export function tween(_target: unknown): {
   };
   return api;
 }
-export function isValid(_obj: unknown, _deep?: boolean): boolean {
+export function isValid(obj: unknown, _deep?: boolean): boolean {
+  if (!obj) {
+    return false;
+  }
+  if (typeof obj === 'object' && obj !== null && 'destroyed' in obj) {
+    return (obj as { destroyed?: boolean }).destroyed !== true;
+  }
   return true;
 }

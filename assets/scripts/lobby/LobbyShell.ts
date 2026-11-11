@@ -15,7 +15,7 @@ import {
   P0_TABS,
 } from '../ui/p0UiMap';
 
-import heroesJson from '../../configs/heroes.json';
+import heroesJson from '../../resources/configs/heroes.json';
 import { campaignChapterName, listCampaignChapterLevels, listCampaignLevels } from './campaignLevels';
 import { BlacksmithOverlay } from './BlacksmithOverlay';
 import {

@@ -11,8 +11,8 @@ Cocos Creator **3.8.8+**（工程基准 **3.8.8**）+ TypeScript 严格模式。
 | `assets/scripts/domain` | 进度/解锁规则 |
 | `assets/scripts/platform` | PlatformAdapter 微信/抖音/Editor 桩 + 本地存档 |
 | `assets/scripts/ui` | UiTokens、SafeAreaHelper |
-| `assets/configs` | 关卡 JSON、英雄/技能/建筑表 |
-| `assets/scenes` | Lobby / HeroSelect / Battle + `SCENE_HIERARCHY.md` |
+| `assets/resources` | 内置 Bundle：配置表、切图、音效 |
+| `assets/scenes` | 运行入口 `Main.scene` + `SCENE_HIERARCHY.md` |
 | `tests` | BoardModel 等 Node 单测（不依赖 Creator 运行时） |
 
 ## 用 Cocos Creator 3.8.8 打开
@@ -25,7 +25,7 @@ Cocos Creator **3.8.8+**（工程基准 **3.8.8**）+ TypeScript 严格模式。
 6. 按 `assets/scenes/SCENE_HIERARCHY.md` 调整场景节点命名，挂载脚本：
    - `GameBootstrap` → 启动场景任意持久节点
    - `LobbyShell` / `HeroSelectController` / `BattleHudController` / `BoardView`
-7. **Player Settings**：将启动场景设为 `Lobby`，并在 `SceneRouter` 使用的场景名与 Build Settings 中注册的场景一致（`Lobby` / `HeroSelect` / `Battle`）。
+7. **Player Settings**：将启动场景设为 `Main`。大厅 / 选将 / 对局是 Bundle 预制体，由 `SceneRouter` 加载。
 
 ### 使用 3.8.8 打开时要注意
 
@@ -56,7 +56,7 @@ npm test
 
 ## 关卡与配置
 
-- Schema：`assets/configs/levels/level.schema.json`
+- Schema：`assets/resources/configs/levels/level.schema.json`
 - 草案：`main_01.json` ~ `main_03.json`（教学/怒气/收集+Boss）
 - 英雄 8 人 + 技能 ID：`heroes.json` / `skills.json`（配置驱动 `SkillEffectRegistry`）
 

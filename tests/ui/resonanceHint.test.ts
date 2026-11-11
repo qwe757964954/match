@@ -75,9 +75,9 @@ describe('hero select resonance hint', () => {
   });
 });
 
-describe('hero select scene copy', () => {
+describe('hero select view copy', () => {
   it('bakes the approved rage line and not the misread skill phrase', () => {
-    const text = fs.readFileSync(path.join(root, 'assets/scenes/HeroSelect.scene'), 'utf8');
+    const text = fs.readFileSync(path.join(root, 'assets/bundles/hero/HeroSelectView.prefab'), 'utf8');
     expect(text).toContain('消红加速攒怒');
     expect(text).toContain('暂未开放双人共鸣');
     expect(text).toContain('通关第5关');
@@ -105,7 +105,7 @@ describe('resonance hint bar layout', () => {
   });
 
   it('bakes the weak hint bar above confirm with the solo placeholder', () => {
-    const scene = JSON.parse(fs.readFileSync(path.join(root, 'assets/scenes/HeroSelect.scene'), 'utf8')) as {
+    const scene = JSON.parse(fs.readFileSync(path.join(root, 'assets/bundles/hero/HeroSelectView.prefab'), 'utf8')) as {
       __type__?: string;
       _name?: string;
       _parent?: { __id__: number };

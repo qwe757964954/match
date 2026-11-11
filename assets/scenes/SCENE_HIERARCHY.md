@@ -1,12 +1,15 @@
 # 场景节点命名（对照效果图 battle / camp / select）
 
-P0 切图在 `assets/textures/ui/`。营地天空和五栋立牌在 `assets/textures/camp/`。三个场景都有隐藏节点 `P0SpriteRefs`（子节点名即文件名），运行时按文件名把 SpriteFrame 赋到下面这些节点。顶栏只有等级 / 木材 / 矿石。
+运行入口是单场景 `assets/scenes/Main.scene`。大厅 / 选将 / 对局分别是 Bundle `lobby` / `hero` / `battle` 里的预制体 `LobbyView` / `HeroSelectView` / `BattleView`，由 `SceneRouter` 在 `ViewRoot` 下加载。下面的层级对应三个界面预制体。
 
-主路径：冒险页 `LevelNode_*` → 选人确认 → `Battle`。棋盘用 `assets/textures/gems` 与 `assets/textures/obstacles`。目标达成走 `presentVictory()`（`ui_settle_title_win`，当前关推进主线）；步数耗尽走 `presentDefeat()`（`ui_settle_title_lose`）→ `Btn_ToUpgrade` 打开 `Overlay_Blacksmith`。第 10 关 `loseFlow`（且 `ProgressRules` 首败铁匠）不改主线进度、等级、木材、矿石。
+
+P0 切图在 `assets/resources/textures/ui/`。营地天空和五栋立牌在 `assets/resources/textures/camp/`。三个界面预制体都有隐藏节点 `P0SpriteRefs`（子节点名即文件名），运行时按文件名把 SpriteFrame 赋到下面这些节点。顶栏只有等级 / 木材 / 矿石。
+
+主路径：冒险页 `LevelNode_*` → 选人确认 → `Battle`。棋盘用 `assets/resources/textures/gems` 与 `assets/resources/textures/obstacles`。目标达成走 `presentVictory()`（`ui_settle_title_win`，当前关推进主线）；步数耗尽走 `presentDefeat()`（`ui_settle_title_lose`）→ `Btn_ToUpgrade` 打开 `Overlay_Blacksmith`。第 10 关 `loseFlow`（且 `ProgressRules` 首败铁匠）不改主线进度、等级、木材、矿石。
 
 > M0 场景文件为可打开的 Creator 竖屏 Canvas 模板。请在 Creator 中按下列层级补全/重命名节点，并将脚本组件挂到对应根节点（属性拖拽绑定子节点）。
 
-## Lobby.scene（大厅 · 默认营地 Tab）
+## LobbyView.prefab（大厅 · 预制体默认亮营地面板，进厅后由 run-state 落到冒险）
 
 ```
 Canvas
@@ -36,7 +39,7 @@ Canvas
         └── Tab_Hero
 ```
 
-## HeroSelect.scene（出战选人）
+## HeroSelectView.prefab（出战选人）
 
 ```
 Canvas
@@ -52,7 +55,7 @@ Canvas
         └── Btn_SmithSkip
 ```
 
-## Battle.scene（对局全屏 · 无底栏）
+## BattleView.prefab（对局全屏 · 无底栏）
 
 ```
 Canvas
@@ -69,12 +72,8 @@ Canvas
     └── Btn_Skill          「英雄技能 · 技能名」；怒气未满为灰，局中无「下一关」
 ```
 
-## Prefab 规划（占位目录）
+界面预制体在 Asset Bundle 目录：
 
-- `assets/prefabs/lobby/HeaderBar.prefab`
-- `assets/prefabs/lobby/BottomTabBar.prefab`
-- `assets/prefabs/lobby/CampPanel.prefab`
-- `assets/prefabs/hero-select/HeroCard.prefab`
-- `assets/prefabs/battle/BattleHUD.prefab`
-
-M0 可在 Creator 中由上述层级另存为 Prefab。
+- `assets/bundles/lobby/LobbyView.prefab`
+- `assets/bundles/hero/HeroSelectView.prefab`
+- `assets/bundles/battle/BattleView.prefab`

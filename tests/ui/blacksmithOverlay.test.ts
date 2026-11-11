@@ -1,11 +1,31 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { director, flushDirectorFrame, Label, Node, Sprite, SpriteFrame, UITransform } from 'cc';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { flushDirectorFrame, Label, Node, Prefab, Sprite, SpriteFrame, UITransform } from 'cc';
 import { BlacksmithOverlay } from '../../assets/scripts/lobby/BlacksmithOverlay';
-import { SceneNames } from '../../assets/scripts/lobby/SceneNames';
+import { SceneRouter, type ViewLoader } from '../../assets/scripts/lobby/SceneRouter';
 import layout from '../../assets/scripts/ui/p0Layout.json';
 import { P0_BTN_SKIN, P0_SMITH, P0_SPRITE_LIB_NODE } from '../../assets/scripts/ui/p0UiMap';
 
 const BUTTONS = ['Btn_SmithGo', 'Btn_SmithSkip', 'Btn_SmithClose'] as const;
+
+function mockLoader(loaded: string[]): ViewLoader {
+  return {
+    async loadBundle(name: string) {
+      loaded.push(name);
+      return {
+        async load(path: string, _type: typeof Prefab) {
+          const prefab = new Prefab();
+          (prefab as Prefab & { path: string }).path = path;
+          return prefab;
+        },
+      };
+    },
+    instantiate(prefab: Prefab) {
+      const node = new Node();
+      node.name = (prefab as Prefab & { path?: string }).path || 'view';
+      return node;
+    },
+  };
+}
 
 function installLibrary(root: Node): Map<string, SpriteFrame> {
   const frames = new Map<string, SpriteFrame>();
@@ -48,19 +68,25 @@ function caption(node: Node | null): string {
 }
 
 describe('blacksmith overlay camp close', () => {
-  const originalLoad = director.loadScene;
   const loaded: string[] = [];
+  let viewRoot: Node;
+
+  beforeEach(() => {
+    SceneRouter.resetForTests();
+    loaded.length = 0;
+    viewRoot = new Node();
+    viewRoot.name = 'ViewRoot';
+    SceneRouter.setViewRoot(viewRoot);
+    SceneRouter.setLoader(mockLoader(loaded));
+  });
 
   afterEach(() => {
-    director.loadScene = originalLoad;
     flushDirectorFrame();
+    SceneRouter.resetForTests();
     loaded.length = 0;
   });
 
-  it('hides the gold button and shows only a secondary 关闭 control from the lobby', () => {
-    director.loadScene = (name: string) => {
-      loaded.push(name);
-    };
+  it('hides the gold button and shows only a secondary 关闭 control from the lobby', async () => {
     const { overlay, frames } = mountOverlay();
     overlay.showFromLobby();
 
@@ -80,6 +106,7 @@ describe('blacksmith overlay camp close', () => {
     close?.emit(Node.EventType.TOUCH_END);
     expect(overlay.node.active).toBe(false);
     flushDirectorFrame();
+    await SceneRouter.flushPending();
     expect(loaded).toEqual([]);
 
     overlay.show();
@@ -91,10 +118,7 @@ describe('blacksmith overlay camp close', () => {
     expect(button(overlay, 'Btn_SmithClose')?.active).toBe(false);
   });
 
-  it('keeps baked 确认 and 跳过 on defeat and pre-battle', () => {
-    director.loadScene = (name: string) => {
-      loaded.push(name);
-    };
+  it('keeps baked 确认 and 跳过 on defeat and pre-battle', async () => {
     const { overlay, frames } = mountOverlay();
 
     overlay.showFromDefeat();
@@ -113,6 +137,8 @@ describe('blacksmith overlay camp close', () => {
 
     button(overlay, 'Btn_SmithGo')?.emit(Node.EventType.TOUCH_END);
     flushDirectorFrame();
-    expect(loaded).toEqual([SceneNames.Battle]);
+    await SceneRouter.flushPending();
+    expect(loaded).toEqual(['battle']);
+    expect(viewRoot.getChildByName('BattleView')).not.toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import heroesJson from '../../configs/heroes.json';
+import heroesJson from '../../resources/configs/heroes.json';
 
 /** 关卡解锁与编队规则（写死，M0） */
 export const ProgressRules = {

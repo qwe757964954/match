@@ -27,3 +27,6 @@ node_modules/
 # OS
 #//////////////////////////
 .DS_Store
+
+# Funplay MCP local overrides (must include portMode: project if present)
+funplay-cocos-mcp.config.json
