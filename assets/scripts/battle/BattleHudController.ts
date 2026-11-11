@@ -25,7 +25,6 @@ import { BoardView } from './BoardView';
 const { ccclass, property } = _decorator;
 
 const READY = '#E8B84A';
-const LOCKED = '#A8A29E';
 
 /**
  * 对局 HUD。标题是「主线 · 第 N 关」。目标条写关卡目标 + 进度，不单写 HP。

@@ -253,7 +253,6 @@ describe('Attempts probe main_01–10', () => {
       },
     };
 
-    // eslint-disable-next-line no-console
     console.log('ATTEMPTS_REPORT_JSON=' + JSON.stringify(report));
     expect(perLevel.length).toBe(10);
   }, 120_000);
