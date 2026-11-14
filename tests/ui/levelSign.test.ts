@@ -40,6 +40,56 @@ describe('adventure level number plates', () => {
     }
   });
 
+
+  it('drops every 主线 · 第 N 关 label on adventure nodes and leaves space around the current star and next lock', () => {
+    const hud = fs.readFileSync(path.join(root, 'assets/scripts/lobby/LobbyShell.ts'), 'utf8');
+    expect(hud).toContain('caption.string = `${mainlineIndex}`');
+    expect(hud).toMatch(/主线[\s\S]*child\.active = false/);
+
+    const scene = JSON.parse(fs.readFileSync(path.join(root, 'assets/bundles/lobby/LobbyView.prefab'), 'utf8')) as Array<{
+      __type__?: string;
+      _name?: string;
+      _string?: string;
+      _children?: { __id__: number }[];
+      _components?: { __id__: number }[];
+    }>;
+    const byId = (id: number) => scene[id];
+    const collectLabels = (idx: number): string[] => {
+      const node = scene[idx];
+      const out: string[] = [];
+      for (const ref of node._components ?? []) {
+        const comp = byId(ref.__id__);
+        if (comp.__type__ === 'cc.Label' && typeof comp._string === 'string') {
+          out.push(comp._string);
+        }
+      }
+      for (const ref of node._children ?? []) {
+        out.push(...collectLabels(ref.__id__));
+      }
+      return out;
+    };
+    scene.forEach((obj, idx) => {
+      if (obj.__type__ !== 'cc.Node' || !obj._name?.startsWith('LevelNode_')) {
+        return;
+      }
+      const labels = collectLabels(idx);
+      expect(labels.some((text) => text.includes('主线')), obj._name).toBe(false);
+      const numbers = labels.filter((text) => text.trim().length > 0);
+      expect(numbers.length, obj._name).toBeGreaterThan(0);
+      numbers.forEach((text) => expect(text).toMatch(/^\d+$/));
+    });
+
+    const slots = layout.levelNodes;
+    const minDist = slots.reduce((best, a, i) => {
+      const next = slots.slice(i + 1).reduce((inner, b) => {
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        return Math.min(inner, d);
+      }, Infinity);
+      return Math.min(best, next);
+    }, Infinity);
+    expect(minDist).toBeGreaterThanOrEqual(96);
+  });
+
   it('keeps the battle title as 主线 · 第 N 关 and does not change briefing data', () => {
     expect(battleTitle(main01 as never)).toBe('主线 · 第 1 关');
   });

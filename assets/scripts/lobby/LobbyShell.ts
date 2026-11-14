@@ -639,12 +639,26 @@ export class LobbyShell extends Component {
     const plate = ensureNode(node, 'NumPlate', plateX, plateY, plateW, plateH);
     applySpriteBox(plate, P0_LEVEL_NUM_PLATE, this.library, plateW, plateH);
     const caption = ensureLabel(node, 'Caption', `${mainlineIndex}`, plateX, plateY, 18);
+    caption.string = `${mainlineIndex}`;
+    caption.overflow = 0;
+    caption.enableWrapText = false;
     caption.color = new Color().fromHEX('#3A2A18');
+    caption.node.getComponent(UITransform)?.setContentSize(plateW, plateH);
     caption.node.setSiblingIndex(node.children.length - 1);
     const name = node.getChildByName('NameLabel');
     if (name) {
       name.active = false;
     }
+    node.children.forEach((child) => {
+      if (child.name === 'Caption' || child.name === 'NumPlate' || child.name === 'LockRing') {
+        return;
+      }
+      const leftover = child.getComponent(Label);
+      if (leftover && /主线/.test(leftover.string)) {
+        leftover.string = '';
+        child.active = false;
+      }
+    });
   }
 
   private bindLevelNodes(): void {
