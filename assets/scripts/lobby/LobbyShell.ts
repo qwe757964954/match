@@ -9,6 +9,7 @@ import {
   P0_CAMP_MAIN,
   P0_HEADER_RESOURCES,
   P0_HERO_CARDS,
+  P0_LEVEL_NUM_PLATE,
   P0_PILL_BG,
   P0_SPRITE_LIB_NODE,
   P0_TAB_ORDER,
@@ -344,28 +345,29 @@ export class LobbyShell extends Component {
           face.color = new Color(255, 255, 255, 255);
         }
       }
-      const caption = node.getChildByName('Caption')?.getComponent(Label);
-      if (caption) {
-        caption.string = `${level.mainlineIndex}`;
-        caption.color = new Color().fromHEX(locked ? '#3A2A18' : UiTokens.text.primary);
-      }
-      const name = node.getChildByName('NameLabel')?.getComponent(Label);
-      if (name) {
-        name.string = level.name;
-        name.fontSize = 12;
-        name.lineHeight = 14;
-        name.overflow = 1;
-        name.enableWrapText = false;
-        name.color = new Color().fromHEX(locked ? '#5A4A38' : UiTokens.text.primary);
-        name.node.active = true;
-      }
+      this.mountLevelNumPlate(node, level.mainlineIndex);
     });
+  }
+
+  private mountLevelNumPlate(node: Node, mainlineIndex: number): void {
+    const [plateW, plateH] = layout.levelNumPlateSize;
+    const [plateX, plateY] = layout.levelCaption;
+    const plate = ensureNode(node, 'NumPlate', plateX, plateY, plateW, plateH);
+    applySpriteBox(plate, P0_LEVEL_NUM_PLATE, this.library, plateW, plateH);
+    const caption = ensureLabel(node, 'Caption', `${mainlineIndex}`, plateX, plateY, 18);
+    caption.color = new Color().fromHEX('#3A2A18');
+    caption.node.setSiblingIndex(node.children.length - 1);
+    const name = node.getChildByName('NameLabel');
+    if (name) {
+      name.active = false;
+    }
   }
 
   private bindLevelNodes(): void {
     buildAdventureNodes(getRun().progress.mainlineStage).forEach((level) => {
       const node = this.panelAdventure?.getChildByName(level.nodeName) ?? null;
       bindTap(node, () => this.openLevel(level.levelId));
+      bindTap(node?.getChildByName('NumPlate') ?? null, () => this.openLevel(level.levelId));
     });
   }
 
@@ -423,7 +425,11 @@ export class LobbyShell extends Component {
     }
     unbindTap(childByName(this.panelCamp, CAMP_DEPLOY.nodeName));
     P0_TAB_ORDER.forEach((tab) => unbindTap(childByName(this.tabBar, `Tab_${tab}`)));
-    listCampaignLevels().forEach((level) => unbindTap(childByName(this.panelAdventure, `LevelNode_${level.id}`)));
+    listCampaignLevels().forEach((level) => {
+      const node = childByName(this.panelAdventure, `LevelNode_${level.id}`);
+      unbindTap(node);
+      unbindTap(childByName(node, 'NumPlate'));
+    });
     buildCampBuildings().forEach((building) => unbindTap(childByName(this.panelCamp, building.nodeName)));
     buildHeroRoster(heroesJson.heroes, 1, []).forEach((row) => unbindTap(childByName(this.panelHero, row.nodeName)));
     const heroDetail = childByName(this.node, 'Overlay_HeroDetail');
@@ -1001,11 +1007,7 @@ export class LobbyShell extends Component {
       }
       const node = ensureNode(this.panelAdventure, `LevelNode_${level.id}`, at[0], at[1], nodeW, nodeH);
       node.active = slot >= 0;
-      ensureLabel(node, 'Caption', `${level.mainlineIndex}`, layout.levelCaption[0], layout.levelCaption[1], 18);
-      const name = ensureLabel(node, 'NameLabel', level.name, 0, 48, 12);
-      name.overflow = 1;
-      name.enableWrapText = false;
-      name.node.getComponent(UITransform)?.setContentSize(140, 18);
+      this.mountLevelNumPlate(node, level.mainlineIndex);
     });
     this.panelAdventure?.getChildByName(CHAPTER_PAD.nodeName)?.setSiblingIndex(0);
     const skySize = campArtSize(CAMP_SKY_ART);

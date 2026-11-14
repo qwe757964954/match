@@ -20,7 +20,8 @@
     [15, -492]
   ],
   "levelNodeSize": [72, 72],
-  "levelCaption": [0, -46],
+  "levelCaption": [0, -56],
+  "levelNumPlateSize": [72, 40],
   "chapterPad": {
     "pos": [0, -56],
     "size": [720, 960],

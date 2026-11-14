@@ -447,6 +447,13 @@
     "height": 88,
     "bytes": 11556
   },
+  "ui_level_num_plate.png": {
+    "uuid": "2c1cb3f4-8a56-4bcf-a647-c522c655cddb",
+    "spriteFrame": "2c1cb3f4-8a56-4bcf-a647-c522c655cddb@f9941",
+    "width": 72,
+    "height": 40,
+    "bytes": 1862
+  },
   "ui_panel_smith.png": {
     "uuid": "b652e94c-5030-4327-a641-ba07e781f9e1",
     "spriteFrame": "b652e94c-5030-4327-a641-ba07e781f9e1@f9941",

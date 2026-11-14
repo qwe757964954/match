@@ -160,6 +160,8 @@ export const P0_LEVEL_NODES = {
   boss: 'ui_level_node_boss.png',
 } as const;
 
+export const P0_LEVEL_NUM_PLATE = 'ui_level_num_plate.png';
+
 export const P0_SPRITE_LIB_NODE = 'P0SpriteRefs';
 
 export type LevelNodeVisual = keyof typeof P0_LEVEL_NODES;
@@ -201,6 +203,7 @@ export function allMountedP0Files(): string[] {
   Object.values(P0_BATTLE_BTNS).forEach((file) => files.add(file));
   Object.values(P0_BTN_SKIN).forEach((file) => files.add(file));
   Object.values(P0_LEVEL_NODES).forEach((file) => files.add(file));
+  files.add(P0_LEVEL_NUM_PLATE);
   Object.values(P0_CAMP_MAIN).forEach((file) => files.add(file));
   return [...files].sort();
 }
