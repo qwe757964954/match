@@ -9,11 +9,13 @@ import {
   P0_CAMP_MAIN,
   P0_HEADER_RESOURCES,
   P0_HERO_CARDS,
+  P0_LEVEL_BRIEF,
   P0_LEVEL_NUM_PLATE,
   P0_PILL_BG,
   P0_SPRITE_LIB_NODE,
   P0_TAB_ORDER,
   P0_TABS,
+  P0_TOAST_UNLOCK,
 } from '../ui/p0UiMap';
 
 import heroesJson from '../../resources/configs/heroes.json';
@@ -31,6 +33,7 @@ import {
   buildAdventureNodes,
   buildCampBuildings,
   buildHeroRoster,
+  briefingGoalCountText,
   deployTargetLevelId,
   heroDetailView,
   levelBriefingView,
@@ -173,7 +176,7 @@ export class LobbyShell extends Component {
     const current = getRun();
     const blocked = adventureNodeBlockedToast(current, levelId);
     if (blocked) {
-      this.showLobbyToast(blocked);
+      this.showLobbyToast(blocked, this.adventureNodeOf(levelId));
       if (current.progress.pendingBarracksOnly || current.progress.pendingShortCamp) {
         this.switchTab('camp');
       }
@@ -195,7 +198,7 @@ export class LobbyShell extends Component {
     if (next.phase !== 'heroSelect' || next.levelId !== levelId) {
       const blocked = adventureNodeBlockedToast(getRun(), levelId);
       if (blocked) {
-        this.showLobbyToast(blocked);
+        this.showLobbyToast(blocked, this.adventureNodeOf(levelId));
       }
       this.hideLevelBrief();
       return;
@@ -436,8 +439,11 @@ export class LobbyShell extends Component {
     unbindTap(childByName(heroDetail, 'Btn_Close'));
     unbindTap(childByName(heroDetail, 'Backdrop'));
     const brief = childByName(this.node, 'Overlay_LevelBrief');
+    const briefPanel = childByName(brief, 'Panel');
     unbindTap(childByName(brief, 'Btn_Close'));
     unbindTap(childByName(brief, 'Btn_Deploy'));
+    unbindTap(childByName(briefPanel, 'Btn_Close'));
+    unbindTap(childByName(briefPanel, 'Btn_Deploy'));
     unbindTap(childByName(brief, 'Backdrop'));
     unbindTap(childByName(childByName(this.node, 'BarracksCelebrate'), 'Btn_ContinueAdv'));
     const warehouse = childByName(this.node, 'Overlay_Warehouse');
@@ -645,18 +651,50 @@ export class LobbyShell extends Component {
     });
   }
 
-  private showLobbyToast(text: string): void {
-    const toast = ensureNode(this.node, 'LobbyToast', 0, 120, 520, 64);
-    tintBlock(toast, '#3A2A18', 520, 64);
+  private adventureNodeOf(levelId: string): Node | null {
+    return this.panelAdventure?.getChildByName(`LevelNode_${levelId}`) ?? null;
+  }
+
+  private toastPosition(anchor: Node | null): Vec3 {
+    const [dx, dy] = layout.unlockToast.nodeOffset;
+    const [fx, fy] = layout.unlockToast.defaultPos;
+    if (!anchor) {
+      return new Vec3(fx, fy, 0);
+    }
+    let x = dx;
+    let y = dy;
+    let cur: Node | null = anchor;
+    while (cur && cur !== this.node) {
+      x += cur.position.x;
+      y += cur.position.y;
+      cur = cur.parent;
+    }
+    return new Vec3(x, y, 0);
+  }
+
+  private paintWhite(node: Node | null): void {
+    const sprite = node?.getComponent(Sprite);
+    if (sprite) {
+      sprite.color = new Color(255, 255, 255, 255);
+    }
+  }
+
+  private showLobbyToast(text: string, anchor: Node | null = null): void {
+    const [w, h] = layout.unlockToast.size;
+    const pos = this.toastPosition(anchor);
+    const toast = ensureNode(this.node, 'LobbyToast', pos.x, pos.y, w, h);
+    applySpriteBox(toast, P0_TOAST_UNLOCK, this.library, w, h);
+    this.paintWhite(toast);
+    toast.setPosition(pos);
     toast.setSiblingIndex(this.node.children.length - 1);
     const label = ensureLabel(toast, 'Text', text, 0, 0, 22);
     label.string = text;
     label.overflow = 1;
-    label.enableWrapText = true;
+    label.enableWrapText = false;
     label.fontSize = 22;
     label.lineHeight = 28;
     label.color = new Color().fromHEX('#F5E6C8');
-    label.node.getComponent(UITransform)?.setContentSize(500, 56);
+    label.node.getComponent(UITransform)?.setContentSize(w - 24, h - 8);
     toast.active = true;
     let opacity = toast.getComponent(UIOpacity);
     if (!opacity) {
@@ -682,17 +720,28 @@ export class LobbyShell extends Component {
     const overlay = this.ensureLevelBrief();
     overlay.active = true;
     overlay.setSiblingIndex(this.node.children.length - 1);
-    const setText = (name: string, value: string): void => {
-      const label = overlay.getChildByName(name)?.getComponent(Label);
-      if (label) {
-        label.string = value;
-        label.node.active = true;
-      }
-    };
-    setText('Title', briefing.name);
-    setText('Objective', briefing.objective);
-    setText('Moves', `步数 ${briefing.moves}`);
-    setText('Deploy', `出战人数 ${briefing.deployCount}`);
+    const panel = overlay.getChildByName('Panel');
+    const title = panel?.getChildByName('Title')?.getComponent(Label);
+    if (title) {
+      title.string = briefing.title;
+      title.node.active = true;
+    }
+    const goalIcon = panel?.getChildByName('GoalIcon') ?? null;
+    applySpriteBox(goalIcon, briefing.goalFile, this.library, layout.levelBrief.goalIconSize[0], layout.levelBrief.goalIconSize[1]);
+    this.paintWhite(goalIcon);
+    const count = panel?.getChildByName('GoalCount')?.getComponent(Label);
+    if (count) {
+      count.string = briefingGoalCountText(briefing.goalCount);
+      count.node.active = !!count.string;
+    }
+    const moves = panel?.getChildByName('MovesBadge')?.getChildByName('Text')?.getComponent(Label);
+    if (moves) {
+      moves.string = `步数 ${briefing.moves}`;
+    }
+    const party = panel?.getChildByName('PartyBadge')?.getChildByName('Text')?.getComponent(Label);
+    if (party) {
+      party.string = `出战人数 ${briefing.deployCount}`;
+    }
   }
 
   private hideLevelBrief(): void {
@@ -713,26 +762,82 @@ export class LobbyShell extends Component {
       if (shade) {
         shade.color = new Color(0, 0, 0, 140);
       }
-      const panel = ensureNode(overlay, 'Panel', 0, 40, 560, 520);
-      tintBlock(panel, '#F5EDE0', 560, 520);
-      ensureLabel(overlay, 'Title', '', 0, 220, 28);
-      ensureLabel(overlay, 'Objective', '', 0, 120, 22);
-      ensureLabel(overlay, 'Moves', '', 0, 40, 20);
-      ensureLabel(overlay, 'Deploy', '', 0, -10, 20);
-      const close = ensureNode(overlay, 'Btn_Close', 220, 230, 72, 48);
-      tintBlock(close, '#6B4F2A', 72, 48);
-      const closeCap = ensureLabel(close, 'Caption', '关闭', 0, 0, 18);
-      closeCap.color = new Color().fromHEX('#FFFFFF');
-      const deploy = ensureNode(overlay, 'Btn_Deploy', 0, -180, 400, 80);
-      tintBlock(deploy, '#E8B84A', 400, 80);
-      const deployCap = ensureLabel(deploy, 'Caption', '出战', 0, 0, 28);
-      deployCap.color = new Color().fromHEX('#3D3429');
-      bindTap(backdrop, () => this.hideLevelBrief());
-      bindTap(close, () => this.hideLevelBrief());
-      bindTap(deploy, () => this.confirmBriefDeploy());
     }
+    this.mountLevelBrief(overlay);
     overlay.active = false;
     return overlay;
+  }
+
+  private mountLevelBrief(overlay: Node): void {
+    const brief = layout.levelBrief;
+    const panel = ensureNode(overlay, 'Panel', brief.panel[0], brief.panel[1], brief.panelSize[0], brief.panelSize[1]);
+    applySpriteBox(panel, P0_LEVEL_BRIEF.panel, this.library, brief.panelSize[0], brief.panelSize[1]);
+    this.paintWhite(panel);
+    for (const name of ['Title', 'Objective', 'Moves', 'Deploy']) {
+      const leftover = overlay.getChildByName(name);
+      if (leftover) {
+        leftover.active = false;
+      }
+    }
+    const oldClose = overlay.getChildByName('Btn_Close');
+    const oldDeploy = overlay.getChildByName('Btn_Deploy');
+
+    const title = ensureLabel(panel, 'Title', '', brief.title[0], brief.title[1], 28);
+    title.color = new Color().fromHEX('#3A2A18');
+    title.enableWrapText = false;
+    title.fontSize = 28;
+    title.lineHeight = 36;
+    title.node.getComponent(UITransform)?.setContentSize(520, 44);
+
+    ensureNode(panel, 'GoalIcon', brief.goalIcon[0], brief.goalIcon[1], brief.goalIconSize[0], brief.goalIconSize[1]);
+    const count = ensureLabel(panel, 'GoalCount', '', brief.goalCount[0], brief.goalCount[1], 32);
+    count.color = new Color().fromHEX('#3A2A18');
+    count.enableWrapText = false;
+    count.node.getComponent(UITransform)?.setContentSize(160, 48);
+
+    const styleBadge = (name: string, pos: number[]): void => {
+      const badge = ensureNode(panel, name, pos[0], pos[1], brief.badgeSize[0], brief.badgeSize[1]);
+      applySpriteBox(badge, P0_LEVEL_BRIEF.badge, this.library, brief.badgeSize[0], brief.badgeSize[1]);
+      this.paintWhite(badge);
+      const label = ensureLabel(badge, 'Text', '', 0, 0, 20);
+      label.color = new Color().fromHEX('#F5E6C8');
+      label.enableWrapText = false;
+      label.overflow = 2;
+      label.fontSize = 20;
+      label.lineHeight = 24;
+      label.node.getComponent(UITransform)?.setContentSize(brief.badgeSize[0] - 16, brief.badgeSize[1]);
+    };
+    styleBadge('MovesBadge', brief.movesBadge);
+    styleBadge('PartyBadge', brief.partyBadge);
+
+    const close = ensureNode(panel, 'Btn_Close', brief.close[0], brief.close[1], brief.closeSize[0], brief.closeSize[1]);
+    applySpriteBox(close, P0_LEVEL_BRIEF.close, this.library, brief.closeSize[0], brief.closeSize[1]);
+    this.paintWhite(close);
+    const closeCap = close.getChildByName('Caption');
+    if (closeCap) {
+      closeCap.active = false;
+    }
+
+    const deploy = ensureNode(panel, 'Btn_Deploy', brief.battle[0], brief.battle[1], brief.battleSize[0], brief.battleSize[1]);
+    applySpriteBox(deploy, P0_CAMP_MAIN.battle, this.library, brief.battleSize[0], brief.battleSize[1]);
+    this.paintWhite(deploy);
+    const deployCap = deploy.getChildByName('Caption');
+    if (deployCap) {
+      deployCap.active = false;
+    }
+
+    if (oldClose && oldClose !== close) {
+      unbindTap(oldClose);
+      oldClose.active = false;
+    }
+    if (oldDeploy && oldDeploy !== deploy) {
+      unbindTap(oldDeploy);
+      oldDeploy.active = false;
+    }
+
+    bindTap(overlay.getChildByName('Backdrop'), () => this.hideLevelBrief());
+    bindTap(close, () => this.hideLevelBrief());
+    bindTap(deploy, () => this.confirmBriefDeploy());
   }
 
   private completeBarracksAndCelebrate(): void {

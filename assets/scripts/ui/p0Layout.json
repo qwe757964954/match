@@ -22,6 +22,26 @@
   "levelNodeSize": [72, 72],
   "levelCaption": [0, -56],
   "levelNumPlateSize": [72, 40],
+  "levelBrief": {
+    "panel": [0, 40],
+    "panelSize": [640, 440],
+    "close": [268, 178],
+    "closeSize": [64, 64],
+    "title": [0, 155],
+    "goalIcon": [-52, 70],
+    "goalIconSize": [96, 96],
+    "goalCount": [52, 70],
+    "movesBadge": [-110, -18],
+    "partyBadge": [110, -18],
+    "badgeSize": [180, 44],
+    "battle": [0, -140],
+    "battleSize": [560, 96]
+  },
+  "unlockToast": {
+    "size": [420, 56],
+    "defaultPos": [0, 120],
+    "nodeOffset": [0, 80]
+  },
   "chapterPad": {
     "pos": [0, -56],
     "size": [720, 960],

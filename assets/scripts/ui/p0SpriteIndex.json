@@ -544,5 +544,61 @@
     "width": 400,
     "height": 80,
     "bytes": 5349
+  },
+  "ui_panel_level_brief.png": {
+    "uuid": "dd760a9c-821b-4ac8-a36b-70ec471103cd",
+    "spriteFrame": "dd760a9c-821b-4ac8-a36b-70ec471103cd@f9941",
+    "width": 640,
+    "height": 440,
+    "bytes": 123566
+  },
+  "ui_btn_brief_close.png": {
+    "uuid": "23df7dda-d724-4d6b-a93e-ddd3a4e860b4",
+    "spriteFrame": "23df7dda-d724-4d6b-a93e-ddd3a4e860b4@f9941",
+    "width": 64,
+    "height": 64,
+    "bytes": 5492
+  },
+  "icon_goal_flame.png": {
+    "uuid": "1000fcc2-25d8-4c1f-a98c-d2fa7007bab8",
+    "spriteFrame": "1000fcc2-25d8-4c1f-a98c-d2fa7007bab8@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 10009
+  },
+  "icon_goal_ice.png": {
+    "uuid": "592c931a-76a4-429c-a5b8-aa314fef8003",
+    "spriteFrame": "592c931a-76a4-429c-a5b8-aa314fef8003@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 10496
+  },
+  "icon_goal_clear.png": {
+    "uuid": "bafce559-a3e0-4560-a297-71723164fd20",
+    "spriteFrame": "bafce559-a3e0-4560-a297-71723164fd20@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 17016
+  },
+  "icon_goal_boss.png": {
+    "uuid": "96ab221e-4e10-42d2-a0ea-d4700354fdfe",
+    "spriteFrame": "96ab221e-4e10-42d2-a0ea-d4700354fdfe@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 17758
+  },
+  "ui_brief_badge.png": {
+    "uuid": "903343c3-3ce3-4c20-ac2f-0ce7a93c30a0",
+    "spriteFrame": "903343c3-3ce3-4c20-ac2f-0ce7a93c30a0@f9941",
+    "width": 180,
+    "height": 44,
+    "bytes": 11241
+  },
+  "ui_toast_unlock.png": {
+    "uuid": "6b935a5c-ced9-4285-a257-4175639b59a1",
+    "spriteFrame": "6b935a5c-ced9-4285-a257-4175639b59a1@f9941",
+    "width": 420,
+    "height": 56,
+    "bytes": 19101
   }
 }

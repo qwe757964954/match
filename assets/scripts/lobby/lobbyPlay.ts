@@ -6,7 +6,7 @@ import { heroUnlockReason, isHeroUnlocked, ProgressRules } from '../domain/Progr
 import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
 import { barracksOnlyLockText, isCampBuildingInteractive } from './campFlow';
 import type { LevelNodeVisual } from '../ui/p0UiMap';
-import { P0_TAB_ORDER, P0_TABS, heroCardSprite, levelNodeSprite, tabSprite } from '../ui/p0UiMap';
+import { P0_GOAL_ICONS, P0_TAB_ORDER, P0_TABS, heroCardSprite, levelNodeSprite, tabSprite } from '../ui/p0UiMap';
 import layout from '../ui/p0Layout.json';
 import campSprites from '../ui/campSpriteIndex.json';
 import type { LobbyTabId } from './SceneNames';
@@ -92,11 +92,49 @@ export interface AdventureNodeView {
   enterable: boolean;
 }
 
+
+export type BriefingGoalKind = 'flame' | 'ice' | 'clear' | 'boss';
+
+export function briefingCardTitle(mainlineIndex: number): string {
+  return `第 ${mainlineIndex} 关`;
+}
+
+export function briefingGoalCountText(count: number | null): string {
+  return typeof count === 'number' ? `×${count}` : '';
+}
+
+export function briefingGoal(level: { objectives?: ReadonlyArray<{ type: string; element?: string; count?: number }> } | null): {
+  kind: BriefingGoalKind;
+  file: string;
+  count: number | null;
+} {
+  const objective = level?.objectives?.find((item) => item.type === 'defeatBoss' || item.type === 'clearObstacle' || item.type === 'collectElement')
+    ?? level?.objectives?.[0];
+  if (objective?.type === 'defeatBoss') {
+    return { kind: 'boss', file: P0_GOAL_ICONS.boss, count: null };
+  }
+  if (objective?.type === 'clearObstacle') {
+    return { kind: 'clear', file: P0_GOAL_ICONS.clear, count: objective.count ?? null };
+  }
+  if (objective?.type === 'collectElement' && objective.element === 'ice') {
+    return { kind: 'ice', file: P0_GOAL_ICONS.ice, count: objective.count ?? null };
+  }
+  return {
+    kind: 'flame',
+    file: P0_GOAL_ICONS.flame,
+    count: objective?.type === 'collectElement' ? (objective.count ?? null) : null,
+  };
+}
+
 export interface LevelBriefingView {
   levelId: string;
   name: string;
+  title: string;
   mainlineIndex: number;
   objective: string;
+  goalKind: BriefingGoalKind;
+  goalFile: string;
+  goalCount: number | null;
   moves: number;
   deployCount: number;
 }
@@ -241,11 +279,16 @@ export function levelBriefingView(levelId: string): LevelBriefingView | null {
   if (!level) {
     return null;
   }
+  const goal = briefingGoal(level);
   return {
     levelId: level.id,
     name: level.name,
+    title: briefingCardTitle(level.mainlineIndex),
     mainlineIndex: level.mainlineIndex,
     objective: briefingObjectiveText(level),
+    goalKind: goal.kind,
+    goalFile: goal.file,
+    goalCount: goal.count,
     moves: level.moveLimit,
     deployCount: levelDeployCount(level),
   };
