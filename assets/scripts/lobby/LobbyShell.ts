@@ -49,7 +49,7 @@ import {
 } from './lobbyPlay';
 import { LobbyTabId } from './SceneNames';
 import { SceneRouter } from './SceneRouter';
-import { commitRun, finishBarracksTutorial, finishShortCampBarracks, finishShortCampPalace, getRun, resolveLobbyLanding } from './runRoute';
+import { commitRun, consumePendingLevelBrief, finishBarracksTutorial, finishShortCampBarracks, finishShortCampPalace, getRun, resolveLobbyLanding } from './runRoute';
 
 const { ccclass, property } = _decorator;
 
@@ -100,8 +100,12 @@ export class LobbyShell extends Component {
     this.paintCampSky();
     this.refreshHeroRoster();
     const landing = resolveLobbyLanding(getRun());
-    commitRun(landing.next);
+    const brief = consumePendingLevelBrief(landing.next);
+    commitRun(brief.next);
     this.switchTab(landing.tab);
+    if (brief.levelId && landing.tab === 'adventure') {
+      this.showLevelBrief(brief.levelId);
+    }
     const legacyBattle = this.headerBar?.getChildByName('Btn_Battle') ?? null;
     if (legacyBattle) {
       legacyBattle.active = false;

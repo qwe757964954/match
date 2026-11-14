@@ -16,7 +16,7 @@ import {
 } from './heroSelectCards';
 import type { HeroSelectCard } from './heroSelectCards';
 import { SceneRouter } from './SceneRouter';
-import { commitRun, confirmDeploy, getRun } from './runRoute';
+import { closeDeployToBrief, commitRun, confirmDeploy, getRun } from './runRoute';
 
 const { ccclass, property } = _decorator;
 
@@ -93,7 +93,7 @@ export class HeroSelectController extends Component {
   }
 
   private onClose(): void {
-    commitRun({ ...getRun(), phase: 'lobby' });
+    commitRun(closeDeployToBrief(getRun()));
     SceneRouter.goLobby();
   }
 

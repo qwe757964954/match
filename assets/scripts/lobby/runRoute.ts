@@ -25,6 +25,8 @@ export interface RunState {
   smithNarrative: boolean;
   /** 进大厅落在哪一 Tab。强制访营会覆盖为营地；用完后清回冒险。 */
   lobbyLanding: LobbyLanding;
+  /** 选将层关闭后回到大厅时，重新打开这关的出战简报。 */
+  pendingLevelBriefId: string | null;
 }
 
 export function createRun(progress: PlayerProgressSnapshot = createDefaultProgress()): RunState {
@@ -38,6 +40,7 @@ export function createRun(progress: PlayerProgressSnapshot = createDefaultProgre
     clearNarrative: null,
     smithNarrative: false,
     lobbyLanding: 'adventure',
+    pendingLevelBriefId: null,
   };
 }
 
@@ -63,6 +66,7 @@ export function selectLevel(state: RunState, levelId: string): RunState {
     forceCamp: null,
     clearNarrative: null,
     smithNarrative: false,
+    pendingLevelBriefId: null,
   };
 }
 
@@ -82,6 +86,7 @@ export function confirmDeploy(state: RunState, heroIds: readonly string[]): RunS
     forceCamp: null,
     clearNarrative: null,
     smithNarrative: false,
+    pendingLevelBriefId: null,
   };
 }
 
@@ -185,6 +190,24 @@ export function finishShortCampPalace(state: RunState): RunState {
     clearNarrative: null,
     smithNarrative: false,
     settleTitle: null,
+  };
+}
+
+/** 选将层点关闭：回大厅并带上当前关的出战简报，不要让玩家再点一次节点。 */
+export function closeDeployToBrief(state: RunState): RunState {
+  return {
+    ...state,
+    phase: 'lobby',
+    lobbyLanding: 'adventure',
+    pendingLevelBriefId: state.levelId,
+  };
+}
+
+/** 大厅加载时取出并清掉待打开的出战简报。 */
+export function consumePendingLevelBrief(state: RunState): { levelId: string | null; next: RunState } {
+  return {
+    levelId: state.pendingLevelBriefId,
+    next: { ...state, pendingLevelBriefId: null },
   };
 }
 

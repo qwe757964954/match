@@ -10,6 +10,7 @@ import {
   isRecommendedHero,
   toggleHeroCard,
 } from '../../assets/scripts/lobby/heroSelectCards';
+import { closeDeployToBrief, consumePendingLevelBrief, createRun, selectLevel } from '../../assets/scripts/lobby/runRoute';
 import { allMountedP0Files, P0_DEPLOY_LAYER, P0_LEVEL_BRIEF } from '../../assets/scripts/ui/p0UiMap';
 import layout from '../../assets/scripts/ui/p0Layout.json';
 import spriteIndex from '../../assets/scripts/ui/p0SpriteIndex.json';
@@ -98,5 +99,27 @@ describe('deploy layer', () => {
     expect(hud).not.toContain('resonanceHintText');
     const swapped = toggleHeroCard(buildDeployPicks(heroesJson.heroes, 8, [], 2, ['jinrui', 'shuangling']), 'jinrui', 8, 2);
     expect(swapped.find((card) => card.heroId === 'jinrui')?.selected).toBe(false);
+  });
+
+  it('closes the deploy layer back to the same level briefing, not a bare lobby', () => {
+    const selected = selectLevel(createRun(), 'main_01');
+    expect(selected.phase).toBe('heroSelect');
+    expect(selected.levelId).toBe('main_01');
+    const closed = closeDeployToBrief(selected);
+    expect(closed.phase).toBe('lobby');
+    expect(closed.levelId).toBe('main_01');
+    expect(closed.lobbyLanding).toBe('adventure');
+    expect(closed.pendingLevelBriefId).toBe('main_01');
+    const consumed = consumePendingLevelBrief(closed);
+    expect(consumed.levelId).toBe('main_01');
+    expect(consumed.next.pendingLevelBriefId).toBeNull();
+    expect(consumePendingLevelBrief(consumed.next).levelId).toBeNull();
+
+    const hud = fs.readFileSync(path.join(root, 'assets/scripts/lobby/HeroSelectController.ts'), 'utf8');
+    expect(hud).toContain('closeDeployToBrief(getRun())');
+    expect(hud).not.toContain("commitRun({ ...getRun(), phase: 'lobby' })");
+    const lobby = fs.readFileSync(path.join(root, 'assets/scripts/lobby/LobbyShell.ts'), 'utf8');
+    expect(lobby).toContain('consumePendingLevelBrief(landing.next)');
+    expect(lobby).toContain('this.showLevelBrief(brief.levelId)');
   });
 });
