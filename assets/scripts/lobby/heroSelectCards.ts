@@ -2,6 +2,7 @@ import { heroUnlockReason, isHeroUnlocked, maxSelectableHeroes } from '../domain
 import type { ElementBadge, HeroCardVisual } from '../ui/p0UiMap';
 import { heroCardSprite } from '../ui/p0UiMap';
 import layout from '../ui/p0Layout.json';
+import { levelDeployCount } from './campaignLevels';
 
 export interface HeroSelectSource {
   id: string;
@@ -67,12 +68,85 @@ export function elementBadgeFile(element: string): string | null {
   return null;
 }
 
+export function deploySlotCount(level: { maxDeploy?: number; mainlineIndex?: number } | null): number {
+  if (level?.maxDeploy && level.maxDeploy > 0) {
+    return level.maxDeploy;
+  }
+  if ((level?.mainlineIndex ?? 0) >= 8) {
+    return 2;
+  }
+  return levelDeployCount(level ?? null);
+}
+
+export function deployLayerSubtitle(stage: number, slots: number): string {
+  return `第${stage}关 · 出战 ${slots} 人`;
+}
+
+export function isRecommendedHero(
+  heroId: string,
+  element: string,
+  level: { recommendedHeroIds?: readonly string[]; recommendedResonance?: string } | null,
+): boolean {
+  const ids = level?.recommendedHeroIds;
+  if (ids && ids.length > 0) {
+    return ids.includes(heroId);
+  }
+  return !!level?.recommendedResonance && element === level.recommendedResonance;
+}
+
+export function recommendedIdsForLevel(
+  heroes: readonly HeroSelectSource[],
+  level: { recommendedHeroIds?: readonly string[]; recommendedResonance?: string } | null,
+): string[] {
+  if (level?.recommendedHeroIds && level.recommendedHeroIds.length > 0) {
+    return [...level.recommendedHeroIds];
+  }
+  const resonance = level?.recommendedResonance;
+  if (!resonance) {
+    return [];
+  }
+  return heroes.filter((hero) => hero.element === resonance).map((hero) => hero.id);
+}
+
+/** 出战弹层候选：只列已解锁英雄，预选推荐位，顺序仍跟 roster。 */
+export function buildDeployPicks(
+  heroes: readonly HeroSelectSource[],
+  mainlineStage: number,
+  unlockedIds: readonly string[],
+  maxSlots: number,
+  recommendedIds: readonly string[],
+): HeroSelectCard[] {
+  const unlockedHeroes = heroes.filter((hero) => isHeroUnlocked(hero.id, mainlineStage, unlockedIds));
+  const recSet = new Set(recommendedIds);
+  const recOrdered = recommendedIds
+    .map((id) => unlockedHeroes.find((hero) => hero.id === id))
+    .filter((hero): hero is HeroSelectSource => !!hero);
+  const rest = unlockedHeroes.filter((hero) => !recSet.has(hero.id));
+  const pre = new Set([...recOrdered, ...rest].slice(0, maxSlots).map((hero) => hero.id));
+  return unlockedHeroes.map((hero) => {
+    const selected = pre.has(hero.id);
+    const visual: HeroCardVisual = selected ? 'selected' : 'normal';
+    return {
+      heroId: hero.id,
+      name: hero.name,
+      element: hero.element,
+      rarity: hero.rarity ?? 'N',
+      locked: false,
+      lockReason: null,
+      selected,
+      visual,
+      sprite: heroCardSprite(visual),
+    };
+  });
+}
+
 export function toggleHeroCard(
   cards: readonly HeroSelectCard[],
   heroId: string,
   mainlineStage: number,
+  maxSlots = maxSelectableHeroes(mainlineStage),
 ): HeroSelectCard[] {
-  const max = maxSelectableHeroes(mainlineStage);
+  const max = maxSlots;
   const next = cards.map((card) => ({ ...card }));
   const target = next.find((card) => card.heroId === heroId);
   if (!target || target.locked) {

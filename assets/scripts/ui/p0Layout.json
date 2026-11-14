@@ -127,5 +127,24 @@
     "settleTitle": [0, 250],
     "drops": [[-180, 20], [-60, 20], [60, 20], [180, 20]],
     "settleButtons": [[0, -90], [0, -180], [0, -270]]
+  },
+  "deployLayer": {
+    "panelSize": [640, 640],
+    "close": [268, 268],
+    "title": [0, 258],
+    "subtitle": [0, 206],
+    "slotY": 100,
+    "slotSolo": [0, 100],
+    "slotPair": [[-110, 100], [110, 100]],
+    "slotSize": [176, 176],
+    "recommendSize": [208, 208],
+    "starOffset": [58, 58],
+    "nameY": 0,
+    "pickY": -100,
+    "pickXs": [-210, -70, 70, 210],
+    "pickSize": [112, 112],
+    "checkOffset": [38, 38],
+    "confirm": [0, -250],
+    "confirmSize": [540, 88]
   }
 }

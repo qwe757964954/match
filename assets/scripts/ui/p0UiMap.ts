@@ -177,6 +177,19 @@ export const P0_GOAL_ICONS = {
 
 export const P0_TOAST_UNLOCK = 'ui_toast_unlock.png';
 
+export const P0_DEPLOY_LAYER = {
+  panel: 'ui_panel_deploy.png',
+  slot: 'ui_deploy_slot.png',
+  well: 'ui_deploy_slot_well.png',
+  recommend: 'ui_deploy_slot_recommend.png',
+  star: 'icon_deploy_recommend.png',
+  pick: 'ui_deploy_pick.png',
+  pickOn: 'ui_deploy_pick_on.png',
+  check: 'icon_deploy_check.png',
+  confirm: 'ui_btn_deploy_confirm.png',
+} as const;
+
+
 export const P0_SPRITE_LIB_NODE = 'P0SpriteRefs';
 
 export type LevelNodeVisual = keyof typeof P0_LEVEL_NODES;
@@ -222,6 +235,7 @@ export function allMountedP0Files(): string[] {
   Object.values(P0_LEVEL_BRIEF).forEach((file) => files.add(file));
   Object.values(P0_GOAL_ICONS).forEach((file) => files.add(file));
   files.add(P0_TOAST_UNLOCK);
+  Object.values(P0_DEPLOY_LAYER).forEach((file) => files.add(file));
   Object.values(P0_CAMP_MAIN).forEach((file) => files.add(file));
   return [...files].sort();
 }
