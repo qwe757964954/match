@@ -1,7 +1,8 @@
 import { TileElement } from './BoardTypes';
 import type { BoardCell, CascadeStep, GridPos } from './BoardTypes';
+import { breakFxEventsFromBoards } from './breakFx';
 
-export type BoardFxKind = 'clear' | 'match4' | 'bomb' | 'line_h' | 'line_v' | 'spark' | 'wave';
+export type BoardFxKind = 'clear' | 'match4' | 'bomb' | 'line_h' | 'line_v' | 'spark' | 'wave' | 'break';
 
 export interface BoardFxEvent {
   kind: BoardFxKind;
@@ -102,6 +103,7 @@ export function fxEventsForStep(preBoard: BoardCell[][], step: CascadeStep): Boa
   if (!after) {
     return events;
   }
+  events.push(...breakFxEventsFromBoards(preBoard, after));
   for (let row = 0; row < after.length; row += 1) {
     const line = after[row]!;
     for (let col = 0; col < line.length; col += 1) {

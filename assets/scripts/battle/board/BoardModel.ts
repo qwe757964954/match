@@ -25,6 +25,7 @@ export interface BoardModelOptions {
  */
 export class BoardModel {
   private lastImpacts: GridPos[] = [];
+  private lastBreaks: Array<{ row: number; col: number; kind: ObstacleKind }> = [];
   readonly rows: number;
   readonly cols: number;
   private readonly random: () => number;
@@ -292,6 +293,12 @@ export class BoardModel {
     return impacts;
   }
 
+  takeLastBreaks(): Array<{ row: number; col: number; kind: ObstacleKind }> {
+    const breaks = this.lastBreaks;
+    this.lastBreaks = [];
+    return breaks;
+  }
+
   resolveCascade(): CascadeStep[] {
     const steps: CascadeStep[] = [];
     let matches = this.findAllMatches();
@@ -556,6 +563,7 @@ export class BoardModel {
     if (!cell.obstacle || (cell.obstacle === 'portal' && !this.breakPortals)) {
       return;
     }
+    this.lastBreaks.push({ row, col, kind: cell.obstacle });
     const hp = (cell.obstacleHp ?? 1) - 1;
     if (hp > 0) {
       this.grid[row][col] = { ...cell, obstacleHp: hp };

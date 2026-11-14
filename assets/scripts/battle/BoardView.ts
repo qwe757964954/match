@@ -20,6 +20,7 @@ import type { SpriteLibrary } from '../ui/ShellWidgets';
 import { tileVisual } from './board/boardSprites';
 import type { BoardCell, CascadeStep, GridPos } from './board/BoardTypes';
 import { fxEventsForStep, type BoardFxEvent } from './board/boardFx';
+import { breakFxEvents, type ObstacleBreak } from './board/breakFx';
 import { skillBoardFxEvents } from './board/skillFx';
 import { neighborFromSwipe } from './board/swipeNeighbor';
 import { MatchFeelAudio } from './MatchFeelAudio';
@@ -393,6 +394,7 @@ export class BoardView extends Component {
     steps: CascadeStep[];
     floatScores: number[];
     finalBoard: BoardCell[][];
+    breaks?: ObstacleBreak[];
     onComplete: () => void;
   }): void {
     this.feelGeneration += 1;
@@ -403,6 +405,9 @@ export class BoardView extends Component {
     this.renderBoard(input.boardAfterSwap, { keepBusy: true });
     const steps = input.steps;
     if (steps.length === 0) {
+      if (input.breaks?.length) {
+        this.spawnBreakFx(input.breaks);
+      }
       this.renderBoard(input.finalBoard);
       input.onComplete();
       return;
@@ -447,6 +452,11 @@ export class BoardView extends Component {
       col: Math.floor(this.boardCols / 2),
     };
     this.spawnBoardFx(skillBoardFxEvents(impacts, fallback));
+  }
+
+  /** Pack ③ 障碍破特效：与输入同轴，fire-and-forget。 */
+  spawnBreakFx(breaks: ObstacleBreak[]): void {
+    this.spawnBoardFx(breakFxEvents(breaks));
   }
 
   private preloadBoardFx(): void {

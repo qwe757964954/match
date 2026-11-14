@@ -159,7 +159,7 @@ export class BattleHudController extends Component {
       this.illegalStreak = 0;
       this.boardView?.clearHint();
       const steps = next.steps ?? [];
-      if (this.boardView && steps.length > 0 && next.boardAfterSwap) {
+      if (this.boardView && next.boardAfterSwap && (steps.length > 0 || (next.breaks?.length ?? 0) > 0)) {
         // 先刷 HUD 字，棋盘走分步弹动/飘分/SFX，完成后再结算胜负
         this.paint(next, { skipBoard: true });
         this.boardView.playCascadeFeel({
@@ -167,6 +167,7 @@ export class BattleHudController extends Component {
           steps,
           floatScores: next.floatScores ?? [],
           finalBoard: next.board,
+          breaks: next.breaks ?? [],
           onComplete: () => {
             this.playSkillCastFx(next.skillCast);
             this.publish(next);
@@ -363,6 +364,9 @@ export class BattleHudController extends Component {
     const portrait = avatar?.getChildByName('Portrait') ?? avatar;
     this.playHudFx(portrait, SKILL_FX_FILES.avatarFlash, 160, SKILL_FX_DURATION.avatarFlash, SKILL_FX_SCALE.avatarFlash.from, SKILL_FX_SCALE.avatarFlash.to);
     this.boardView?.spawnSkillFx(cast.impacts);
+    if (cast.breaks?.length) {
+      this.boardView?.spawnBreakFx(cast.breaks);
+    }
   }
 
   private syncRageFullFx(heroes: BattleHeroView[]): void {
