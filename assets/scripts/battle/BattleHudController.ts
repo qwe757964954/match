@@ -19,6 +19,7 @@ import { UiTokens } from '../ui/UiTokens';
 import { heroBattleSpec } from './battleSkill';
 import { BattleSession, type BattleHeroView, type BattleViewState, type SkillCastFx } from './BattleSession';
 import { SKILL_FX_DURATION, SKILL_FX_FILES, SKILL_FX_SCALE } from './board/skillFx';
+import { SETTLE_FX_DURATION, SETTLE_FX_FILES, SETTLE_FX_SCALE, SETTLE_FX_SIZE } from './settleFx';
 import type { LevelConfig } from '../domain/LevelTypes';
 import type { GridPos } from './board/BoardTypes';
 import { BoardView } from './BoardView';
@@ -435,6 +436,116 @@ export class BattleHudController extends Component {
       .start();
   }
 
+
+  /** Pack 4 settle short transition: same beat as the panel, fire-and-forget, does not block buttons. */
+  private playSettleFx(outcome: 'win' | 'lose'): void {
+    const overlay = this.settleOverlay;
+    if (!overlay) {
+      return;
+    }
+    const title = overlay.getChildByName('SettleTitle');
+    const panel = overlay.getChildByName('SettlePanel');
+    const banner = outcome === 'lose' ? SETTLE_FX_FILES.lose : SETTLE_FX_FILES.win;
+    this.spawnSettleFx(
+      title,
+      'SettleBannerFx',
+      banner,
+      SETTLE_FX_SIZE.banner.width,
+      SETTLE_FX_SIZE.banner.height,
+      true,
+      SETTLE_FX_SCALE.banner.from,
+      SETTLE_FX_SCALE.banner.to,
+      0.6,
+    );
+    this.spawnSettleFx(
+      panel,
+      'SettlePanelGlow',
+      SETTLE_FX_FILES.panelGlow,
+      SETTLE_FX_SIZE.glow.width,
+      SETTLE_FX_SIZE.glow.height,
+      false,
+      1,
+      1,
+      0.7,
+    );
+  }
+
+  private spawnSettleFx(
+    host: Node | null,
+    name: string,
+    file: string,
+    width: number,
+    height: number,
+    behindHost: boolean,
+    scaleXFrom: number,
+    scaleXTo: number,
+    fadeTo: number,
+  ): void {
+    if (!host || !isValid(host, true)) {
+      return;
+    }
+    const parent = behindHost ? host.parent : host;
+    if (!parent || !isValid(parent, true)) {
+      return;
+    }
+    let node = parent.getChildByName(name);
+    if (node) {
+      tween(node).stop();
+      const prev = node.getComponent(UIOpacity);
+      if (prev) {
+        tween(prev).stop();
+      }
+    } else {
+      node = new Node(name);
+      parent.addChild(node);
+    }
+    if (behindHost) {
+      node.setPosition(host.position);
+      const idx = host.getSiblingIndex();
+      if (node.getSiblingIndex() > idx) {
+        node.setSiblingIndex(idx);
+      }
+    } else {
+      node.setPosition(new Vec3(0, 0, 0));
+    }
+    if (typeof host.layer === 'number') {
+      node.layer = host.layer;
+    }
+    const ui = node.getComponent(UITransform) ?? node.addComponent(UITransform);
+    ui.setContentSize(width, height);
+    ui.hitTest = () => false;
+    const sprite = node.getComponent(Sprite) ?? node.addComponent(Sprite);
+    sprite.type = 0;
+    sprite.sizeMode = 0;
+    const cached = this.hudFxFrames.get(file) ?? this.library.get(file);
+    if (cached) {
+      this.hudFxFrames.set(file, cached);
+      sprite.spriteFrame = cached;
+    } else {
+      resources.load(`textures/fx/${file.replace(/\.png$/, '')}`, SpriteFrame, (err, frame) => {
+        if (err || !frame || !isValid(node)) {
+          return;
+        }
+        this.hudFxFrames.set(file, frame);
+        sprite.spriteFrame = frame;
+      });
+    }
+    node.setScale(new Vec3(scaleXFrom, 1, 1));
+    let opacity = node.getComponent(UIOpacity);
+    if (!opacity) {
+      opacity = node.addComponent(UIOpacity);
+    }
+    opacity.opacity = 0;
+    const duration = SETTLE_FX_DURATION.banner;
+    tween(node)
+      .to(duration, { scale: new Vec3(scaleXTo, 1, 1) }, { easing: 'sineOut' })
+      .start();
+    tween(opacity)
+      .to(duration * 0.4, { opacity: 255 }, { easing: 'quadOut' })
+      .to(duration * 0.6, { opacity: Math.round(255 * fadeTo) }, { easing: 'quadIn' })
+      .start();
+  }
+
   private paintHeroes(heroes: BattleHeroView[]): void {
     this.paintHeroSlot(this.heroAvatarLeft, heroes[0] ?? null);
     const right = heroes[1] ?? null;
@@ -566,6 +677,7 @@ export class BattleHudController extends Component {
       narrative.string = outcome === 'win' ? run.clearNarrative ?? '' : '';
       narrative.node.active = !!narrative.string;
     }
+    this.playSettleFx(outcome);
   }
 
   private onUpgrade(): void {
