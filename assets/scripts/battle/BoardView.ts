@@ -20,6 +20,7 @@ import type { SpriteLibrary } from '../ui/ShellWidgets';
 import { tileVisual } from './board/boardSprites';
 import type { BoardCell, CascadeStep, GridPos } from './board/BoardTypes';
 import { fxEventsForStep, type BoardFxEvent } from './board/boardFx';
+import { skillBoardFxEvents } from './board/skillFx';
 import { neighborFromSwipe } from './board/swipeNeighbor';
 import { MatchFeelAudio } from './MatchFeelAudio';
 import { UiTokens } from '../ui/UiTokens';
@@ -439,6 +440,15 @@ export class BoardView extends Component {
     runStep(0);
   }
 
+  /** Pack ② 释技棋盘特效：与输入同轴，fire-and-forget。 */
+  spawnSkillFx(impacts: GridPos[]): void {
+    const fallback = {
+      row: Math.floor(this.boardRows / 2),
+      col: Math.floor(this.boardCols / 2),
+    };
+    this.spawnBoardFx(skillBoardFxEvents(impacts, fallback));
+  }
+
   private preloadBoardFx(): void {
     resources.loadDir('textures/fx', SpriteFrame, (err, frames) => {
       if (err || !frames) {
@@ -494,6 +504,8 @@ export class BoardView extends Component {
     let h = cell;
     if (ev.kind === 'bomb') {
       w = h = cell * 3;
+    } else if (typeof ev.sizeMul === 'number' && ev.sizeMul > 0) {
+      w = h = cell * ev.sizeMul;
     } else if (ev.span === 'row' || ev.kind === 'line_h') {
       w = this.boardCols * cell;
       h = cell;

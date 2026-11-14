@@ -27,6 +27,11 @@ export interface BattleHeroView {
   active: boolean;
 }
 
+export interface SkillCastFx {
+  heroId: string;
+  impacts: GridPos[];
+}
+
 export interface BattleViewState {
   status: BattleStatus;
   movesLeft: number;
@@ -155,6 +160,7 @@ export class BattleSession {
     steps?: CascadeStep[];
     boardAfterSwap?: BoardCell[][];
     floatScores?: number[];
+    skillCast?: SkillCastFx;
   } {
     if (this.status !== 'playing') {
       return { ...this.view(), ok: false };
@@ -173,7 +179,7 @@ export class BattleSession {
     });
     this.applyRemoved(result.removed ?? []);
     this.model.reshuffleUntilPlayable();
-    this.maybeForceSkill();
+    const skillCast = this.maybeForceSkill();
     this.evaluate();
     return {
       ...this.view(),
@@ -181,10 +187,11 @@ export class BattleSession {
       steps,
       boardAfterSwap: result.boardAfterSwap,
       floatScores,
+      skillCast,
     };
   }
 
-  releaseSkill(): BattleViewState {
+  releaseSkill(): BattleViewState & { skillCast?: SkillCastFx } {
     if (this.status !== 'playing') {
       return this.view();
     }
@@ -193,36 +200,40 @@ export class BattleSession {
       return this.view();
     }
     hero.rage -= hero.rageMax;
-    this.castSkill(hero.skill);
+    const skillCast = this.castSkill(hero.skill);
     this.model.reshuffleUntilPlayable();
     this.evaluate();
-    return this.view();
+    return { ...this.view(), skillCast };
   }
 
-  private maybeForceSkill(): void {
+  private maybeForceSkill(): SkillCastFx | undefined {
     const at = this.level.teaching?.forceSkillOnMove ?? 0;
     if (at > 0 && this.movesUsed >= at && !this.skillReleased) {
       const hero = this.heroes[this.activeIndex];
       if (hero) {
-        this.castSkill(hero.skill);
+        return this.castSkill(hero.skill);
       }
     }
+    return undefined;
   }
 
-  private castSkill(skill: SkillAction): void {
+  private castSkill(skill: SkillAction): SkillCastFx {
     this.skillReleased = true;
+    const heroId = this.heroes[this.activeIndex]?.heroId ?? '';
     if (skill.type === 'clearElement') {
       this.applyRemoved(this.model.clearElement(resonanceToTile(skill.element), skill.count));
-      return;
+      return { heroId, impacts: this.model.takeLastImpacts() };
     }
     if (skill.type === 'directDamage' && this.bossHp !== null) {
       const dealt = Math.max(1, Math.floor((this.bossMax * skill.percentHp) / 100));
       this.bossHp = Math.max(0, this.bossHp - dealt);
-      return;
+      return { heroId, impacts: [] };
     }
     if (skill.type === 'breakObstacle') {
       this.applyRemoved(this.model.chipObstacles(skill.obstacle));
+      return { heroId, impacts: this.model.takeLastImpacts() };
     }
+    return { heroId, impacts: [] };
   }
 
   private applyRemoved(elements: TileElement[]): void {

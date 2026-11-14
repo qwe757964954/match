@@ -1,7 +1,7 @@
 import { TileElement } from './BoardTypes';
 import type { BoardCell, CascadeStep, GridPos } from './BoardTypes';
 
-export type BoardFxKind = 'clear' | 'match4' | 'bomb' | 'line_h' | 'line_v';
+export type BoardFxKind = 'clear' | 'match4' | 'bomb' | 'line_h' | 'line_v' | 'spark' | 'wave';
 
 export interface BoardFxEvent {
   kind: BoardFxKind;
@@ -13,6 +13,7 @@ export interface BoardFxEvent {
   duration: number;
   scaleFrom: number;
   scaleTo: number;
+  sizeMul?: number;
 }
 
 const CLEAR_FILE: Record<TileElement, string> = {

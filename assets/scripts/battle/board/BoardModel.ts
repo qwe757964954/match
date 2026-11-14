@@ -24,6 +24,7 @@ export interface BoardModelOptions {
  * 不依赖 Cocos 运行时，可在 Node 中单测。
  */
 export class BoardModel {
+  private lastImpacts: GridPos[] = [];
   readonly rows: number;
   readonly cols: number;
   private readonly random: () => number;
@@ -249,6 +250,7 @@ export class BoardModel {
       }
     }
     if (targets.length === 0) {
+      this.lastImpacts = [];
       return [];
     }
     const removed: TileElement[] = [];
@@ -263,21 +265,31 @@ export class BoardModel {
     this.applyGravity();
     this.refill();
     removed.push(...this.consumeMatches());
+    this.lastImpacts = targets;
     return removed;
   }
 
   /** 指定障碍掉一层。冰会从完整冰变成裂冰。传送门不参与掉层。 */
   chipObstacles(kind: ObstacleKind): TileElement[] {
+    const impacts: GridPos[] = [];
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
         if (this.grid[r][c].obstacle === kind) {
+          impacts.push({ row: r, col: c });
           this.chipObstacle(r, c);
         }
       }
     }
     this.applyGravity();
     this.refill();
+    this.lastImpacts = impacts;
     return this.consumeMatches();
+  }
+
+  takeLastImpacts(): GridPos[] {
+    const impacts = this.lastImpacts;
+    this.lastImpacts = [];
+    return impacts;
   }
 
   resolveCascade(): CascadeStep[] {

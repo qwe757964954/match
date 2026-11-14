@@ -1,4 +1,4 @@
-import { _decorator, Color, Component, Label, Node, Sprite, UITransform, Vec3, isValid } from 'cc';
+import { _decorator, Color, Component, Label, Node, Sprite, SpriteFrame, UIOpacity, UITransform, Vec3, isValid, resources, tween } from 'cc';
 import {
   battleObjectiveText,
   battleTitle,
@@ -17,7 +17,8 @@ import { P0_BATTLE_BG, P0_BATTLE_BTNS, P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_PILL
 import type { ElementBadge } from '../ui/p0UiMap';
 import { UiTokens } from '../ui/UiTokens';
 import { heroBattleSpec } from './battleSkill';
-import { BattleSession, type BattleHeroView, type BattleViewState } from './BattleSession';
+import { BattleSession, type BattleHeroView, type BattleViewState, type SkillCastFx } from './BattleSession';
+import { SKILL_FX_DURATION, SKILL_FX_FILES, SKILL_FX_SCALE } from './board/skillFx';
 import type { LevelConfig } from '../domain/LevelTypes';
 import type { GridPos } from './board/BoardTypes';
 import { BoardView } from './BoardView';
@@ -77,6 +78,9 @@ export class BattleHudController extends Component {
   private readonly HINT_IDLE_S = 8;
   private readonly HINT_COOLDOWN_S = 12;
   private readonly HINT_ILLEGAL = 3;
+  private readonly rageFullSeen = new Set<string>();
+  private hudFxSeq = 0;
+  private readonly hudFxFrames = new Map<string, SpriteFrame>();
 
   onLoad(): void {
     this.library = captureSpriteLibrary(this.node.getChildByName(P0_SPRITE_LIB_NODE));
@@ -97,6 +101,7 @@ export class BattleHudController extends Component {
       this.blacksmithOverlay.active = false;
     }
     this.setBattleChromeVisible(true);
+    this.preloadHudFx();
     this.startBattle();
   }
 
@@ -140,6 +145,7 @@ export class BattleHudController extends Component {
     this.illegalStreak = 0;
     this.hintCooldownLeft = 0;
     this.lastHintKey = null;
+    this.rageFullSeen.clear();
     this.paint(this.session.getState());
   }
 
@@ -162,6 +168,7 @@ export class BattleHudController extends Component {
           floatScores: next.floatScores ?? [],
           finalBoard: next.board,
           onComplete: () => {
+            this.playSkillCastFx(next.skillCast);
             this.publish(next);
           },
         });
@@ -240,7 +247,9 @@ export class BattleHudController extends Component {
       this.paint(state);
       return;
     }
-    this.publish(this.session.releaseSkill());
+    const next = this.session.releaseSkill();
+    this.playSkillCastFx(next.skillCast);
+    this.publish(next);
   }
 
   private onPortrait(index: number): void {
@@ -290,6 +299,7 @@ export class BattleHudController extends Component {
     }
     this.paintSkill(state);
     this.paintHeroes(state.heroes);
+    this.syncRageFullFx(state.heroes);
   }
 
   private paintSkill(state: BattleViewState): void {
@@ -325,6 +335,100 @@ export class BattleHudController extends Component {
     if (sprite) {
       sprite.color = new Color(255, 255, 255, 255);
     }
+  }
+
+  private preloadHudFx(): void {
+    resources.loadDir('textures/fx', SpriteFrame, (err, frames) => {
+      if (err || !frames) {
+        return;
+      }
+      for (const frame of frames) {
+        const name = frame.name;
+        if (!name || name === 'spriteFrame') {
+          continue;
+        }
+        const file = name.endsWith('.png') ? name : `${name}.png`;
+        this.hudFxFrames.set(file, frame);
+      }
+    });
+  }
+
+  private playSkillCastFx(cast: SkillCastFx | undefined): void {
+    if (!cast) {
+      return;
+    }
+    const heroes = this.session?.getState().heroes ?? [];
+    const index = Math.max(0, heroes.findIndex((hero) => hero.heroId === cast.heroId));
+    const avatar = index === 1 ? this.heroAvatarRight : this.heroAvatarLeft;
+    const portrait = avatar?.getChildByName('Portrait') ?? avatar;
+    this.playHudFx(portrait, SKILL_FX_FILES.avatarFlash, 160, SKILL_FX_DURATION.avatarFlash, SKILL_FX_SCALE.avatarFlash.from, SKILL_FX_SCALE.avatarFlash.to);
+    this.boardView?.spawnSkillFx(cast.impacts);
+  }
+
+  private syncRageFullFx(heroes: BattleHeroView[]): void {
+    heroes.forEach((hero, index) => {
+      const full = hero.rage >= hero.rageMax;
+      if (!full) {
+        this.rageFullSeen.delete(hero.heroId);
+        return;
+      }
+      if (this.rageFullSeen.has(hero.heroId)) {
+        return;
+      }
+      this.rageFullSeen.add(hero.heroId);
+      const avatar = index === 1 ? this.heroAvatarRight : this.heroAvatarLeft;
+      const slot = avatar?.getChildByName('RageTrack') ?? avatar;
+      this.playHudFx(slot, SKILL_FX_FILES.rageFull, 160, SKILL_FX_DURATION.rageFull, SKILL_FX_SCALE.rageFull.from, SKILL_FX_SCALE.rageFull.to);
+    });
+  }
+
+  private playHudFx(host: Node | null, file: string, size: number, duration: number, scaleFrom: number, scaleTo: number): void {
+    if (!host || !isValid(host, true)) {
+      return;
+    }
+    this.hudFxSeq += 1;
+    const node = new Node(`HudFx_${file}_${this.hudFxSeq}`);
+    if (typeof host.layer === 'number') {
+      node.layer = host.layer;
+    }
+    host.addChild(node);
+    node.setPosition(new Vec3(0, 0, 0));
+    const ui = node.getComponent(UITransform) ?? node.addComponent(UITransform);
+    ui.setContentSize(size, size);
+    ui.hitTest = () => false;
+    const sprite = node.getComponent(Sprite) ?? node.addComponent(Sprite);
+    sprite.type = 0;
+    sprite.sizeMode = 0;
+    const cached = this.hudFxFrames.get(file) ?? this.library.get(file);
+    if (cached) {
+      this.hudFxFrames.set(file, cached);
+      sprite.spriteFrame = cached;
+    } else {
+      resources.load(`textures/fx/${file.replace(/\.png$/i, '')}`, SpriteFrame, (err, frame) => {
+        if (err || !frame || !isValid(node)) {
+          return;
+        }
+        this.hudFxFrames.set(file, frame);
+        sprite.spriteFrame = frame;
+      });
+    }
+    node.setScale(new Vec3(scaleFrom, scaleFrom, 1));
+    let opacity = node.getComponent(UIOpacity);
+    if (!opacity) {
+      opacity = node.addComponent(UIOpacity);
+    }
+    opacity.opacity = 255;
+    tween(node)
+      .to(duration, { scale: new Vec3(scaleTo, scaleTo, 1) }, { easing: 'sineOut' })
+      .start();
+    tween(opacity)
+      .to(duration, { opacity: 0 }, { easing: 'quadIn' })
+      .call(() => {
+        if (isValid(node)) {
+          node.destroy();
+        }
+      })
+      .start();
   }
 
   private paintHeroes(heroes: BattleHeroView[]): void {
