@@ -32,7 +32,7 @@ Canvas
     │   │   ├── Building_Warehouse  Standee = bld_warehouse.png
     │   │   └── Btn_Deploy          唯一出战（当前主线关 → 选将）
     │   └── Panel_Hero         英雄 Tab（无内部 Hint）
-    │       └── HeroRow_<heroId>    头像卡：锁卡只显示解锁条件，已解锁点开轻量详情
+    │       └── HeroRow_<heroId>    头像卡：锁卡显示英雄名和解锁条件，已解锁点开轻量详情
     └── TabBar                 底栏：冒险 | 营地 | 英雄（无商店）
         ├── Tab_Adventure
         ├── Tab_Camp

@@ -528,8 +528,6 @@ function buildLobby(api) {
   api.label(deployCap, LAYOUT.campDeploy.caption, 24, 200);
   const hero = api.node('Panel_Hero', content, 0, 0, false);
   api.ui(hero, 720, 700);
-  const heroHint = api.node('HeroHint', hero, LAYOUT.heroRoster.hint[0], LAYOUT.heroRoster.hint[1]);
-  api.label(heroHint, '卡壳占位，立绘下批替换', 20, 360);
   HEROES.forEach((heroDef, index) => {
     const at = LAYOUT.heroRoster.slots[index];
     if (!at) {

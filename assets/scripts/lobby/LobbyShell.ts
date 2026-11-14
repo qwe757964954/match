@@ -407,10 +407,12 @@ export class LobbyShell extends Component {
       if (name) {
         name.string = row.caption;
         name.fontSize = row.locked ? 14 : 18;
-        name.lineHeight = row.locked ? 16 : 22;
-        name.overflow = 2;
-        name.enableWrapText = false;
+        name.lineHeight = row.locked ? 18 : 22;
+        name.overflow = 1;
+        name.enableWrapText = true;
+        name.horizontalAlign = 1;
         name.color = new Color().fromHEX(row.locked ? '#8A7A68' : UiTokens.text.primary);
+        name.node.getComponent(UITransform)?.setContentSize(140, row.locked ? 40 : 28);
       }
       const rarity = node?.getChildByName('RarityLabel')?.getComponent(Label);
       if (rarity) {
@@ -1184,7 +1186,8 @@ export class LobbyShell extends Component {
     if (this.panelHero) {
       const leftoverHint = this.panelHero.getChildByName('HeroHint');
       if (leftoverHint) {
-        leftoverHint.active = false;
+        leftoverHint.removeFromParent();
+        leftoverHint.destroy();
       }
       const [w, h] = layout.heroRoster.size;
       const [faceW, faceH] = layout.heroRoster.faceSize;
@@ -1198,7 +1201,7 @@ export class LobbyShell extends Component {
         ensureNode(node, 'Badge', layout.heroRoster.badge[0], layout.heroRoster.badge[1], 40, 40);
         ensureNode(node, 'LockIcon', layout.heroRoster.lock[0], layout.heroRoster.lock[1], 44, 44);
         ensureLabel(node, 'RarityLabel', row.rarity, layout.heroRoster.rarity[0], layout.heroRoster.rarity[1], 16);
-        ensureLabel(node, 'NameLabel', row.name, layout.heroRoster.name[0], layout.heroRoster.name[1], 18);
+        ensureLabel(node, 'NameLabel', row.caption, layout.heroRoster.name[0], layout.heroRoster.name[1], row.locked ? 14 : 18);
       });
     }
     this.ensureLevelBrief();

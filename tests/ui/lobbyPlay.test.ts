@@ -292,7 +292,7 @@ describe('lobby tabs, camp, and hero roster', () => {
     expect(rows.filter((row) => !row.locked).map((row) => row.heroId)).toEqual(['jinrui']);
     expect(rows.find((row) => row.heroId === 'shuangling')).toMatchObject({
       locked: true,
-      caption: '通关第5关',
+      caption: '霜铃\n通关第5关',
       face: 'avatar_shuangling.png',
     });
     expect(rows.find((row) => row.heroId === 'langge')?.locked).toBe(true);
@@ -300,7 +300,7 @@ describe('lobby tabs, camp, and hero roster', () => {
     expect(rows.find((row) => row.heroId === 'yingren_blade')).toMatchObject({
       locked: true,
       sprite: 'ui_card_hero_locked.png',
-      caption: '通关第25关',
+      caption: '影刃\n通关第25关',
       face: 'avatar_yingren.png',
     });
     expect(rows.find((row) => row.heroId === 'jinrui')?.face).toBe('avatar_jinrui.png');
@@ -440,10 +440,19 @@ describe('Lobby view shell', () => {
     expect(spriteOf(scene, findNode(scene, 'Btn_Deploy'))?._color).toMatchObject({ r: 232, g: 184, b: 74 });
 
     expect(text).not.toContain('卡壳占位');
-    const heroHint = scene.find((obj) => obj.__type__ === 'cc.Node' && obj._name === 'HeroHint');
-    if (heroHint) {
-      expect(heroHint._active).toBe(false);
-    }
+    expect(text).not.toContain('立绘下批');
+    expect(scene.find((obj) => obj.__type__ === 'cc.Node' && obj._name === 'HeroHint')).toBeUndefined();
+    const wire = fs.readFileSync(path.join(root, 'tools/wire-p0-scenes.mjs'), 'utf8');
+    expect(wire).not.toContain('卡壳占位');
+    expect(wire).not.toContain('HeroHint');
+    const frostName = child(scene, findNode(scene, 'HeroRow_shuangling'), 'NameLabel');
+    const frostLabel = labelOf(scene, frostName!);
+    const frostBox = uiOf(scene, frostName!);
+    expect(frostLabel?._string).toBe('霜铃\n通关第5关');
+    expect((frostBox?._contentSize?.height ?? 0)).toBeGreaterThanOrEqual(40);
+    expect(labelOf(scene, child(scene, findNode(scene, 'HeroRow_fengxing'), 'NameLabel')!)?._string).toBe('风行\n通关第13关');
+    expect(labelOf(scene, child(scene, findNode(scene, 'HeroRow_shuangyu'), 'NameLabel')!)?._string).toBe('霜羽\n通关第20关');
+    expect(labelOf(scene, child(scene, findNode(scene, 'HeroRow_jinrui'), 'NameLabel')!)?._string).toBe('烬蕊');
     expect(findNode(scene, 'HeroRow_jinrui')._name).toBe('HeroRow_jinrui');
     expect(spriteOf(scene, findNode(scene, 'HeroRow_yingren_blade'))?._spriteFrame?.__uuid__).toBe(frame('ui_card_hero_locked.png'));
     expect(spriteOf(scene, child(scene, findNode(scene, 'Tab_camp'), 'Icon')!)?._spriteFrame?.__uuid__).toBe(

@@ -177,7 +177,7 @@ export interface HeroRosterRow {
   lockReason: string | null;
   sprite: string;
   badge: string | null;
-  /** 锁卡只显示一行解锁条件，与选人页对齐。 */
+  /** 锁卡显示英雄名加一行解锁条件，与选人页对齐。 */
   caption: string;
   face: string;
 }
@@ -479,7 +479,7 @@ export function buildHeroRoster(
       lockReason,
       sprite: heroCardSprite(locked ? 'locked' : 'normal'),
       badge: elementBadgeFile(hero.element),
-      caption: locked ? (lockReason ?? '未解锁') : hero.name,
+      caption: locked ? `${hero.name}\n${lockReason ?? '未解锁'}` : hero.name,
       face: heroAvatarFace(hero.id),
     };
   });
