@@ -204,6 +204,8 @@ export const P0_SKILL_ICONS: Record<string, string> = {
   shuangyu: 'icon_skill_shuangyu.png',
 };
 
+export const P0_CHAPTER_TITLE_PLATE = 'ui_chapter_title_plate.png';
+
 export const P0_SPRITE_LIB_NODE = 'P0SpriteRefs';
 
 export type LevelNodeVisual = keyof typeof P0_LEVEL_NODES;
@@ -253,5 +255,6 @@ export function allMountedP0Files(): string[] {
   Object.values(P0_CAMP_MAIN).forEach((file) => files.add(file));
   Object.values(P0_GIFT_HERO).forEach((file) => files.add(file));
   Object.values(P0_SKILL_ICONS).forEach((file) => files.add(file));
+  files.add(P0_CHAPTER_TITLE_PLATE);
   return [...files].sort();
 }

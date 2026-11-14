@@ -1,4 +1,4 @@
-import { _decorator, Color, Component, Label, Node, Sprite, Tween, UIOpacity, UITransform, Vec3, tween } from 'cc';
+import { _decorator, Color, Component, Label, Node, Sprite, SpriteFrame, Tween, UIOpacity, UITransform, Vec3, isValid, resources, tween } from 'cc';
 import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
 import { SafeAreaHelper } from '../ui/SafeAreaHelper';
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, spriteSize, tintBlock, unbindTap } from '../ui/ShellWidgets';
@@ -19,8 +19,22 @@ import {
 } from '../ui/p0UiMap';
 
 import heroesJson from '../../resources/configs/heroes.json';
-import { campaignChapterName, listCampaignChapterLevels, listCampaignLevels } from './campaignLevels';
+import { listCampaignChapterLevels, listCampaignLevels } from './campaignLevels';
 import { BlacksmithOverlay } from './BlacksmithOverlay';
+import {
+  ADVENTURE_CHAPTER_BG_CH1,
+  ADVENTURE_CHAPTER_BG_FROST,
+  CHAPTER_TITLE_PLATE,
+  CHAPTER_TITLE_PLATE_SIZE,
+  FROST_ENTER_CROSSFADE,
+  FROST_ENTER_DURATION,
+  FROST_ENTER_FX,
+  FROST_ENTER_FX_SIZE,
+  adventureChapterBg,
+  chapterTitleView,
+  markFrostEnterSeen,
+  shouldPlayFrostEnter,
+} from './frostMap';
 import {
   BARRACKS_VISIT_TOAST,
   CAMP_DEPLOY,
@@ -145,6 +159,9 @@ export class LobbyShell extends Component {
     }
     this.refreshTabs();
     this.refreshHeader();
+    if (this.activeTab === 'adventure') {
+      this.refreshChapterPad({ allowIntro: true });
+    }
   }
 
   onTabAdventure(): void {
@@ -301,18 +318,278 @@ export class LobbyShell extends Component {
     });
   }
 
-  private refreshChapterPad(): void {
+  private playingFrostEnter = false;
+
+
+  private chapterTitleLocal(): { x: number; y: number } {
+    return {
+      x: CHAPTER_PAD.x + layout.chapterPad.caption[0],
+      y: CHAPTER_PAD.y + layout.chapterPad.caption[1],
+    };
+  }
+
+  /** 标题挂在冒险面板上，避免跟垫底图一起被淡出，也避免被霜原下一张挡住。 */
+  private takeChapterTitleNode(name: string): Node | null {
+    const parent = this.panelAdventure;
+    if (!parent) {
+      return null;
+    }
+    const pad = parent.getChildByName(CHAPTER_PAD.nodeName);
+    const existing = parent.getChildByName(name) ?? pad?.getChildByName(name) ?? null;
+    if (!existing) {
+      return null;
+    }
+    if (existing.parent !== parent) {
+      existing.removeFromParent();
+      parent.addChild(existing);
+    }
+    const at = this.chapterTitleLocal();
+    existing.setPosition(at.x, at.y, 0);
+    return existing;
+  }
+
+  private opacityOf(node: Node | null): UIOpacity | null {
+    if (!node) {
+      return null;
+    }
+    return node.getComponent(UIOpacity) ?? node.addComponent(UIOpacity);
+  }
+
+  private stopFrostEnterTweens(): void {
     const pad = this.panelAdventure?.getChildByName(CHAPTER_PAD.nodeName) ?? null;
-    applySpriteBox(pad, CHAPTER_PAD.artFile, this.library, CHAPTER_PAD.width, CHAPTER_PAD.height);
+    const next = this.panelAdventure?.getChildByName('ChapterPadNext') ?? null;
+    const band = this.panelAdventure?.getChildByName('FrostEnterBand') ?? null;
+    const plate = this.panelAdventure?.getChildByName('ChapterTitlePlate')
+      ?? pad?.getChildByName('ChapterTitlePlate')
+      ?? null;
+    const caption = this.panelAdventure?.getChildByName('Caption')
+      ?? pad?.getChildByName('Caption')
+      ?? null;
+    for (const node of [pad, next, band, plate, caption]) {
+      if (!node) {
+        continue;
+      }
+      Tween.stopAllByTarget(node);
+      const opacity = node.getComponent(UIOpacity);
+      if (opacity) {
+        Tween.stopAllByTarget(opacity);
+      }
+    }
+  }
+
+  private finishFrostEnter(): void {
+    if (!this.playingFrostEnter) {
+      return;
+    }
+    const pad = this.panelAdventure?.getChildByName(CHAPTER_PAD.nodeName) ?? null;
+    applySpriteBox(pad, ADVENTURE_CHAPTER_BG_FROST, this.library, CHAPTER_PAD.width, CHAPTER_PAD.height);
     const sprite = pad?.getComponent(Sprite);
     if (sprite) {
       sprite.color = new Color().fromHEX('#FFFFFF');
     }
-    const caption = pad?.getChildByName('Caption')?.getComponent(Label);
+    const padOp = this.opacityOf(pad);
+    if (padOp) {
+      padOp.opacity = 255;
+    }
+    const next = this.panelAdventure?.getChildByName('ChapterPadNext');
+    if (next) {
+      next.active = false;
+    }
+    const band = this.panelAdventure?.getChildByName('FrostEnterBand');
+    if (band) {
+      band.active = false;
+    }
+    const plate = this.takeChapterTitleNode('ChapterTitlePlate');
+    if (plate) {
+      plate.active = true;
+      const op = this.opacityOf(plate);
+      if (op) {
+        op.opacity = 255;
+      }
+    }
+    const caption = this.takeChapterTitleNode('Caption');
     if (caption) {
-      caption.string = campaignChapterName(getRun().progress.mainlineStage);
+      caption.active = true;
+      const op = this.opacityOf(caption);
+      if (op) {
+        op.opacity = 255;
+      }
     }
     pad?.setSiblingIndex(0);
+    if (plate) {
+      plate.setSiblingIndex(1);
+    }
+    if (caption) {
+      caption.setSiblingIndex(2);
+    }
+    this.playingFrostEnter = false;
+  }
+
+  private playFrostEnter(): void {
+    const parent = this.panelAdventure;
+    const pad = parent?.getChildByName(CHAPTER_PAD.nodeName) ?? null;
+    if (!parent || !pad) {
+      this.playingFrostEnter = false;
+      return;
+    }
+    this.stopFrostEnterTweens();
+    applySpriteBox(pad, ADVENTURE_CHAPTER_BG_CH1, this.library, CHAPTER_PAD.width, CHAPTER_PAD.height);
+    const padSprite = pad.getComponent(Sprite);
+    if (padSprite) {
+      padSprite.color = new Color().fromHEX('#FFFFFF');
+    }
+    const padOp = this.opacityOf(pad);
+    if (padOp) {
+      padOp.opacity = 255;
+    }
+    const next = parent.getChildByName('ChapterPadNext')
+      ?? ensureNode(parent, 'ChapterPadNext', CHAPTER_PAD.x, CHAPTER_PAD.y, CHAPTER_PAD.width, CHAPTER_PAD.height);
+    applySpriteBox(next, ADVENTURE_CHAPTER_BG_FROST, this.library, CHAPTER_PAD.width, CHAPTER_PAD.height);
+    const nextSprite = next.getComponent(Sprite);
+    if (nextSprite) {
+      nextSprite.color = new Color().fromHEX('#FFFFFF');
+    }
+    next.active = true;
+    const nextOp = this.opacityOf(next);
+    if (nextOp) {
+      nextOp.opacity = 0;
+    }
+    pad.setSiblingIndex(0);
+    next.setSiblingIndex(1);
+    const plate = this.takeChapterTitleNode('ChapterTitlePlate');
+    const caption = this.takeChapterTitleNode('Caption');
+    if (plate) {
+      plate.setSiblingIndex(2);
+    }
+    if (caption) {
+      caption.setSiblingIndex(3);
+    }
+    for (const node of [plate, caption]) {
+      if (!node) {
+        continue;
+      }
+      node.active = true;
+      const op = this.opacityOf(node);
+      if (op) {
+        op.opacity = 0;
+      }
+    }
+    const band = parent.getChildByName('FrostEnterBand')
+      ?? ensureNode(parent, 'FrostEnterBand', 0, 0, FROST_ENTER_FX_SIZE[0], FROST_ENTER_FX_SIZE[1]);
+    band.active = true;
+    band.setSiblingIndex(parent.children.length - 1);
+    const bandOp = this.opacityOf(band);
+    if (bandOp) {
+      bandOp.opacity = 0;
+    }
+    resources.load(FROST_ENTER_FX, SpriteFrame, (err, frame) => {
+      if (err || !frame || !isValid(band, true)) {
+        return;
+      }
+      const sprite = band.getComponent(Sprite) ?? band.addComponent(Sprite);
+      sprite.sizeMode = 0;
+      sprite.color = Color.WHITE;
+      sprite.spriteFrame = frame;
+      band.getComponent(UITransform)?.setContentSize(FROST_ENTER_FX_SIZE[0], FROST_ENTER_FX_SIZE[1]);
+    });
+    const fade = FROST_ENTER_CROSSFADE;
+    if (padOp) {
+      tween(padOp).to(fade, { opacity: 0 }, { easing: 'quadIn' }).start();
+    }
+    if (nextOp) {
+      tween(nextOp).to(fade, { opacity: 255 }, { easing: 'quadOut' }).start();
+    }
+    if (bandOp) {
+      tween(bandOp)
+        .to(fade, { opacity: 255 }, { easing: 'quadOut' })
+        .to(fade, { opacity: 0 }, { easing: 'quadIn' })
+        .start();
+    }
+    for (const node of [plate, caption]) {
+      const op = this.opacityOf(node);
+      if (!op) {
+        continue;
+      }
+      tween(op).to(fade, { opacity: 255 }, { easing: 'quadOut' }).start();
+    }
+    this.scheduleOnce(this.finishFrostEnter, FROST_ENTER_DURATION);
+  }
+
+  private refreshChapterPad(opts?: { allowIntro?: boolean }): void {
+    if (this.playingFrostEnter) {
+      return;
+    }
+    const pad = this.panelAdventure?.getChildByName(CHAPTER_PAD.nodeName) ?? null;
+    if (!pad) {
+      return;
+    }
+    const stage = getRun().progress.mainlineStage;
+    const view = chapterTitleView(stage);
+    const playIntro = !!opts?.allowIntro
+      && this.activeTab === 'adventure'
+      && !!this.panelAdventure?.active
+      && shouldPlayFrostEnter(getRun().progress);
+    const bg = playIntro ? ADVENTURE_CHAPTER_BG_CH1 : adventureChapterBg(stage);
+    applySpriteBox(pad, bg, this.library, CHAPTER_PAD.width, CHAPTER_PAD.height);
+    const sprite = pad.getComponent(Sprite);
+    if (sprite) {
+      sprite.color = new Color().fromHEX('#FFFFFF');
+    }
+    const padOp = this.opacityOf(pad);
+    if (padOp) {
+      padOp.opacity = 255;
+    }
+    const parent = this.panelAdventure!;
+    const at = this.chapterTitleLocal();
+    const plate = this.takeChapterTitleNode('ChapterTitlePlate')
+      ?? ensureNode(parent, 'ChapterTitlePlate', at.x, at.y, CHAPTER_TITLE_PLATE_SIZE[0], CHAPTER_TITLE_PLATE_SIZE[1]);
+    plate.setPosition(at.x, at.y, 0);
+    if (view.plate) {
+      applySpriteBox(plate, CHAPTER_TITLE_PLATE, this.library, CHAPTER_TITLE_PLATE_SIZE[0], CHAPTER_TITLE_PLATE_SIZE[1]);
+      const plateSprite = plate.getComponent(Sprite);
+      if (plateSprite) {
+        plateSprite.color = new Color().fromHEX('#FFFFFF');
+      }
+    }
+    plate.active = view.plate;
+    const plateOp = this.opacityOf(plate);
+    if (plateOp) {
+      plateOp.opacity = playIntro ? 0 : 255;
+    }
+    const captionNode = this.takeChapterTitleNode('Caption');
+    const caption = captionNode?.getComponent(Label)
+      ?? ensureLabel(parent, 'Caption', view.caption, at.x, at.y, 22);
+    caption.node.setPosition(at.x, at.y, 0);
+    caption.string = view.caption;
+    if (view.outlineWidth) {
+      caption.color = new Color().fromHEX(view.fill);
+      caption.enableOutline = true;
+      caption.outlineColor = new Color().fromHEX(view.outline);
+      caption.outlineWidth = view.outlineWidth;
+    } else {
+      caption.enableOutline = false;
+      caption.outlineWidth = 0;
+    }
+    const captionOp = this.opacityOf(caption.node);
+    if (captionOp) {
+      captionOp.opacity = playIntro && view.plate ? 0 : 255;
+    }
+    pad.setSiblingIndex(0);
+    plate.setSiblingIndex(1);
+    caption.node.setSiblingIndex(2);
+    const leftover = this.panelAdventure?.getChildByName('ChapterPadNext');
+    if (leftover) {
+      leftover.active = false;
+    }
+    const band = this.panelAdventure?.getChildByName('FrostEnterBand');
+    if (band && !playIntro) {
+      band.active = false;
+    }
+    if (playIntro) {
+      this.playingFrostEnter = true;
+      commitRun({ ...getRun(), progress: markFrostEnterSeen(getRun().progress) });
+      this.playFrostEnter();
+    }
   }
 
   private refreshLevelNodes(): void {
@@ -424,6 +701,8 @@ export class LobbyShell extends Component {
 
   onDestroy(): void {
     this.unschedule(this.onBarracksCelebrateDone);
+    this.unschedule(this.finishFrostEnter);
+    this.stopFrostEnterTweens();
     const toast = childByName(this.node, 'LobbyToast');
     if (toast) {
       Tween.stopAllByTarget(toast.getComponent(UIOpacity) ?? toast);
@@ -1104,7 +1383,22 @@ export class LobbyShell extends Component {
         CHAPTER_PAD.width,
         CHAPTER_PAD.height,
       );
-      ensureLabel(pad, 'Caption', CHAPTER_PAD.caption, layout.chapterPad.caption[0], layout.chapterPad.caption[1], 22);
+      const titleAt = {
+        x: CHAPTER_PAD.x + layout.chapterPad.caption[0],
+        y: CHAPTER_PAD.y + layout.chapterPad.caption[1],
+      };
+      const adoptTitle = (name: string): void => {
+        const leftover = pad.getChildByName(name);
+        if (leftover && leftover.parent === pad) {
+          leftover.removeFromParent();
+          this.panelAdventure!.addChild(leftover);
+          leftover.setPosition(titleAt.x, titleAt.y, 0);
+        }
+      };
+      adoptTitle('Caption');
+      adoptTitle('ChapterTitlePlate');
+      ensureLabel(this.panelAdventure, 'Caption', CHAPTER_PAD.caption, titleAt.x, titleAt.y, 22);
+      ensureNode(this.panelAdventure, 'ChapterTitlePlate', titleAt.x, titleAt.y, 320, 84);
       pad.setSiblingIndex(0);
     }
     const [nodeW, nodeH] = layout.levelNodeSize;

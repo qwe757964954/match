@@ -46,6 +46,8 @@ export interface PlayerProgressSnapshot {
   pendingBarracksLevelUp?: boolean;
   /** 第 20 关霜原领主首败免费铁匠已用，与第 10 关额度分开。 */
   frostLordBlacksmithUsed?: boolean;
+  /** 通关第 10 关后第一次看见霜原地图时已播过进章短切。 */
+  frostEnterSeen?: boolean;
 }
 
 export interface ConfigVersionResult {
@@ -86,5 +88,6 @@ export function createDefaultProgress(): PlayerProgressSnapshot {
     pendingShortCamp: null,
     pendingBarracksLevelUp: false,
     frostLordBlacksmithUsed: false,
+    frostEnterSeen: false,
   };
 }

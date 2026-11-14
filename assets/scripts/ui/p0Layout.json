@@ -161,5 +161,8 @@
     "accept": [0, -304],
     "acceptSize": [480, 88],
     "glowSize": [640, 880]
+  },
+  "chapterTitlePlate": {
+    "size": [320, 84]
   }
 }
