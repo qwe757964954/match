@@ -663,5 +663,61 @@
     "width": 540,
     "height": 88,
     "bytes": 53533
+  },
+  "ui_panel_gift_hero.png": {
+    "uuid": "62f5a9d6-fd75-4f21-a5cf-4697aef672fe",
+    "spriteFrame": "62f5a9d6-fd75-4f21-a5cf-4697aef672fe@f9941",
+    "width": 560,
+    "height": 760,
+    "bytes": 201643
+  },
+  "ui_title_hero_obtain.png": {
+    "uuid": "d702ea78-cde1-4cdb-aa65-e5f1d5aea59a",
+    "spriteFrame": "d702ea78-cde1-4cdb-aa65-e5f1d5aea59a@f9941",
+    "width": 400,
+    "height": 96,
+    "bytes": 40621
+  },
+  "ui_btn_gift_accept.png": {
+    "uuid": "126306c0-f229-406d-a558-ece43dd4c045",
+    "spriteFrame": "126306c0-f229-406d-a558-ece43dd4c045@f9941",
+    "width": 480,
+    "height": 88,
+    "bytes": 44671
+  },
+  "bust_fengxing.png": {
+    "uuid": "5e3a4e4a-d71c-4d2e-a7c7-d586ccef17ca",
+    "spriteFrame": "5e3a4e4a-d71c-4d2e-a7c7-d586ccef17ca@f9941",
+    "width": 384,
+    "height": 384,
+    "bytes": 190362
+  },
+  "bust_shuangyu.png": {
+    "uuid": "a7b1c47b-7740-4845-a9cb-9ac73c629299",
+    "spriteFrame": "a7b1c47b-7740-4845-a9cb-9ac73c629299@f9941",
+    "width": 384,
+    "height": 384,
+    "bytes": 229661
+  },
+  "icon_skill_fengxing.png": {
+    "uuid": "f2aa9b68-2717-4eb1-a212-4abfff5d3486",
+    "spriteFrame": "f2aa9b68-2717-4eb1-a212-4abfff5d3486@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 20541
+  },
+  "icon_skill_shuangling.png": {
+    "uuid": "5f1c0d73-9ef2-44cb-ac86-e5c6c0aeade1",
+    "spriteFrame": "5f1c0d73-9ef2-44cb-ac86-e5c6c0aeade1@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 20475
+  },
+  "icon_skill_shuangyu.png": {
+    "uuid": "0f2a75ba-5736-45d5-a871-4233f227af0c",
+    "spriteFrame": "0f2a75ba-5736-45d5-a871-4233f227af0c@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 19575
   }
 }

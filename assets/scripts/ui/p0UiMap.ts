@@ -57,6 +57,8 @@ export const P0_BUST: Record<string, string> = {
   jinrui: 'bust_jinrui.png',
   shuangling: 'bust_shuangling.png',
   yanren: 'bust_yanren.png',
+  fengxing: 'bust_fengxing.png',
+  shuangyu: 'bust_shuangyu.png',
 };
 
 /** 8 英雄圆头像；无半身时禁空框占位。 */
@@ -190,6 +192,18 @@ export const P0_DEPLOY_LAYER = {
 } as const;
 
 
+export const P0_GIFT_HERO = {
+  panel: 'ui_panel_gift_hero.png',
+  title: 'ui_title_hero_obtain.png',
+  accept: 'ui_btn_gift_accept.png',
+} as const;
+
+export const P0_SKILL_ICONS: Record<string, string> = {
+  shuangling: 'icon_skill_shuangling.png',
+  fengxing: 'icon_skill_fengxing.png',
+  shuangyu: 'icon_skill_shuangyu.png',
+};
+
 export const P0_SPRITE_LIB_NODE = 'P0SpriteRefs';
 
 export type LevelNodeVisual = keyof typeof P0_LEVEL_NODES;
@@ -237,5 +251,7 @@ export function allMountedP0Files(): string[] {
   files.add(P0_TOAST_UNLOCK);
   Object.values(P0_DEPLOY_LAYER).forEach((file) => files.add(file));
   Object.values(P0_CAMP_MAIN).forEach((file) => files.add(file));
+  Object.values(P0_GIFT_HERO).forEach((file) => files.add(file));
+  Object.values(P0_SKILL_ICONS).forEach((file) => files.add(file));
   return [...files].sort();
 }

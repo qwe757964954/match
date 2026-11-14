@@ -7,13 +7,14 @@ import {
   initialObjectiveSnapshot,
   nextCampaignLevel,
 } from '../lobby/campaignLevels';
+import { giftHeroView, giftSkillRowLayout } from '../lobby/giftHeroCard';
 import { BlacksmithOverlay } from '../lobby/BlacksmithOverlay';
 import { SceneRouter } from '../lobby/SceneRouter';
-import { commitRun, getRun, loseBattle, openSmith, requestLobbyLanding, selectLevel, winBattle } from '../lobby/runRoute';
+import { acceptGiftHero, commitRun, getRun, loseBattle, openSmith, requestLobbyLanding, selectLevel, winBattle } from '../lobby/runRoute';
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
-import { P0_BATTLE_BG, P0_BATTLE_BTNS, P0_ELEMENT_BADGES, P0_HERO_CARDS, P0_PILL_BG, P0_SETTLE, P0_SETTLE_BG, P0_SPRITE_LIB_NODE, heroHudFace } from '../ui/p0UiMap';
+import { P0_BATTLE_BG, P0_BATTLE_BTNS, P0_ELEMENT_BADGES, P0_GIFT_HERO, P0_HERO_CARDS, P0_PILL_BG, P0_SETTLE, P0_SETTLE_BG, P0_SPRITE_LIB_NODE, heroHudFace } from '../ui/p0UiMap';
 import type { ElementBadge } from '../ui/p0UiMap';
 import { UiTokens } from '../ui/UiTokens';
 import { heroBattleSpec } from './battleSkill';
@@ -64,6 +65,8 @@ export class BattleHudController extends Component {
   @property(Node)
   blacksmithOverlay: Node | null = null;
 
+  private giftOverlay: Node | null = null;
+
   @property(Node)
   flameHint: Node | null = null;
 
@@ -101,6 +104,9 @@ export class BattleHudController extends Component {
     if (this.blacksmithOverlay) {
       this.blacksmithOverlay.active = false;
     }
+    if (this.giftOverlay) {
+      this.giftOverlay.active = false;
+    }
     this.setBattleChromeVisible(true);
     this.preloadHudFx();
     this.startBattle();
@@ -122,6 +128,7 @@ export class BattleHudController extends Component {
     unbindTap(childByName(this.settleOverlay, 'Btn_NextLevel'));
     unbindTap(childByName(this.settleOverlay, 'Btn_ToCamp'));
     unbindTap(childByName(this.settleOverlay, 'Btn_ToUpgrade'));
+    unbindTap(childByName(this.giftOverlay, 'Btn_GiftAccept'));
   }
 
   private startBattle(): void {
@@ -613,12 +620,127 @@ export class BattleHudController extends Component {
   presentVictory(): void {
     const next = winBattle(getRun());
     commitRun(next);
+    if (next.pendingGiftHeroId) {
+      this.showGiftHero(next.pendingGiftHeroId);
+      return;
+    }
+    this.showSettlement('win');
+  }
+
+  private ensureGiftOverlay(): Node {
+    if (this.giftOverlay && this.giftOverlay.isValid) {
+      return this.giftOverlay;
+    }
+    const root = this.node;
+    const g = layout.giftHero;
+    const overlay = root.getChildByName('Overlay_GiftHero') ?? ensureNode(root, 'Overlay_GiftHero', 0, 0, 720, 1280);
+    overlay.setSiblingIndex(root.children.length - 1);
+    const glow = overlay.getChildByName('GiftGlow') ?? ensureNode(overlay, 'GiftGlow', 0, 0, g.glowSize[0], g.glowSize[1]);
+    glow.setSiblingIndex(0);
+    overlay.getChildByName('GiftPanel') ?? ensureNode(overlay, 'GiftPanel', g.panel[0], g.panel[1], g.panelSize[0], g.panelSize[1]);
+    overlay.getChildByName('GiftTitle') ?? ensureNode(overlay, 'GiftTitle', g.title[0], g.title[1], g.titleSize[0], g.titleSize[1]);
+    overlay.getChildByName('GiftBust') ?? ensureNode(overlay, 'GiftBust', g.bust[0], g.bust[1], g.bustSize[0], g.bustSize[1]);
+    if (!overlay.getChildByName('GiftName')) {
+      const name = ensureLabel(overlay, 'GiftName', '', g.name[0], g.name[1], 36);
+      name.color = Color.WHITE;
+    }
+    const row = overlay.getChildByName('GiftSkillRow') ?? ensureNode(overlay, 'GiftSkillRow', g.skillRow[0], g.skillRow[1], 400, 40);
+    row.getChildByName('SkillIcon') ?? ensureNode(row, 'SkillIcon', 0, 0, g.skillIconSize[0], g.skillIconSize[1]);
+    if (!row.getChildByName('SkillShort')) {
+      const short = ensureLabel(row, 'SkillShort', '', 0, 0, 22);
+      short.color = Color.WHITE;
+      short.enableWrapText = false;
+    }
+    overlay.getChildByName('Btn_GiftAccept') ?? ensureNode(overlay, 'Btn_GiftAccept', g.accept[0], g.accept[1], g.acceptSize[0], g.acceptSize[1]);
+    this.giftOverlay = overlay;
+    return overlay;
+  }
+
+  private showGiftHero(heroId: string): void {
+    const view = giftHeroView(heroId);
+    if (!view) {
+      this.showSettlement('win');
+      return;
+    }
+    this.setBattleChromeVisible(false);
+    if (this.settleOverlay) {
+      this.settleOverlay.active = false;
+    }
+    const g = layout.giftHero;
+    const overlay = this.ensureGiftOverlay();
+    overlay.active = true;
+    overlay.setSiblingIndex(this.node.children.length - 1);
+    const white = (node: Node | null) => {
+      const sprite = node?.getComponent(Sprite);
+      if (sprite) {
+        sprite.color = Color.WHITE;
+      }
+    };
+    applySpriteBox(overlay.getChildByName('GiftPanel'), P0_GIFT_HERO.panel, this.library, g.panelSize[0], g.panelSize[1]);
+    white(overlay.getChildByName('GiftPanel'));
+    applySpriteBox(overlay.getChildByName('GiftTitle'), P0_GIFT_HERO.title, this.library, g.titleSize[0], g.titleSize[1]);
+    white(overlay.getChildByName('GiftTitle'));
+    applySpriteBox(overlay.getChildByName('GiftBust'), view.bust, this.library, g.bustSize[0], g.bustSize[1]);
+    white(overlay.getChildByName('GiftBust'));
+    const name = overlay.getChildByName('GiftName')?.getComponent(Label);
+    if (name) {
+      name.string = view.name;
+      name.node.active = true;
+    }
+    const row = overlay.getChildByName('GiftSkillRow');
+    if (row) {
+      row.setPosition(new Vec3(g.skillRow[0], g.skillRow[1], 0));
+      const placed = giftSkillRowLayout(view.skillShort, 22, g.skillIconSize[0], g.skillGap);
+      const icon = row.getChildByName('SkillIcon');
+      if (icon) {
+        icon.setPosition(new Vec3(placed.iconX, 0, 0));
+        applySpriteBox(icon, view.skillIcon, this.library, g.skillIconSize[0], g.skillIconSize[1]);
+        white(icon);
+      }
+      const short = row.getChildByName('SkillShort')?.getComponent(Label);
+      if (short) {
+        short.string = view.skillShort;
+        short.node.active = true;
+        short.node.setPosition(new Vec3(placed.labelX, 0, 0));
+        short.node.getComponent(UITransform)?.setContentSize(placed.textWidth, 40);
+      }
+    }
+    const accept = overlay.getChildByName('Btn_GiftAccept');
+    applySpriteBox(accept, P0_GIFT_HERO.accept, this.library, g.acceptSize[0], g.acceptSize[1]);
+    white(accept);
+    if (accept) {
+      accept.active = true;
+      bindTap(accept, () => this.onAcceptGiftHero());
+    }
+    const glow = overlay.getChildByName('GiftGlow');
+    if (glow) {
+      resources.load('textures/fx/fx_gift_hero_glow', SpriteFrame, (err, frame) => {
+        if (err || !frame || !isValid(glow, true)) {
+          return;
+        }
+        const sprite = glow.getComponent(Sprite) ?? glow.addComponent(Sprite);
+        sprite.sizeMode = 0;
+        sprite.color = Color.WHITE;
+        sprite.spriteFrame = frame;
+        glow.getComponent(UITransform)?.setContentSize(g.glowSize[0], g.glowSize[1]);
+      });
+    }
+  }
+
+  private onAcceptGiftHero(): void {
+    commitRun(acceptGiftHero(getRun()));
+    if (this.giftOverlay) {
+      this.giftOverlay.active = false;
+    }
     this.showSettlement('win');
   }
 
   private showSettlement(outcome: 'win' | 'lose'): void {
     if (!this.settleOverlay) {
       return;
+    }
+    if (this.giftOverlay) {
+      this.giftOverlay.active = false;
     }
     this.setBattleChromeVisible(false);
     this.settleOverlay.active = true;

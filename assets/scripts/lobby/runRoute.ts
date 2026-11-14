@@ -3,6 +3,7 @@ import { createDefaultProgress } from '../platform/PlatformTypes';
 import { visualForLevel } from '../ui/levelNodeVisual';
 import { P0_SETTLE } from '../ui/p0UiMap';
 import { getCampaignLevel } from './campaignLevels';
+import { giftHeroOnWin } from './giftHeroCard';
 import { completeBarracksTutorial, completeShortCampBarracks, completeShortCampPalace, resolveWinFlow, type CampForceMode } from './campFlow';
 import { resolveDefeatFlow, withSmithOfferConsumed } from './DefeatFlow';
 
@@ -27,6 +28,8 @@ export interface RunState {
   lobbyLanding: LobbyLanding;
   /** 选将层关闭后回到大厅时，重新打开这关的出战简报。 */
   pendingLevelBriefId: string | null;
+  /** 首次通关赠英雄：收下获得卡前先展示。 */
+  pendingGiftHeroId: string | null;
 }
 
 export function createRun(progress: PlayerProgressSnapshot = createDefaultProgress()): RunState {
@@ -41,6 +44,7 @@ export function createRun(progress: PlayerProgressSnapshot = createDefaultProgre
     smithNarrative: false,
     lobbyLanding: 'adventure',
     pendingLevelBriefId: null,
+    pendingGiftHeroId: null,
   };
 }
 
@@ -67,6 +71,7 @@ export function selectLevel(state: RunState, levelId: string): RunState {
     clearNarrative: null,
     smithNarrative: false,
     pendingLevelBriefId: null,
+    pendingGiftHeroId: null,
   };
 }
 
@@ -87,6 +92,7 @@ export function confirmDeploy(state: RunState, heroIds: readonly string[]): RunS
     clearNarrative: null,
     smithNarrative: false,
     pendingLevelBriefId: null,
+    pendingGiftHeroId: null,
   };
 }
 
@@ -110,11 +116,13 @@ export function loseBattle(state: RunState): RunState {
       ore: flow.ore,
       firstDefeatBlacksmithUsed: flow.firstDefeatBlacksmithUsed,
     },
+    pendingGiftHeroId: null,
   };
 }
 
 export function winBattle(state: RunState): RunState {
   const level = getCampaignLevel(state.levelId);
+  const pendingGiftHeroId = giftHeroOnWin(state.progress, level);
   const flow = resolveWinFlow(state.progress, level);
   return {
     ...state,
@@ -125,6 +133,17 @@ export function winBattle(state: RunState): RunState {
     clearNarrative: flow.clearNarrative,
     smithNarrative: flow.smithNarrative,
     progress: flow.progress,
+    pendingGiftHeroId,
+  };
+}
+
+export function acceptGiftHero(state: RunState): RunState {
+  if (!state.pendingGiftHeroId) {
+    return state;
+  }
+  return {
+    ...state,
+    pendingGiftHeroId: null,
   };
 }
 

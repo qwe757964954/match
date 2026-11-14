@@ -146,5 +146,20 @@
     "checkOffset": [38, 38],
     "confirm": [0, -250],
     "confirmSize": [540, 88]
+  },
+  "giftHero": {
+    "panel": [0, 0],
+    "panelSize": [560, 760],
+    "title": [0, 314],
+    "titleSize": [400, 96],
+    "bust": [0, 80],
+    "bustSize": [360, 360],
+    "name": [0, -140],
+    "skillRow": [0, -215],
+    "skillIconSize": [40, 40],
+    "skillGap": 8,
+    "accept": [0, -304],
+    "acceptSize": [480, 88],
+    "glowSize": [640, 880]
   }
 }
