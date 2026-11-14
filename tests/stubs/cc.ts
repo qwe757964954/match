@@ -114,7 +114,9 @@ export class Label {
   enableWrapText = false;
   node: Node | null = null;
 }
-export class SpriteFrame {}
+export class SpriteFrame {
+  name = '';
+}
 export class Sprite {
   type = 0;
   sizeMode = 0;
@@ -132,6 +134,7 @@ export class UITransform {
     this.contentSize.width = w;
     this.contentSize.height = h;
   }
+  hitTest: (_screenPoint?: unknown, _windowId?: number) => boolean = () => true;
 }
 export class Vec3 {
   constructor(public x = 0, public y = 0, public z = 0) {}
@@ -199,3 +202,22 @@ export function isValid(obj: unknown, _deep?: boolean): boolean {
   }
   return true;
 }
+
+export const resources = {
+  load: (
+    _path: string,
+    typeOrCb: unknown,
+    maybeCb?: (err: Error | null, asset: SpriteFrame) => void,
+  ) => {
+    const cb = typeof typeOrCb === 'function' ? (typeOrCb as (err: Error | null, asset: SpriteFrame) => void) : maybeCb;
+    cb?.(null, new SpriteFrame());
+  },
+  loadDir: (
+    _path: string,
+    typeOrCb: unknown,
+    maybeCb?: (err: Error | null, assets: SpriteFrame[]) => void,
+  ) => {
+    const cb = typeof typeOrCb === 'function' ? (typeOrCb as (err: Error | null, assets: SpriteFrame[]) => void) : maybeCb;
+    cb?.(null, []);
+  },
+};

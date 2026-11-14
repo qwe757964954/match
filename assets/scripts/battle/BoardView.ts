@@ -6,9 +6,12 @@ import {
   Label,
   Node,
   Sprite,
+  SpriteFrame,
   Tween,
   UIOpacity,
+  UITransform,
   Vec3,
+  resources,
   tween,
   isValid,
 } from 'cc';
@@ -16,6 +19,7 @@ import { applySpriteBox, captureSpriteLibrary, ensureLabel, ensureNode } from '.
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import { tileVisual } from './board/boardSprites';
 import type { BoardCell, CascadeStep, GridPos } from './board/BoardTypes';
+import { fxEventsForStep, type BoardFxEvent } from './board/boardFx';
 import { neighborFromSwipe } from './board/swipeNeighbor';
 import { MatchFeelAudio } from './MatchFeelAudio';
 import { UiTokens } from '../ui/UiTokens';
@@ -48,14 +52,19 @@ export class BoardView extends Component {
   private selected: GridPos | null = null;
   private drag: { row: number; col: number; x: number; y: number } | null = null;
   private cellSize = BOARD_PX / 8;
+  private boardRows = 8;
+  private boardCols = 8;
   private busy = false;
   private hintNodes: Node[] = [];
   private floatPool: Node[] = [];
   private feelAudio: MatchFeelAudio | null = null;
   private feelGeneration = 0;
+  private fxFrames = new Map<string, SpriteFrame>();
+  private fxSeq = 0;
 
   onLoad(): void {
     this.ensureTileRoot();
+    this.preloadBoardFx();
   }
 
   setSwapHandler(handler: (a: GridPos, b: GridPos) => boolean): void {
@@ -74,6 +83,8 @@ export class BoardView extends Component {
     if (rows === 0 || cols === 0) {
       return;
     }
+    this.boardRows = rows;
+    this.boardCols = cols;
     const library = this.spriteLibrary();
     const cell = Math.min(BOARD_PX / cols, BOARD_PX / rows);
     this.cellSize = cell;
@@ -406,6 +417,8 @@ export class BoardView extends Component {
         return;
       }
       const step = steps[index]!;
+      const preBoard = index === 0 ? input.boardAfterSwap : (steps[index - 1]?.boardAfter ?? input.boardAfterSwap);
+      this.spawnBoardFx(fxEventsForStep(preBoard, step));
       const score = input.floatScores[index] ?? step.removed?.length ?? 0;
       this.feelAudio?.playClearStep(index + 1);
       if (score > 0) {
@@ -424,6 +437,131 @@ export class BoardView extends Component {
       });
     };
     runStep(0);
+  }
+
+  private preloadBoardFx(): void {
+    resources.loadDir('textures/fx', SpriteFrame, (err, frames) => {
+      if (err || !frames) {
+        return;
+      }
+      for (const frame of frames) {
+        const name = frame.name;
+        if (!name || name === 'spriteFrame') {
+          continue;
+        }
+        const file = name.endsWith('.png') ? name : `${name}.png`;
+        this.fxFrames.set(file, frame);
+      }
+    });
+  }
+
+  private ensureFxRoot(): Node {
+    let root = this.node.getChildByName('FxRoot');
+    if (!root || !isValid(root, true)) {
+      root = ensureNode(this.node, 'FxRoot', 0, 0, BOARD_PX, BOARD_PX);
+    }
+    const tileRoot = this.ensureTileRoot();
+    const afterTile = tileRoot.getSiblingIndex() + 1;
+    if (root.getSiblingIndex() !== afterTile) {
+      root.setSiblingIndex(afterTile);
+    }
+    this.ignoreFxTouches(root);
+    return root;
+  }
+
+  private ignoreFxTouches(node: Node): void {
+    const ui = node.getComponent(UITransform) ?? node.addComponent(UITransform);
+    ui.hitTest = () => false;
+  }
+
+  /** Pack ① 特效与弹动/飘分同时起，不等待，也不挡输入。 */
+  private spawnBoardFx(events: BoardFxEvent[]): void {
+    if (events.length === 0) {
+      return;
+    }
+    const root = this.ensureFxRoot();
+    for (const ev of events) {
+      this.playOneFx(root, ev);
+    }
+  }
+
+  private playOneFx(root: Node, ev: BoardFxEvent): void {
+    const cell = this.cellSize;
+    const tile = this.tileAt(ev.row, ev.col);
+    let x = tile?.position.x ?? 0;
+    let y = tile?.position.y ?? 0;
+    let w = cell;
+    let h = cell;
+    if (ev.kind === 'bomb') {
+      w = h = cell * 3;
+    } else if (ev.span === 'row' || ev.kind === 'line_h') {
+      w = this.boardCols * cell;
+      h = cell;
+      x = 0;
+    } else if (ev.span === 'col' || ev.kind === 'line_v') {
+      w = cell;
+      h = this.boardRows * cell;
+      y = 0;
+    }
+    this.fxSeq += 1;
+    const node = new Node(`Fx_${ev.kind}_${ev.row}_${ev.col}_${this.fxSeq}`);
+    if (typeof root.layer === 'number') {
+      node.layer = root.layer;
+    }
+    root.addChild(node);
+    node.setPosition(new Vec3(x, y, 0));
+    this.applyFxSprite(node, ev.file, w, h);
+    node.setScale(new Vec3(ev.scaleFrom, ev.scaleFrom, 1));
+    let opacity = node.getComponent(UIOpacity);
+    if (!opacity) {
+      opacity = node.addComponent(UIOpacity);
+    }
+    opacity.opacity = 255;
+    if (ev.flipFile) {
+      const flipFile = ev.flipFile;
+      this.scheduleOnce(() => {
+        if (isValid(node)) {
+          this.applyFxSprite(node, flipFile, w, h);
+        }
+      }, ev.duration * 0.5);
+    }
+    tween(node)
+      .to(ev.duration, { scale: new Vec3(ev.scaleTo, ev.scaleTo, 1) }, { easing: 'sineOut' })
+      .start();
+    tween(opacity)
+      .to(ev.duration, { opacity: 0 }, { easing: 'quadIn' })
+      .call(() => {
+        if (isValid(node)) {
+          node.destroy();
+        }
+      })
+      .start();
+  }
+
+  private applyFxSprite(node: Node, file: string, w: number, h: number): void {
+    this.ignoreFxTouches(node);
+    const sprite = node.getComponent(Sprite) ?? node.addComponent(Sprite);
+    sprite.type = 0;
+    sprite.sizeMode = 0;
+    const cached = this.fxFrames.get(file) ?? this.spriteLibrary().get(file);
+    if (cached) {
+      this.fxFrames.set(file, cached);
+      sprite.spriteFrame = cached;
+    } else {
+      resources.load(this.fxResourcePath(file), SpriteFrame, (err, frame) => {
+        if (err || !frame || !isValid(node)) {
+          return;
+        }
+        this.fxFrames.set(file, frame);
+        sprite.spriteFrame = frame;
+      });
+    }
+    const ui = node.getComponent(UITransform) ?? node.addComponent(UITransform);
+    ui.setContentSize(w, h);
+  }
+
+  private fxResourcePath(file: string): string {
+    return `textures/fx/${file.replace(/\.png$/i, '')}`;
   }
 
   private ensureFeelAudio(): MatchFeelAudio {
