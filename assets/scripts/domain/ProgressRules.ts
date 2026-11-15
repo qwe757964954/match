@@ -56,7 +56,11 @@ export function heroUnlockReason(
   if (isHeroUnlocked(heroId, mainlineStage, unlockedIds)) {
     return null;
   }
-  return unlockOf(heroId).reason ?? '未解锁';
+  const unlock = unlockOf(heroId);
+  if ((unlock.type === 'stage' || unlock.type === 'stageGift') && typeof unlock.stage === 'number') {
+    return `通关第${unlock.stage}关`;
+  }
+  return '未解锁';
 }
 
 export function shouldShowBlacksmithOverlay(mainlineStage: number, firstDefeatUsed: boolean, battleLost: boolean): boolean {

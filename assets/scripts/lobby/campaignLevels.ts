@@ -150,7 +150,7 @@ function heroResonanceLine(hero: ResonanceHintHero): string {
 
 /**
  * 选将共鸣条。双人未开放时固定附「暂未开放双人共鸣」。
- * 双人已选出两名时提示点头像切换技能，不再写未开放。
+ * 双人已选出两名时只显示共鸣信息，技能操作由卡面承载。
  */
 export function resonanceHintText(
   level: LevelConfig | null,
@@ -167,8 +167,7 @@ export function resonanceHintText(
         return `${hero.name} · ${word} · 共鸣${color}`;
       })
       .join('  ');
-    const tip = level?.teaching?.teachAvatarSwitch ? '本关点头像切换技能' : '点头像切换技能';
-    return `${pair}\n${tip}`;
+    return pair;
   }
   const line = selected[0] ? heroResonanceLine(selected[0]) : '选择出战英雄';
   if (!dualOpen) {

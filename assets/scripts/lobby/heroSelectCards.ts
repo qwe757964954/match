@@ -2,6 +2,8 @@ import { heroUnlockReason, isHeroUnlocked, maxSelectableHeroes } from '../domain
 import type { ElementBadge, HeroCardVisual } from '../ui/p0UiMap';
 import { heroCardSprite } from '../ui/p0UiMap';
 import layout from '../ui/p0Layout.json';
+import skillsJson from '../../resources/configs/skills.json';
+import { GIFT_HERO_SKILL_SHORT } from './giftHeroCard';
 import { levelDeployCount } from './campaignLevels';
 
 export interface HeroSelectSource {
@@ -108,7 +110,7 @@ export function recommendedIdsForLevel(
   return heroes.filter((hero) => hero.element === resonance).map((hero) => hero.id);
 }
 
-/** 出战弹层候选：只列已解锁英雄，预选推荐位，顺序仍跟 roster。 */
+/** 出战弹层展示完整 roster，仅从已解锁英雄中预选推荐位。 */
 export function buildDeployPicks(
   heroes: readonly HeroSelectSource[],
   mainlineStage: number,
@@ -123,16 +125,17 @@ export function buildDeployPicks(
     .filter((hero): hero is HeroSelectSource => !!hero);
   const rest = unlockedHeroes.filter((hero) => !recSet.has(hero.id));
   const pre = new Set([...recOrdered, ...rest].slice(0, maxSlots).map((hero) => hero.id));
-  return unlockedHeroes.map((hero) => {
-    const selected = pre.has(hero.id);
-    const visual: HeroCardVisual = selected ? 'selected' : 'normal';
+  return heroes.map((hero) => {
+    const locked = !isHeroUnlocked(hero.id, mainlineStage, unlockedIds);
+    const selected = !locked && pre.has(hero.id);
+    const visual: HeroCardVisual = locked ? 'locked' : selected ? 'selected' : 'normal';
     return {
       heroId: hero.id,
       name: hero.name,
       element: hero.element,
       rarity: hero.rarity ?? 'N',
-      locked: false,
-      lockReason: null,
+      locked,
+      lockReason: locked ? heroUnlockReason(hero.id, mainlineStage, unlockedIds) : null,
       selected,
       visual,
       sprite: heroCardSprite(visual),
@@ -172,4 +175,10 @@ function stamp(cards: HeroSelectCard[]): HeroSelectCard[] {
     const visual: HeroCardVisual = card.locked ? 'locked' : card.selected ? 'selected' : 'normal';
     return { ...card, visual, sprite: heroCardSprite(visual) };
   });
+}
+
+/** 与获得卡短名一致；其余从现有技能名去掉英雄名前缀。 */
+export function deploySkillShort(heroId: string): string {
+  const name = skillsJson.skills.find((skill) => skill.heroId === heroId)?.name ?? '';
+  return GIFT_HERO_SKILL_SHORT[heroId] ?? name.split('·').pop()?.trim() ?? '';
 }

@@ -48,22 +48,22 @@ describe('hero select resonance hint', () => {
     noDigits(text);
   });
 
-  it('tells main_08 烬蕊+霜铃 to switch avatars', () => {
+  it('names the main_08 pair without an avatar-switch instruction', () => {
     const level = getCampaignLevel('main_08');
     const text = resonanceHintText(level, [jinrui, shuangling], 2);
     expect(text).toContain('烬蕊 · 火 · 共鸣红');
     expect(text).toContain('霜铃 · 冰 · 共鸣蓝');
-    expect(text).toContain('本关点头像切换技能');
+    expect(text).not.toContain('点头像');
     expect(text).not.toContain('暂未开放');
     noDigits(text);
   });
 
-  it('names a same-element pair and still points at the avatar switch', () => {
+  it('names a same-element pair without an avatar-switch instruction', () => {
     const level = getCampaignLevel('main_10');
     const text = resonanceHintText(level, [jinrui, yanren], 2);
     expect(text).toContain('烬蕊 · 火 · 共鸣红');
     expect(text).toContain('炎刃 · 火 · 共鸣红');
-    expect(text).toContain('点头像切换技能');
+    expect(text).not.toContain('点头像');
     expect(text).not.toContain('本关点头像');
     expect(text).not.toContain('暂未开放');
     noDigits(text);

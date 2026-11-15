@@ -1,4 +1,4 @@
-import { _decorator, Color, Component, EventTouch, Label, Node, Sprite, UIOpacity, UITransform, Vec3 } from 'cc';
+import { _decorator, Color, Component, EventTouch, Label, Mask, Node, Sprite, UIOpacity, UITransform, Vec3 } from 'cc';
 import heroesJson from '../../resources/configs/heroes.json';
 import { applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
@@ -9,6 +9,8 @@ import type { CampaignLevel } from './campaignLevels';
 import {
   buildDeployPicks,
   deployLayerSubtitle,
+  deploySkillShort,
+  elementBadgeFile,
   deploySlotCount,
   isRecommendedHero,
   recommendedIdsForLevel,
@@ -23,7 +25,7 @@ const { ccclass, property } = _decorator;
 const INK = '#3A2A18';
 
 /**
- * 出战弹层：点「出战」之后的选将层。出战位按关卡 1 或 2 个，候选只用已解锁头像。
+ * 出战弹层：点「出战」之后的选将层。出战位按关卡 1 或 2 个，候选展示完整 roster，锁定英雄不可选。
  */
 @ccclass('HeroSelectController')
 export class HeroSelectController extends Component {
@@ -51,6 +53,8 @@ export class HeroSelectController extends Component {
   private closeButton: Node | null = null;
   private deployPanel: Node | null = null;
   private pickScroll = 0;
+  private pickDragDistance = 0;
+  private activeSkillHeroId: string | null = null;
 
   onLoad(): void {
     this.library = captureSpriteLibrary(this.node.getChildByName(P0_SPRITE_LIB_NODE));
@@ -83,7 +87,11 @@ export class HeroSelectController extends Component {
 
   private onConfirm(): void {
     const selected = this.cards.filter((card) => card.selected).map((card) => card.heroId);
-    const next = confirmDeploy(getRun(), selected);
+    // 第一个出战英雄决定初始技能；点击卡上技能名只调整此顺序。
+    const ordered = this.activeSkillHeroId && selected.includes(this.activeSkillHeroId)
+      ? [this.activeSkillHeroId, ...selected.filter((id) => id !== this.activeSkillHeroId)]
+      : selected;
+    const next = confirmDeploy(getRun(), ordered);
     if (next.phase !== 'battle') {
       this.paint();
       return;
@@ -98,17 +106,20 @@ export class HeroSelectController extends Component {
   }
 
   private onPick(heroId: string): void {
+    if (this.pickDragDistance >= layout.deployLayer.scrollThreshold) {
+      return;
+    }
     this.cards = toggleHeroCard(this.cards, heroId, getRun().progress.mainlineStage, this.slotCount());
     this.paint();
   }
 
-  private onSlot(index: number): void {
-    const selected = this.cards.filter((card) => card.selected);
-    const card = selected[index];
-    if (!card) {
+  private onSkill(index: number): void {
+    const hero = this.cards.filter((card) => card.selected)[index];
+    if (!hero) {
       return;
     }
-    this.onPick(card.heroId);
+    this.activeSkillHeroId = hero.heroId;
+    this.paint();
   }
 
   private paintSelectBg(): void {
@@ -156,6 +167,9 @@ export class HeroSelectController extends Component {
   private paintSlots(panel: Node, max: number): void {
     const positions = max <= 1 ? [layout.deployLayer.slotSolo] : layout.deployLayer.slotPair;
     const selected = this.cards.filter((card) => card.selected);
+    if (!selected.some((card) => card.heroId === this.activeSkillHeroId)) {
+      this.activeSkillHeroId = selected[0]?.heroId ?? null;
+    }
     for (let index = 0; index < 2; index += 1) {
       const slot = panel.getChildByName(`DeploySlot_${index}`);
       if (!slot) {
@@ -171,7 +185,7 @@ export class HeroSelectController extends Component {
       const hero = selected[index] ?? null;
       const recommended = hero
         ? isRecommendedHero(hero.heroId, hero.element, this.level)
-        : this.cards.some((card) => !card.selected && isRecommendedHero(card.heroId, card.element, this.level));
+        : this.cards.some((card) => !card.locked && !card.selected && isRecommendedHero(card.heroId, card.element, this.level));
       const glow = slot.getChildByName('RecommendGlow');
       if (glow) {
         glow.active = recommended;
@@ -191,9 +205,24 @@ export class HeroSelectController extends Component {
       if (face) {
         face.active = !!hero;
         if (hero) {
-          applySpriteBox(face, heroAvatarFace(hero.heroId), this.library, 128, 128);
+          applySpriteBox(face, heroAvatarFace(hero.heroId), this.library, ...layout.deployLayer.slotFaceSize as [number, number]);
           this.paintWhite(face);
         }
+      }
+      const badge = slot.getChildByName('Element');
+      const badgeFile = hero ? elementBadgeFile(hero.element) : null;
+      if (badge) {
+        badge.active = !!badgeFile;
+        if (badgeFile) {
+          applySpriteBox(badge, badgeFile, this.library, ...layout.deployLayer.elementSize as [number, number]);
+          this.paintWhite(badge);
+        }
+      }
+      const skill = slot.getChildByName('Skill')?.getComponent(Label);
+      if (skill) {
+        skill.node.active = !!hero;
+        skill.string = hero ? deploySkillShort(hero.heroId) : '';
+        skill.color = new Color().fromHEX(hero?.heroId === this.activeSkillHeroId ? '#A45D13' : INK);
       }
       const ring = slot.getChildByName('Ring');
       if (ring) {
@@ -226,13 +255,29 @@ export class HeroSelectController extends Component {
       pick.active = true;
       const x = (xs[index] ?? xs[xs.length - 1] + step * (index - xs.length + 1)) - this.pickScroll;
       pick.setPosition(new Vec3(x, 0, 0));
-      applySpriteBox(pick, card.selected ? P0_DEPLOY_LAYER.pickOn : P0_DEPLOY_LAYER.pick, this.library, 112, 112);
+      applySpriteBox(pick, card.selected ? P0_DEPLOY_LAYER.pickOn : P0_DEPLOY_LAYER.pick, this.library, ...layout.deployLayer.pickSize as [number, number]);
       this.paintWhite(pick);
+      const frame = pick.getChildByName('Frame');
+      applySpriteBox(frame, card.selected ? P0_DEPLOY_LAYER.pickOn : P0_DEPLOY_LAYER.pick, this.library, ...layout.deployLayer.pickSize as [number, number]);
+      this.paintWhite(frame);
       const face = pick.getChildByName('Face');
       if (face) {
-        applySpriteBox(face, heroAvatarFace(card.heroId), this.library, 96, 96);
+        applySpriteBox(face, heroAvatarFace(card.heroId), this.library, ...layout.deployLayer.pickFaceSize as [number, number]);
         this.paintWhite(face);
-        face.setSiblingIndex(0);
+      }
+      const name = pick.getChildByName('Name')?.getComponent(Label);
+      if (name) {
+        name.string = card.name;
+      }
+      const reason = pick.getChildByName('LockReason')?.getComponent(Label);
+      if (reason) {
+        reason.string = card.lockReason ?? '';
+        reason.node.active = card.locked;
+      }
+      const lock = pick.getChildByName('Lock');
+      if (lock) {
+        lock.active = card.locked;
+        this.paintWhite(lock);
       }
       const check = pick.getChildByName('Check');
       if (check) {
@@ -283,8 +328,8 @@ export class HeroSelectController extends Component {
     this.paintWhite(panel);
     this.deployPanel = panel;
 
-    const close = ensureNode(panel, 'Btn_Close', layer.close[0], layer.close[1], 64, 64);
-    applySpriteBox(close, P0_LEVEL_BRIEF.close, this.library, 64, 64);
+    const close = ensureNode(panel, 'Btn_Close', layer.close[0], layer.close[1], layer.closeSize[0], layer.closeSize[1]);
+    applySpriteBox(close, P0_LEVEL_BRIEF.close, this.library, layer.closeSize[0], layer.closeSize[1]);
     this.paintWhite(close);
     const closeCap = close.getChildByName('Caption');
     if (closeCap) {
@@ -309,33 +354,55 @@ export class HeroSelectController extends Component {
       applySpriteBox(glow, P0_DEPLOY_LAYER.recommend, this.library, layer.recommendSize[0], layer.recommendSize[1]);
       const well = ensureNode(slot, 'Well', 0, 0, 128, 128);
       applySpriteBox(well, P0_DEPLOY_LAYER.well, this.library, 128, 128);
-      const face = ensureNode(slot, 'Face', 0, 0, 128, 128);
+      ensureNode(slot, 'Face', layer.slotFace[0], layer.slotFace[1], layer.slotFaceSize[0], layer.slotFaceSize[1]);
       const ring = ensureNode(slot, 'Ring', 0, 0, layer.slotSize[0], layer.slotSize[1]);
       applySpriteBox(ring, P0_DEPLOY_LAYER.slot, this.library, layer.slotSize[0], layer.slotSize[1]);
       ring.setSiblingIndex(slot.children.length - 1);
       const star = ensureNode(slot, 'RecommendStar', layer.starOffset[0], layer.starOffset[1], 40, 40);
       applySpriteBox(star, P0_DEPLOY_LAYER.star, this.library, 40, 40);
+      ensureNode(slot, 'Element', layer.element[0], layer.element[1], layer.elementSize[0], layer.elementSize[1]);
+      const skill = ensureLabel(slot, 'Skill', '', layer.skill[0], layer.skill[1], 18);
+      skill.enableWrapText = false;
+      skill.node.getComponent(UITransform)?.setContentSize(layer.skillSize[0], layer.skillSize[1]);
       const name = ensureLabel(panel, `SlotName_${index}`, '', at[0], layer.nameY, 20);
       name.color = new Color().fromHEX(INK);
       name.enableWrapText = false;
-      name.node.getComponent(UITransform)?.setContentSize(200, 32);
+      name.node.getComponent(UITransform)?.setContentSize(layer.slotNameSize[0], layer.slotNameSize[1]);
     }
 
-    const row = ensureNode(panel, 'PickRow', 0, layer.pickY, 640, 150);
-    (layer.pickXs as number[]).concat([350, 490, 630, 770]).slice(0, 8).forEach((x, index) => {
-      const pick = ensureNode(row, `Pick_${index}`, x, 0, layer.pickSize[0], layer.pickSize[1]);
-      applySpriteBox(pick, P0_DEPLOY_LAYER.pick, this.library, layer.pickSize[0], layer.pickSize[1]);
-      const face = ensureNode(pick, 'Face', 0, 0, 96, 96);
-      face.setSiblingIndex(0);
-      const check = ensureNode(pick, 'Check', layer.checkOffset[0], layer.checkOffset[1], 36, 36);
-      applySpriteBox(check, P0_DEPLOY_LAYER.check, this.library, 36, 36);
-    });
+    const row = ensureNode(panel, 'PickRow', 0, layer.pickY, layer.pickViewportSize[0], layer.pickViewportSize[1]);
+    // 裁掉滚动区外的候选及触点，避免后四张跑出 640 弹层。
+    if (!row.getComponent(Mask)) {
+      row.addComponent(Mask);
+    }
+    const xs = layer.pickXs;
+    const step = xs[1] - xs[0];
+    for (let index = 0; index < 8; index += 1) {
+      const pick = ensureNode(row, `Pick_${index}`, xs[0] + step * index, 0, layer.pickSize[0], layer.pickSize[1]);
+      ensureNode(pick, 'Face', 0, 0, layer.pickFaceSize[0], layer.pickFaceSize[1]);
+      // 金边独立盖在头像之上，避免头像遮住选中态。
+      const frame = ensureNode(pick, 'Frame', 0, 0, layer.pickSize[0], layer.pickSize[1]);
+      applySpriteBox(frame, P0_DEPLOY_LAYER.pick, this.library, layer.pickSize[0], layer.pickSize[1]);
+      const lock = ensureNode(pick, 'Lock', layer.lock[0], layer.lock[1], layer.lockSize[0], layer.lockSize[1]);
+      applySpriteBox(lock, 'icon_lock.png', this.library, layer.lockSize[0], layer.lockSize[1]);
+      const check = ensureNode(pick, 'Check', layer.checkOffset[0], layer.checkOffset[1], layer.checkSize[0], layer.checkSize[1]);
+      applySpriteBox(check, P0_DEPLOY_LAYER.check, this.library, layer.checkSize[0], layer.checkSize[1]);
+      const name = ensureLabel(pick, 'Name', '', layer.pickName[0], layer.pickName[1], 20);
+      name.color = new Color().fromHEX(INK);
+      name.enableWrapText = false;
+      name.node.getComponent(UITransform)?.setContentSize(layer.pickNameSize[0], layer.pickNameSize[1]);
+      const reason = ensureLabel(pick, 'LockReason', '', layer.lockReason[0], layer.lockReason[1], 16);
+      reason.color = new Color().fromHEX(INK);
+      reason.enableWrapText = false;
+      reason.node.getComponent(UITransform)?.setContentSize(layer.lockReasonSize[0], layer.lockReasonSize[1]);
+    }
 
     const confirm = ensureNode(panel, 'Btn_Confirm', layer.confirm[0], layer.confirm[1], layer.confirmSize[0], layer.confirmSize[1]);
     applySpriteBox(confirm, P0_DEPLOY_LAYER.confirm, this.library, layer.confirmSize[0], layer.confirmSize[1]);
     this.paintWhite(confirm);
     this.confirmButton = confirm;
     this.hideConfirmLabels();
+    close.setSiblingIndex(panel.children.length - 1);
   }
 
   private bindLayer(): void {
@@ -346,13 +413,13 @@ export class HeroSelectController extends Component {
     bindTap(this.closeButton, () => this.onClose());
     bindTap(this.confirmButton, () => this.onConfirm());
     for (let index = 0; index < 2; index += 1) {
-      bindTap(panel.getChildByName(`DeploySlot_${index}`), () => this.onSlot(index));
+      bindTap(panel.getChildByName(`DeploySlot_${index}`)?.getChildByName('Skill') ?? null, () => this.onSkill(index));
     }
     const row = panel.getChildByName('PickRow');
     for (let index = 0; index < 8; index += 1) {
       const pick = row?.getChildByName(`Pick_${index}`) ?? null;
       const heroId = this.cards[index]?.heroId;
-      if (heroId) {
+      if (heroId && !this.cards[index].locked) {
         bindTap(pick, () => this.onPick(heroId));
       }
     }
@@ -363,9 +430,12 @@ export class HeroSelectController extends Component {
     if (!row) {
       return;
     }
+    row.off(Node.EventType.TOUCH_START);
+    row.on(Node.EventType.TOUCH_START, () => { this.pickDragDistance = 0; });
     row.off(Node.EventType.TOUCH_MOVE);
     row.on(Node.EventType.TOUCH_MOVE, (event: EventTouch) => {
       const dx = event.getDelta().x;
+      this.pickDragDistance += Math.abs(dx);
       const xs = layout.deployLayer.pickXs as number[];
       const step = xs.length > 1 ? xs[1] - xs[0] : 140;
       const maxScroll = Math.max(0, this.cards.length - xs.length) * step;
@@ -383,11 +453,12 @@ export class HeroSelectController extends Component {
     unbindTap(childByName(panel, 'Btn_Confirm'));
     unbindTap(childByName(this.node, 'Btn_Confirm'));
     for (let index = 0; index < 2; index += 1) {
-      unbindTap(childByName(panel, `DeploySlot_${index}`));
+      unbindTap(childByName(childByName(panel, `DeploySlot_${index}`), 'Skill'));
     }
     const row = childByName(panel, 'PickRow');
     if (row) {
       row.off(Node.EventType.TOUCH_MOVE);
+      row.off(Node.EventType.TOUCH_START);
     }
     for (let index = 0; index < 8; index += 1) {
       unbindTap(childByName(row, `Pick_${index}`));
