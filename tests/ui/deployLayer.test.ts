@@ -55,7 +55,7 @@ describe('deploy layer', () => {
     }
   });
 
-  it('shows one slot on stages 1–7 and two from stage 8, and includes locked heroes without preselecting them', () => {
+  it('shows one slot on stages 1–7 and two from stage 8, and never lists locked heroes', () => {
     expect(deploySlotCount(getCampaignLevel('main_07'))).toBe(1);
     expect(deploySlotCount(getCampaignLevel('main_08'))).toBe(2);
     expect(deploySlotCount(getCampaignLevel('main_12'))).toBe(2);
@@ -63,18 +63,18 @@ describe('deploy layer', () => {
     expect(deployLayerSubtitle(12, 2)).toBe('第12关 · 出战 2 人');
 
     const early = buildDeployPicks(heroesJson.heroes, 1, [], 1, ['jinrui']);
-    expect(early.map((card) => card.heroId)).toEqual(heroesJson.heroes.map((hero) => hero.id));
+    expect(early.map((card) => card.heroId)).toEqual(['jinrui']);
     expect(early[0]?.selected).toBe(true);
     expect(early.filter((card) => !card.locked).map((card) => card.heroId)).toEqual(['jinrui']);
 
     const mid = buildDeployPicks(heroesJson.heroes, 5, [], 1, ['shuangling', 'jinrui']);
-    expect(mid.filter((card) => !card.locked).map((card) => card.heroId)).toEqual(['jinrui', 'shuangling']);
+    expect(mid.map((card) => card.heroId)).toEqual(['jinrui', 'shuangling']);
     expect(mid.find((card) => card.heroId === 'shuangling')?.selected).toBe(true);
     expect(mid.find((card) => card.heroId === 'jinrui')?.selected).toBe(false);
 
     const late = buildDeployPicks(heroesJson.heroes, 8, [], 2, ['jinrui', 'shuangling']);
     expect(late.filter((card) => card.selected).map((card) => card.heroId)).toEqual(['jinrui', 'shuangling']);
-    expect(late.find((card) => card.heroId === 'yingren_blade')).toMatchObject({ locked: true, selected: false });
+    expect(late.some((card) => card.heroId === 'yingren_blade')).toBe(false);
 
     const roster = buildHeroSelectCards(heroesJson.heroes, 1, []);
     expect(roster).toHaveLength(8);

@@ -25,7 +25,7 @@ const { ccclass, property } = _decorator;
 const INK = '#3A2A18';
 
 /**
- * 出战弹层：点「出战」之后的选将层。出战位按关卡 1 或 2 个，候选展示完整 roster，锁定英雄不可选。
+ * 出战弹层：点「出战」之后的选将层。出战位按关卡 1 或 2 个，候选只用已解锁头像。
  */
 @ccclass('HeroSelectController')
 export class HeroSelectController extends Component {
@@ -185,7 +185,7 @@ export class HeroSelectController extends Component {
       const hero = selected[index] ?? null;
       const recommended = hero
         ? isRecommendedHero(hero.heroId, hero.element, this.level)
-        : this.cards.some((card) => !card.locked && !card.selected && isRecommendedHero(card.heroId, card.element, this.level));
+        : this.cards.some((card) => !card.selected && isRecommendedHero(card.heroId, card.element, this.level));
       const glow = slot.getChildByName('RecommendGlow');
       if (glow) {
         glow.active = recommended;
@@ -268,16 +268,6 @@ export class HeroSelectController extends Component {
       const name = pick.getChildByName('Name')?.getComponent(Label);
       if (name) {
         name.string = card.name;
-      }
-      const reason = pick.getChildByName('LockReason')?.getComponent(Label);
-      if (reason) {
-        reason.string = card.lockReason ?? '';
-        reason.node.active = card.locked;
-      }
-      const lock = pick.getChildByName('Lock');
-      if (lock) {
-        lock.active = card.locked;
-        this.paintWhite(lock);
       }
       const check = pick.getChildByName('Check');
       if (check) {
@@ -383,18 +373,12 @@ export class HeroSelectController extends Component {
       // 金边独立盖在头像之上，避免头像遮住选中态。
       const frame = ensureNode(pick, 'Frame', 0, 0, layer.pickSize[0], layer.pickSize[1]);
       applySpriteBox(frame, P0_DEPLOY_LAYER.pick, this.library, layer.pickSize[0], layer.pickSize[1]);
-      const lock = ensureNode(pick, 'Lock', layer.lock[0], layer.lock[1], layer.lockSize[0], layer.lockSize[1]);
-      applySpriteBox(lock, 'icon_lock.png', this.library, layer.lockSize[0], layer.lockSize[1]);
       const check = ensureNode(pick, 'Check', layer.checkOffset[0], layer.checkOffset[1], layer.checkSize[0], layer.checkSize[1]);
       applySpriteBox(check, P0_DEPLOY_LAYER.check, this.library, layer.checkSize[0], layer.checkSize[1]);
       const name = ensureLabel(pick, 'Name', '', layer.pickName[0], layer.pickName[1], 20);
       name.color = new Color().fromHEX(INK);
       name.enableWrapText = false;
       name.node.getComponent(UITransform)?.setContentSize(layer.pickNameSize[0], layer.pickNameSize[1]);
-      const reason = ensureLabel(pick, 'LockReason', '', layer.lockReason[0], layer.lockReason[1], 16);
-      reason.color = new Color().fromHEX(INK);
-      reason.enableWrapText = false;
-      reason.node.getComponent(UITransform)?.setContentSize(layer.lockReasonSize[0], layer.lockReasonSize[1]);
     }
 
     const confirm = ensureNode(panel, 'Btn_Confirm', layer.confirm[0], layer.confirm[1], layer.confirmSize[0], layer.confirmSize[1]);
@@ -419,7 +403,7 @@ export class HeroSelectController extends Component {
     for (let index = 0; index < 8; index += 1) {
       const pick = row?.getChildByName(`Pick_${index}`) ?? null;
       const heroId = this.cards[index]?.heroId;
-      if (heroId && !this.cards[index].locked) {
+      if (heroId) {
         bindTap(pick, () => this.onPick(heroId));
       }
     }

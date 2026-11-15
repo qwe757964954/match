@@ -110,7 +110,7 @@ export function recommendedIdsForLevel(
   return heroes.filter((hero) => hero.element === resonance).map((hero) => hero.id);
 }
 
-/** 出战弹层展示完整 roster，仅从已解锁英雄中预选推荐位。 */
+/** 出战弹层候选：只列已解锁英雄，预选推荐位，顺序仍跟 roster。 */
 export function buildDeployPicks(
   heroes: readonly HeroSelectSource[],
   mainlineStage: number,
@@ -125,17 +125,16 @@ export function buildDeployPicks(
     .filter((hero): hero is HeroSelectSource => !!hero);
   const rest = unlockedHeroes.filter((hero) => !recSet.has(hero.id));
   const pre = new Set([...recOrdered, ...rest].slice(0, maxSlots).map((hero) => hero.id));
-  return heroes.map((hero) => {
-    const locked = !isHeroUnlocked(hero.id, mainlineStage, unlockedIds);
-    const selected = !locked && pre.has(hero.id);
-    const visual: HeroCardVisual = locked ? 'locked' : selected ? 'selected' : 'normal';
+  return unlockedHeroes.map((hero) => {
+    const selected = pre.has(hero.id);
+    const visual: HeroCardVisual = selected ? 'selected' : 'normal';
     return {
       heroId: hero.id,
       name: hero.name,
       element: hero.element,
       rarity: hero.rarity ?? 'N',
-      locked,
-      lockReason: locked ? heroUnlockReason(hero.id, mainlineStage, unlockedIds) : null,
+      locked: false,
+      lockReason: null,
       selected,
       visual,
       sprite: heroCardSprite(visual),
