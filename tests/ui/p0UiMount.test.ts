@@ -60,12 +60,15 @@ describe('P0 UI mount', () => {
   });
 
   it('mounts every ui png, including the polished ore, lose title, and flame hint', () => {
+    const pendingUnmounted = ['icon_skill_langge.png']; // 技能环补丁再挂载岚歌
     const onDisk = fs
       .readdirSync(path.join(root, 'assets/resources/textures/ui'))
       .filter((name) => name.endsWith('.png'))
       .sort();
-    expect(allMountedP0Files()).toEqual(onDisk);
-    expect(Object.keys(spriteIndex).filter((name) => name.endsWith('.png')).sort()).toEqual(onDisk);
+    const mountedOnDisk = onDisk.filter((name) => !pendingUnmounted.includes(name));
+    expect(onDisk).toEqual([...mountedOnDisk, ...pendingUnmounted].sort());
+    expect(allMountedP0Files()).toEqual(mountedOnDisk);
+    expect(Object.keys(spriteIndex).filter((name) => name.endsWith('.png')).sort()).toEqual(mountedOnDisk);
     expect(spriteIndex['bg_adventure_ch1.jpg']).toMatchObject({ width: 720, height: 960 });
     const chapterMeta = JSON.parse(
       fs.readFileSync(path.join(root, 'assets/resources/textures/ui/bg_adventure_ch1.jpg.meta'), 'utf8'),
@@ -86,13 +89,22 @@ describe('P0 UI mount', () => {
     expect(P0_SMITH.panel).toBe('ui_panel_smith.png');
     expect(P0_SMITH.go).toBe('ui_btn_smith_go.png');
     expect(P0_SMITH.skip).toBe('ui_btn_smith_skip.png');
-    for (const name of onDisk) {
+    for (const name of mountedOnDisk) {
       const meta = JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/textures/ui', `${name}.meta`), 'utf8'));
       expect(meta.importer).toBe('image');
       expect(meta.userData.type).toBe('sprite-frame');
       expect(meta.subMetas.f9941.importer).toBe('sprite-frame');
       expect(meta.uuid).toBe(spriteIndex[name as keyof typeof spriteIndex].uuid);
     }
+    const langgeMeta = JSON.parse(
+      fs.readFileSync(path.join(root, 'assets/resources/textures/ui/icon_skill_langge.png.meta'), 'utf8'),
+    );
+    expect(langgeMeta.importer).toBe('image');
+    expect(langgeMeta.userData.type).toBe('sprite-frame');
+    expect(langgeMeta.uuid).toBe('1b5e6d0b-2f44-4bb9-afe7-b6b45cb26669');
+    expect(langgeMeta.subMetas.f9941.userData.width).toBe(96);
+    expect(langgeMeta.subMetas.f9941.userData.height).toBe(96);
+    expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/icon_skill_langge.png')).size).toBe(12352);
   });
 
   it('uses card, tab, and level-node sprites from the mounted set', () => {
