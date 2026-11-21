@@ -359,9 +359,9 @@
   "ui_btn_skill.png": {
     "uuid": "c6959526-0ad5-4444-a795-796d61e4776c",
     "spriteFrame": "c6959526-0ad5-4444-a795-796d61e4776c@f9941",
-    "width": 120,
-    "height": 120,
-    "bytes": 6056
+    "width": 128,
+    "height": 128,
+    "bytes": 17633
   },
   "ui_btn_smith_go.png": {
     "uuid": "31ac535c-617c-4b4d-a8cb-8f0c5f1e7898",
@@ -733,5 +733,75 @@
     "width": 320,
     "height": 84,
     "bytes": 18441
+  },
+  "ui_hud_objective.png": {
+    "uuid": "5c25e886-d413-485b-a960-bf4afb696bcd",
+    "spriteFrame": "5c25e886-d413-485b-a960-bf4afb696bcd@f9941",
+    "width": 560,
+    "height": 72,
+    "bytes": 51583
+  },
+  "ui_hud_objective_fill.png": {
+    "uuid": "3e0aa08f-1888-4a22-a620-567c15828b10",
+    "spriteFrame": "3e0aa08f-1888-4a22-a620-567c15828b10@f9941",
+    "width": 200,
+    "height": 22,
+    "bytes": 329
+  },
+  "ui_skill_ring_track.png": {
+    "uuid": "326d76f1-7b98-46d7-ab5d-3615c042555e",
+    "spriteFrame": "326d76f1-7b98-46d7-ab5d-3615c042555e@f9941",
+    "width": 168,
+    "height": 168,
+    "bytes": 15112
+  },
+  "ui_skill_ring_fill.png": {
+    "uuid": "89cd7f80-f65e-455d-a924-3a66c1e04ed3",
+    "spriteFrame": "89cd7f80-f65e-455d-a924-3a66c1e04ed3@f9941",
+    "width": 168,
+    "height": 168,
+    "bytes": 13653
+  },
+  "ui_skill_ring_ready.png": {
+    "uuid": "267b9d7d-085c-46e4-a2c3-658407dca210",
+    "spriteFrame": "267b9d7d-085c-46e4-a2c3-658407dca210@f9941",
+    "width": 168,
+    "height": 168,
+    "bytes": 16176
+  },
+  "icon_skill_jinrui.png": {
+    "uuid": "3dd20d76-795f-428a-a9fb-8d862dc001d6",
+    "spriteFrame": "3dd20d76-795f-428a-a9fb-8d862dc001d6@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 18818
+  },
+  "icon_skill_langge.png": {
+    "uuid": "1b5e6d0b-2f44-4bb9-afe7-b6b45cb26669",
+    "spriteFrame": "1b5e6d0b-2f44-4bb9-afe7-b6b45cb26669@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 12352
+  },
+  "icon_skill_yaoguang.png": {
+    "uuid": "ffcdd1e3-761d-4160-a634-4b4e0483e301",
+    "spriteFrame": "ffcdd1e3-761d-4160-a634-4b4e0483e301@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 18734
+  },
+  "icon_skill_yanren.png": {
+    "uuid": "a1b88530-113a-4b51-af34-2e9f7846e4c8",
+    "spriteFrame": "a1b88530-113a-4b51-af34-2e9f7846e4c8@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 10764
+  },
+  "icon_skill_yingren.png": {
+    "uuid": "8262cd63-632e-4cfb-a7b3-06d4405c3fd7",
+    "spriteFrame": "8262cd63-632e-4cfb-a7b3-06d4405c3fd7@f9941",
+    "width": 96,
+    "height": 96,
+    "bytes": 17231
   }
 }

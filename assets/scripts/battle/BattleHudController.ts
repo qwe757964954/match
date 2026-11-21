@@ -1,10 +1,8 @@
 import { _decorator, Color, Component, Label, Node, Sprite, SpriteFrame, UIOpacity, UITransform, Vec3, isValid, resources, tween } from 'cc';
 import {
-  battleObjectiveText,
   battleTitle,
   deployParty,
   getCampaignLevel,
-  initialObjectiveSnapshot,
   nextCampaignLevel,
 } from '../lobby/campaignLevels';
 import { giftHeroView, giftSkillRowLayout } from '../lobby/giftHeroCard';
@@ -14,10 +12,9 @@ import { acceptGiftHero, commitRun, getRun, loseBattle, openSmith, requestLobbyL
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
-import { P0_BATTLE_BG, P0_BATTLE_BTNS, P0_ELEMENT_BADGES, P0_GIFT_HERO, P0_HERO_CARDS, P0_PILL_BG, P0_SETTLE, P0_SETTLE_BG, P0_SPRITE_LIB_NODE, heroHudFace } from '../ui/p0UiMap';
+import { P0_BATTLE_BG, P0_BATTLE_BTNS, P0_BATTLE_OBJECTIVE, P0_GOAL_ICONS, P0_SKILL_ICONS, P0_SKILL_RING, heroArtKey, P0_ELEMENT_BADGES, P0_GIFT_HERO, P0_HERO_CARDS, P0_PILL_BG, P0_SETTLE, P0_SETTLE_BG, P0_SPRITE_LIB_NODE, heroHudFace } from '../ui/p0UiMap';
 import type { ElementBadge } from '../ui/p0UiMap';
-import { UiTokens } from '../ui/UiTokens';
-import { heroBattleSpec } from './battleSkill';
+import { heroBattleSpec, skillShortName } from './battleSkill';
 import { BattleSession, type BattleHeroView, type BattleViewState, type SkillCastFx } from './BattleSession';
 import { SKILL_FX_DURATION, SKILL_FX_FILES, SKILL_FX_SCALE } from './board/skillFx';
 import { SETTLE_FX_DURATION, SETTLE_FX_FILES, SETTLE_FX_SCALE, SETTLE_FX_SIZE } from './settleFx';
@@ -27,11 +24,9 @@ import { BoardView } from './BoardView';
 
 const { ccclass, property } = _decorator;
 
-const READY = '#E8B84A';
-
 /**
- * 对局 HUD。标题是「主线 · 第 N 关」。目标条写关卡目标 + 进度，不单写 HP。
- * 1–2 个头像带怒气；点头像切当前技能。怒气未满时技能钮灰色且点了不放。
+ * 对局 HUD。标题是「主线 · 第 N 关」。木牌显示目标图标和数字。
+ * 1–2 个头像；点头像切当前技能，怒气看技能环。怒气未满时技能钮灰色且点了不放。
  */
 @ccclass('BattleHudController')
 export class BattleHudController extends Component {
@@ -92,7 +87,10 @@ export class BattleHudController extends Component {
     this.paintBattleBg();
     this.paintBattleChrome();
     this.refreshBattleInfo();
-    bindTap(this.pauseButton, () => this.goLobbyWithLanding('adventure'));
+    bindTap(this.pauseButton, () => {
+      this.setBattleChromeVisible(false);
+      this.goLobbyWithLanding('adventure');
+    });
     bindTap(this.settleOverlay?.getChildByName('Btn_NextLevel') ?? null, () => this.onNextLevel());
     bindTap(this.settleOverlay?.getChildByName('Btn_ToCamp') ?? null, () => this.goLobbyWithLanding('camp'));
     bindTap(this.settleOverlay?.getChildByName('Btn_ToUpgrade') ?? null, () => this.onUpgrade());
@@ -301,33 +299,69 @@ export class BattleHudController extends Component {
       this.moveLabel.string = state.moveText;
     }
     if (this.objectiveLabel) {
-      this.objectiveLabel.string = state.objectiveText;
+      this.objectiveLabel.string = `${state.objective.current}/${state.objective.target}`;
     }
     if (this.bossHpLabel) {
       this.bossHpLabel.string = '';
     }
+    this.paintObjective(state);
     this.paintSkill(state);
     this.paintHeroes(state.heroes);
     this.syncRageFullFx(state.heroes);
   }
 
+  private paintObjective(state: BattleViewState): void {
+    const plate = this.node.getChildByName('Bar_Objective');
+    const b = layout.battle;
+    applySpriteBox(plate?.getChildByName('ObjectiveIcon') ?? null, P0_GOAL_ICONS[state.objective.kind],
+      this.library, b.objectiveIconSize[0], b.objectiveIconSize[1]);
+    const ratio = Math.max(0, Math.min(1, state.objective.current / Math.max(1, state.objective.target)));
+    const width = b.objectiveSlotSize[0] * ratio;
+    const fill = plate?.getChildByName('ObjectiveFill');
+    if (fill) {
+      fill.active = width > 0;
+      applySpriteBox(fill, P0_BATTLE_OBJECTIVE.fill, this.library, width, b.objectiveSlotSize[1]);
+      fill.setPosition(new Vec3(b.objectiveSlot[0] + width / 2, b.objectiveSlot[1], 0));
+      const sprite = fill.getComponent(Sprite)!;
+      sprite.type = 1; // SLICED; frame borders are 11px left/right.
+    }
+    if (this.flameHint) this.flameHint.active = false;
+  }
+
   private paintSkill(state: BattleViewState): void {
     const button = this.node.getChildByName('Btn_Skill');
+    const b = layout.battle;
     if (button) {
-      applySpriteBox(button, P0_BATTLE_BTNS.skill, this.library, 120, 120);
-      const sprite = button.getComponent(Sprite);
-      if (sprite) {
-        // 未就绪略压暗；就绪全亮
-        const a = state.skillReady ? 255 : 140;
-        sprite.color = new Color(255, 255, 255, a);
+      applySpriteBox(button, P0_BATTLE_BTNS.skill, this.library, b.skillSize[0], b.skillSize[1]);
+      button.getComponent(Sprite)!.color = new Color(255, 255, 255, 255);
+      const opacity = button.getComponent(UIOpacity) ?? button.addComponent(UIOpacity);
+      opacity.opacity = state.skillReady ? 255 : 140;
+      const icon = button.getChildByName('SkillIcon');
+      applySpriteBox(icon, P0_SKILL_ICONS[heroArtKey(state.skillHeroId)], this.library, b.skillIconSize[0], b.skillIconSize[1]);
+      const fill = button.getChildByName('SkillRingFill')?.getComponent(Sprite);
+      if (fill) {
+        fill.type = 3; // FILLED
+        fill.fillType = 2; // RADIAL
+        fill.fillCenter.set(0.5, 0.5);
+        fill.fillStart = 0.25; // top; negative range is clockwise in Creator.
+        fill.fillRange = -state.rageRatio;
       }
+      const ready = button.getChildByName('SkillRingReady');
+      if (ready) ready.active = state.skillReady;
     }
     if (this.skillButtonLabel) {
-      this.skillButtonLabel.string = state.skillText;
-      this.skillButtonLabel.color = new Color().fromHEX(UiTokens.text.primary);
+      this.skillButtonLabel.string = skillShortName(state.skillHeroId);
     }
   }
 
+  private styleHudLabel(label: Label): void {
+    const b = layout.battle;
+    label.color = new Color().fromHEX(b.hudTextColor);
+    label.enableOutline = true;
+    label.outlineColor = new Color().fromHEX(b.hudOutlineColor);
+    label.outlineWidth = b.hudOutlineWidth;
+    label.enableWrapText = false;
+  }
 
   private paintBattleBg(): void {
     const host = this.node.parent;
@@ -389,7 +423,7 @@ export class BattleHudController extends Component {
       }
       this.rageFullSeen.add(hero.heroId);
       const avatar = index === 1 ? this.heroAvatarRight : this.heroAvatarLeft;
-      const slot = avatar?.getChildByName('RageTrack') ?? avatar;
+      const slot = hero.active ? this.node.getChildByName('Btn_Skill') : avatar;
       this.playHudFx(slot, SKILL_FX_FILES.rageFull, 160, SKILL_FX_DURATION.rageFull, SKILL_FX_SCALE.rageFull.from, SKILL_FX_SCALE.rageFull.to);
     });
   }
@@ -594,20 +628,11 @@ export class BattleHudController extends Component {
       name.string = hero.name;
     }
     const rage = node.getChildByName('Rage')?.getComponent(Label);
-    const shown = Math.min(hero.rageMax, Math.floor(hero.rage));
-    if (rage) {
-      rage.string = `怒气 ${shown}/${hero.rageMax}`;
-    }
-    const track = node.getChildByName('RageTrack');
-    tintBlock(track, '#6B4F2A', 96, 12);
-    const ratio = Math.max(0, Math.min(1, hero.rage / Math.max(1, hero.rageMax)));
-    const fillW = Math.round(96 * ratio);
-    const bar = node.getChildByName('RageBar');
-    if (bar) {
-      bar.active = fillW > 0;
-      bar.setPosition(new Vec3(-48 + fillW / 2, -76, 0));
-      tintBlock(bar, hero.active ? READY : UiTokens.element[hero.element as ElementBadge] ?? READY, Math.max(fillW, 1), 12);
-    }
+    if (rage) rage.string = '';
+    ['Rage', 'RageTrack', 'RageBar'].forEach((name) => {
+      const child = node.getChildByName(name);
+      if (child) child.active = false;
+    });
   }
 
   /** 主路径：对局失败 → 败结算。关 10 首败再由去强化打开铁匠。 */
@@ -637,21 +662,21 @@ export class BattleHudController extends Component {
     overlay.setSiblingIndex(root.children.length - 1);
     const glow = overlay.getChildByName('GiftGlow') ?? ensureNode(overlay, 'GiftGlow', 0, 0, g.glowSize[0], g.glowSize[1]);
     glow.setSiblingIndex(0);
-    overlay.getChildByName('GiftPanel') ?? ensureNode(overlay, 'GiftPanel', g.panel[0], g.panel[1], g.panelSize[0], g.panelSize[1]);
-    overlay.getChildByName('GiftTitle') ?? ensureNode(overlay, 'GiftTitle', g.title[0], g.title[1], g.titleSize[0], g.titleSize[1]);
-    overlay.getChildByName('GiftBust') ?? ensureNode(overlay, 'GiftBust', g.bust[0], g.bust[1], g.bustSize[0], g.bustSize[1]);
+    void (overlay.getChildByName('GiftPanel') ?? ensureNode(overlay, 'GiftPanel', g.panel[0], g.panel[1], g.panelSize[0], g.panelSize[1]));
+    void (overlay.getChildByName('GiftTitle') ?? ensureNode(overlay, 'GiftTitle', g.title[0], g.title[1], g.titleSize[0], g.titleSize[1]));
+    void (overlay.getChildByName('GiftBust') ?? ensureNode(overlay, 'GiftBust', g.bust[0], g.bust[1], g.bustSize[0], g.bustSize[1]));
     if (!overlay.getChildByName('GiftName')) {
       const name = ensureLabel(overlay, 'GiftName', '', g.name[0], g.name[1], 36);
       name.color = Color.WHITE;
     }
     const row = overlay.getChildByName('GiftSkillRow') ?? ensureNode(overlay, 'GiftSkillRow', g.skillRow[0], g.skillRow[1], 400, 40);
-    row.getChildByName('SkillIcon') ?? ensureNode(row, 'SkillIcon', 0, 0, g.skillIconSize[0], g.skillIconSize[1]);
+    void (row.getChildByName('SkillIcon') ?? ensureNode(row, 'SkillIcon', 0, 0, g.skillIconSize[0], g.skillIconSize[1]));
     if (!row.getChildByName('SkillShort')) {
       const short = ensureLabel(row, 'SkillShort', '', 0, 0, 22);
       short.color = Color.WHITE;
       short.enableWrapText = false;
     }
-    overlay.getChildByName('Btn_GiftAccept') ?? ensureNode(overlay, 'Btn_GiftAccept', g.accept[0], g.accept[1], g.acceptSize[0], g.acceptSize[1]);
+    void (overlay.getChildByName('Btn_GiftAccept') ?? ensureNode(overlay, 'Btn_GiftAccept', g.accept[0], g.accept[1], g.acceptSize[0], g.acceptSize[1]));
     this.giftOverlay = overlay;
     return overlay;
   }
@@ -853,8 +878,7 @@ export class BattleHudController extends Component {
       this.moveLabel.string = level ? `步数 ${level.moveLimit}` : '';
     }
     if (this.objectiveLabel) {
-      this.objectiveLabel.string = battleObjectiveText(level, initialObjectiveSnapshot(level));
-      this.objectiveLabel.node.getComponent(UITransform)?.setContentSize(640, 88);
+      this.objectiveLabel.string = '';
     }
     if (this.bossHpLabel) {
       this.bossHpLabel.string = '';
@@ -886,19 +910,17 @@ export class BattleHudController extends Component {
     if (!this.pauseButton) {
       this.pauseButton = ensureNode(root, 'Btn_Pause', b.pause[0], b.pause[1], 96, 96);
     }
-    const objectiveBar =
-      root.getChildByName('Bar_Objective') ?? ensureNode(root, 'Bar_Objective', b.objective[0], b.objective[1], 520, 48);
-    applySpriteBox(objectiveBar, P0_PILL_BG, this.library, 520, 48);
-    if (!this.objectiveLabel) {
-      this.objectiveLabel =
-        objectiveBar.getChildByName('ObjectiveLabel')?.getComponent(Label) ??
-        root.getChildByName('ObjectiveLabel')?.getComponent(Label) ??
-        ensureLabel(objectiveBar, 'ObjectiveLabel', '', 0, 0, 20);
-      if (this.objectiveLabel.node.parent !== objectiveBar) {
-        objectiveBar.addChild(this.objectiveLabel.node);
-        this.objectiveLabel.node.setPosition(new Vec3(0, 0, 0));
-      }
-    }
+    const objectiveBar = ensureNode(root, 'Bar_Objective', b.objective[0], b.objective[1], b.objectivePlate[0], b.objectivePlate[1]);
+    applySpriteBox(objectiveBar, P0_BATTLE_OBJECTIVE.plate, this.library, b.objectivePlate[0], b.objectivePlate[1]);
+    ensureNode(objectiveBar, 'ObjectiveIcon', b.objectiveIcon[0], b.objectiveIcon[1], b.objectiveIconSize[0], b.objectiveIconSize[1]);
+    ensureNode(objectiveBar, 'ObjectiveFill', b.objectiveSlot[0], b.objectiveSlot[1], b.objectiveSlotSize[0], b.objectiveSlotSize[1]);
+    this.objectiveLabel = this.objectiveLabel ?? root.getChildByName('ObjectiveLabel')?.getComponent(Label)
+      ?? ensureLabel(objectiveBar, 'ObjectiveLabel', '', b.objectiveNumber[0], b.objectiveNumber[1], b.objectiveNumberFontSize);
+    this.objectiveLabel.node.parent = objectiveBar;
+    this.objectiveLabel.node.setPosition(new Vec3(b.objectiveNumber[0], b.objectiveNumber[1], 0));
+    this.objectiveLabel.node.getComponent(UITransform)?.setContentSize(b.objectiveNumberSize[0], b.objectiveNumberSize[1]);
+    this.objectiveLabel.fontSize = b.objectiveNumberFontSize;
+    this.styleHudLabel(this.objectiveLabel);
     this.flameHint = this.flameHint ?? root.getChildByName('Hint_CollectFlame');
     if (!this.flameHint) {
       this.flameHint = ensureNode(root, 'Hint_CollectFlame', b.flameHint[0], b.flameHint[1], 200, 32);
@@ -906,10 +928,17 @@ export class BattleHudController extends Component {
     if (!this.bossHpLabel) {
       this.bossHpLabel = root.getChildByName('BossHpLabel')?.getComponent(Label) ?? ensureLabel(root, 'BossHpLabel', '', b.boss[0], b.boss[1], 20);
     }
-    const skill = root.getChildByName('Btn_Skill') ?? ensureNode(root, 'Btn_Skill', b.skill[0], b.skill[1], 120, 120);
-    if (!this.skillButtonLabel) {
-      this.skillButtonLabel = skill.getChildByName('Caption')?.getComponent(Label) ?? ensureLabel(skill, 'Caption', '', 0, -70, 18);
+    const skill = ensureNode(root, 'Btn_Skill', b.skill[0], b.skill[1], b.skillSize[0], b.skillSize[1]);
+    for (const [name, file] of Object.entries(P0_SKILL_RING)) {
+      const child = ensureNode(skill, `SkillRing${name[0].toUpperCase()}${name.slice(1)}`, b.skillRing[0], b.skillRing[1], b.skillRingSize[0], b.skillRingSize[1]);
+      applySpriteBox(child, file, this.library, b.skillRingSize[0], b.skillRingSize[1]);
+      child.getComponent(UITransform)!.hitTest = () => false;
     }
+    ensureNode(skill, 'SkillIcon', b.skillIcon[0], b.skillIcon[1], b.skillIconSize[0], b.skillIconSize[1]);
+    this.skillButtonLabel = ensureLabel(skill, 'Caption', '', b.skillCaption[0], b.skillCaption[1], b.skillCaptionFontSize);
+    this.skillButtonLabel.node.getComponent(UITransform)?.setContentSize(b.skillCaptionSize[0], b.skillCaptionSize[1]);
+    this.skillButtonLabel.node.setSiblingIndex(skill.children.length - 1);
+    this.styleHudLabel(this.skillButtonLabel);
     this.heroAvatarLeft = this.mountAvatar(this.heroAvatarLeft, 'HeroAvatar_Left', b.avatarL[0], b.avatarL[1]);
     this.heroAvatarRight = this.mountAvatar(this.heroAvatarRight, 'HeroAvatar_Right', b.avatarR[0], b.avatarR[1]);
     this.settleOverlay = this.settleOverlay ?? root.getChildByName('Overlay_Settle');
@@ -983,7 +1012,7 @@ export class BattleHudController extends Component {
     }
     const skill = root.getChildByName('Btn_Skill');
     if (skill) {
-      applySpriteBox(skill, P0_BATTLE_BTNS.skill, this.library, 120, 120);
+      applySpriteBox(skill, P0_BATTLE_BTNS.skill, this.library, b.skillSize[0], b.skillSize[1]);
     }
     const movesBar = root.getChildByName('Bar_Moves');
     if (movesBar) {
@@ -992,14 +1021,14 @@ export class BattleHudController extends Component {
     }
     const objectiveBar = root.getChildByName('Bar_Objective');
     if (objectiveBar) {
-      applySpriteBox(objectiveBar, P0_PILL_BG, this.library, 520, 48);
+      applySpriteBox(objectiveBar, P0_BATTLE_OBJECTIVE.plate, this.library, b.objectivePlate[0], b.objectivePlate[1]);
       objectiveBar.setPosition(new Vec3(b.objective[0], b.objective[1], 0));
     }
   }
 
   private setBattleChromeVisible(visible: boolean): void {
     const root = this.node;
-    ['Bar_Moves', 'Bar_Objective', 'LevelLabel', 'Btn_Pause', 'Btn_Skill', 'Hint_CollectFlame', 'BossHpLabel'].forEach(
+    ['Bar_Moves', 'Bar_Objective', 'LevelLabel', 'Btn_Pause', 'Btn_Skill', 'BossHpLabel'].forEach(
       (name) => {
         const node = root.getChildByName(name);
         if (node) {
@@ -1013,7 +1042,8 @@ export class BattleHudController extends Component {
     if (this.heroAvatarRight) {
       this.heroAvatarRight.active = visible;
     }
-    // 技能说明字挂在技能钮 Caption；结算时一并藏，避免透出「烬蕊技能 · 火花弹」
+    if (this.flameHint) this.flameHint.active = false;
+    // Caption 随技能钮一并隐藏。
     const skillCap = root.getChildByName('Btn_Skill')?.getChildByName('Caption');
     if (skillCap) {
       skillCap.active = visible;

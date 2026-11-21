@@ -60,13 +60,11 @@ describe('P0 UI mount', () => {
   });
 
   it('mounts every ui png, including the polished ore, lose title, and flame hint', () => {
-    const pendingUnmounted = ['icon_skill_langge.png']; // 技能环补丁再挂载岚歌
     const onDisk = fs
       .readdirSync(path.join(root, 'assets/resources/textures/ui'))
       .filter((name) => name.endsWith('.png'))
       .sort();
-    const mountedOnDisk = onDisk.filter((name) => !pendingUnmounted.includes(name));
-    expect(onDisk).toEqual([...mountedOnDisk, ...pendingUnmounted].sort());
+    const mountedOnDisk = onDisk;
     expect(allMountedP0Files()).toEqual(mountedOnDisk);
     expect(Object.keys(spriteIndex).filter((name) => name.endsWith('.png')).sort()).toEqual(mountedOnDisk);
     expect(spriteIndex['bg_adventure_ch1.jpg']).toMatchObject({ width: 720, height: 960 });
@@ -298,7 +296,8 @@ describe('view prefabs reference P0 sprites', () => {
       const scene = JSON.parse(text);
       expect(Array.isArray(scene)).toBe(true);
       for (const file of Object.keys(spriteIndex)) {
-        if (!file.endsWith('.png')) {
+        const battleOnly = /^(ui_hud_objective|ui_skill_ring|icon_skill_(jinrui|langge|yaoguang|yanren|yingren))/.test(file);
+        if (!file.endsWith('.png') || (battleOnly && !viewPath.includes('/battle/'))) {
           continue;
         }
         const frame = spriteIndex[file as keyof typeof spriteIndex].spriteFrame;

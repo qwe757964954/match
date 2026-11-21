@@ -43,7 +43,13 @@ describe('gift hero obtain card', () => {
       expect(allMountedP0Files()).toContain(file);
       const entry = spriteIndex[file as keyof typeof spriteIndex] as { spriteFrame: string; bytes: number };
       expect(entry).toBeTruthy();
-      expect(fs.statSync(path.join(root, 'assets/resources/textures/ui', file)).size).toBe(entry.bytes);
+      // 审图中的霜羽允许替换 PNG，仍校验格式与 96px 规格，不绑定文件压缩字节数。
+      const png = fs.readFileSync(path.join(root, 'assets/resources/textures/ui', file));
+      if (file === P0_SKILL_ICONS.shuangyu) {
+        expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([96, 96]);
+      } else {
+        expect(png.length).toBe(entry.bytes);
+      }
       for (const view of views) {
         expect(fs.readFileSync(path.join(root, view), 'utf8')).toContain(entry.spriteFrame);
       }

@@ -1,3 +1,4 @@
+import { GIFT_HERO_SKILL_SHORT } from '../lobby/giftHeroCard';
 import heroesJson from '../../resources/configs/heroes.json';
 import skillsJson from '../../resources/configs/skills.json';
 import type { ResonanceElement } from '../domain/LevelTypes';
@@ -99,4 +100,13 @@ export function elementsForHeroes(heroIds: readonly string[]): ResonanceElement[
     }
   });
   return elements;
+}
+
+/** HUD 锁定短名；其余英雄沿用技能表。 */
+export function skillShortName(heroId: string): string {
+  const locked: Record<string, string> = {
+    ...GIFT_HERO_SKILL_SHORT,
+    langge: '羽落聚阵', yaoguang: '圣光爆破', yingren_blade: '暗影置换',
+  };
+  return locked[heroId] ?? heroBattleSpec(heroId)?.skillName ?? '';
 }
