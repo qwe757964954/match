@@ -298,7 +298,8 @@ describe('view prefabs reference P0 sprites', () => {
       const scene = JSON.parse(text);
       expect(Array.isArray(scene)).toBe(true);
       for (const file of Object.keys(spriteIndex)) {
-        if (!file.endsWith('.png')) {
+        const battleOnly = /^(ui_hud_objective|ui_skill_ring|icon_skill_(jinrui|langge|yaoguang|yanren|yingren))/.test(file);
+        if (!file.endsWith('.png') || (battleOnly && !viewPath.includes('/battle/'))) {
           continue;
         }
         const frame = spriteIndex[file as keyof typeof spriteIndex].spriteFrame;

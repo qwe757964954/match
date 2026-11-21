@@ -21,6 +21,8 @@ export class Node {
   parent: Node | null = null;
   children: Node[] = [];
   position = new Vec3();
+  scale = new Vec3(1, 1, 1);
+  setScale(value: Vec3): void { this.scale = value; }
   private components: unknown[] = [];
   private listeners = new Map<string, Array<() => void>>();
 
@@ -42,6 +44,7 @@ export class Node {
   }
 
   setSiblingIndex(_index: number): void {}
+  getSiblingIndex(): number { return this.parent?.children.indexOf(this) ?? 0; }
 
 
   removeFromParent(): void {
@@ -118,6 +121,7 @@ export class SpriteFrame {
   name = '';
 }
 export class Sprite {
+  fillCenter = { set: (_x: number, _y: number) => undefined };
   type = 0;
   sizeMode = 0;
   spriteFrame: SpriteFrame | null = null;
@@ -209,7 +213,7 @@ export const resources = {
     typeOrCb: unknown,
     maybeCb?: (err: Error | null, asset: SpriteFrame) => void,
   ) => {
-    const cb = typeof typeOrCb === 'function' ? (typeOrCb as (err: Error | null, asset: SpriteFrame) => void) : maybeCb;
+    const cb = !maybeCb && typeof typeOrCb === 'function' ? (typeOrCb as (err: Error | null, asset: SpriteFrame) => void) : maybeCb;
     cb?.(null, new SpriteFrame());
   },
   loadDir: (
@@ -217,7 +221,7 @@ export const resources = {
     typeOrCb: unknown,
     maybeCb?: (err: Error | null, assets: SpriteFrame[]) => void,
   ) => {
-    const cb = typeof typeOrCb === 'function' ? (typeOrCb as (err: Error | null, assets: SpriteFrame[]) => void) : maybeCb;
+    const cb = !maybeCb && typeof typeOrCb === 'function' ? (typeOrCb as (err: Error | null, assets: SpriteFrame[]) => void) : maybeCb;
     cb?.(null, []);
   },
 };
