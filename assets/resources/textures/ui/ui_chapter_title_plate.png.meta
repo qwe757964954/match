@@ -1,5 +1,5 @@
 {
-  "ver": "1.0.26",
+  "ver": "1.0.27",
   "importer": "image",
   "imported": true,
   "uuid": "07918888-2c5d-4d8c-a736-d47b687a4fe5",
@@ -22,7 +22,8 @@
         "mipfilter": "none",
         "anisotropy": 0,
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "07918888-2c5d-4d8c-a736-d47b687a4fe5"
+        "imageUuidOrDatabaseUri": "07918888-2c5d-4d8c-a736-d47b687a4fe5",
+        "visible": false
       },
       "ver": "1.0.22",
       "imported": true,
@@ -42,11 +43,11 @@
         "trimThreshold": 1,
         "rotated": false,
         "offsetX": 0,
-        "offsetY": 0,
+        "offsetY": -2,
         "trimX": 0,
-        "trimY": 0,
+        "trimY": 8,
         "width": 320,
-        "height": 84,
+        "height": 72,
         "rawWidth": 320,
         "rawHeight": 84,
         "borderTop": 0,
@@ -61,16 +62,16 @@
         "vertices": {
           "rawPosition": [
             -160,
-            -42,
+            -36,
             0,
             160,
-            -42,
+            -36,
             0,
             -160,
-            42,
+            36,
             0,
             160,
-            42,
+            36,
             0
           ],
           "indexes": [
@@ -83,32 +84,32 @@
           ],
           "uv": [
             0,
-            84,
+            76,
             320,
-            84,
+            76,
             0,
-            0,
+            4,
             320,
-            0
+            4
           ],
           "nuv": [
             0,
-            0,
+            0.047619047619047616,
             1,
+            0.047619047619047616,
             0,
-            0,
+            0.9047619047619048,
             1,
-            1,
-            1
+            0.9047619047619048
           ],
           "minPos": [
             -160,
-            -42,
+            -36,
             0
           ],
           "maxPos": [
             160,
-            42,
+            36,
             0
           ]
         },
@@ -128,6 +129,6 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "07918888-2c5d-4d8c-a736-d47b687a4fe5@f9941"
+    "redirect": "07918888-2c5d-4d8c-a736-d47b687a4fe5@6c48a"
   }
 }

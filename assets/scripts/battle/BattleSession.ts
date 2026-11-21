@@ -44,6 +44,9 @@ export interface BattleViewState {
   skillText: string;
   heroes: BattleHeroView[];
   board: BoardCell[][];
+  objective: { kind: 'flame' | 'ice' | 'clear' | 'boss'; current: number; target: number };
+  skillHeroId: string;
+  rageRatio: number;
   objectiveText: string;
   moveText: string;
   bossText: string;
@@ -289,7 +292,17 @@ export class BattleSession {
   private view(): BattleViewState {
     const active = this.heroes[this.activeIndex] ?? this.heroes[0];
     const skillReady = !!active && active.rage >= active.rageMax;
+    const goal = this.level.objectives[0];
+    const objective: BattleViewState['objective'] = goal?.type === 'defeatBoss'
+      ? { kind: 'boss', current: this.bossHp ?? 0, target: this.bossMax }
+      : goal?.type === 'clearObstacle'
+        ? { kind: 'clear', current: this.obstaclesCleared, target: goal.count ?? 0 }
+        : { kind: goal?.element === 'ice' ? 'ice' : 'flame',
+          current: this.collected[goal?.element ?? 'fire'] ?? 0, target: goal?.count ?? 0 };
     return {
+      objective,
+      skillHeroId: active?.heroId ?? '',
+      rageRatio: active ? Math.max(0, Math.min(1, active.rage / Math.max(1, active.rageMax))) : 0,
       status: this.status,
       movesLeft: this.movesLeft,
       collectedFire: this.collected.fire ?? 0,

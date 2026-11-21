@@ -123,6 +123,14 @@ export const P0_SMITH = {
 /** 营地关闭钮叠字。换成烤字 ui_btn_smith_close 时改为 ''，避免叠在烤字上。 */
 export const P0_SMITH_CAMP_CLOSE_CAPTION: string = '关闭';
 
+export const P0_BATTLE_OBJECTIVE = {
+  plate: 'ui_hud_objective.png', fill: 'ui_hud_objective_fill.png',
+} as const;
+
+export const P0_SKILL_RING = {
+  track: 'ui_skill_ring_track.png', fill: 'ui_skill_ring_fill.png', ready: 'ui_skill_ring_ready.png',
+} as const;
+
 export const P0_BATTLE_BTNS = {
   pause: 'ui_btn_pause.png',
   pausePressed: 'ui_btn_pause_pressed.png',
@@ -199,6 +207,11 @@ export const P0_GIFT_HERO = {
 } as const;
 
 export const P0_SKILL_ICONS: Record<string, string> = {
+  jinrui: 'icon_skill_jinrui.png',
+  langge: 'icon_skill_langge.png',
+  yaoguang: 'icon_skill_yaoguang.png',
+  yanren: 'icon_skill_yanren.png',
+  yingren: 'icon_skill_yingren.png',
   shuangling: 'icon_skill_shuangling.png',
   fengxing: 'icon_skill_fengxing.png',
   shuangyu: 'icon_skill_shuangyu.png',
@@ -255,6 +268,8 @@ export function allMountedP0Files(): string[] {
   Object.values(P0_CAMP_MAIN).forEach((file) => files.add(file));
   Object.values(P0_GIFT_HERO).forEach((file) => files.add(file));
   Object.values(P0_SKILL_ICONS).forEach((file) => files.add(file));
+  Object.values(P0_BATTLE_OBJECTIVE).forEach((file) => files.add(file));
+  Object.values(P0_SKILL_RING).forEach((file) => files.add(file));
   files.add(P0_CHAPTER_TITLE_PLATE);
   return [...files].sort();
 }

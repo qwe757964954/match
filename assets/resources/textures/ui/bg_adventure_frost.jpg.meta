@@ -1,11 +1,11 @@
 {
-  "ver": "1.0.26",
+  "ver": "1.0.27",
   "importer": "image",
   "imported": true,
   "uuid": "5e61d5ab-11c1-42e9-a24a-5a06bdd3a2c7",
   "files": [
-    ".json",
-    ".jpg"
+    ".jpg",
+    ".json"
   ],
   "subMetas": {
     "6c48a": {
@@ -22,7 +22,8 @@
         "mipfilter": "none",
         "anisotropy": 0,
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "5e61d5ab-11c1-42e9-a24a-5a06bdd3a2c7"
+        "imageUuidOrDatabaseUri": "5e61d5ab-11c1-42e9-a24a-5a06bdd3a2c7",
+        "visible": false
       },
       "ver": "1.0.22",
       "imported": true,
@@ -128,6 +129,6 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": false,
-    "redirect": "5e61d5ab-11c1-42e9-a24a-5a06bdd3a2c7@f9941"
+    "redirect": "5e61d5ab-11c1-42e9-a24a-5a06bdd3a2c7@6c48a"
   }
 }

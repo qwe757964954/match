@@ -1,5 +1,5 @@
 {
-  "ver": "1.0.26",
+  "ver": "1.0.27",
   "importer": "image",
   "imported": true,
   "uuid": "6b935a5c-ced9-4285-a257-4175639b59a1",
@@ -22,7 +22,8 @@
         "mipfilter": "none",
         "anisotropy": 0,
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "6b935a5c-ced9-4285-a257-4175639b59a1"
+        "imageUuidOrDatabaseUri": "6b935a5c-ced9-4285-a257-4175639b59a1",
+        "visible": false
       },
       "ver": "1.0.22",
       "imported": true,
@@ -44,9 +45,9 @@
         "offsetX": 0,
         "offsetY": 0,
         "trimX": 0,
-        "trimY": 0,
+        "trimY": 2,
         "width": 420,
-        "height": 56,
+        "height": 52,
         "rawWidth": 420,
         "rawHeight": 56,
         "borderTop": 0,
@@ -61,16 +62,16 @@
         "vertices": {
           "rawPosition": [
             -210,
-            -28,
+            -26,
             0,
             210,
-            -28,
+            -26,
             0,
             -210,
-            28,
+            26,
             0,
             210,
-            28,
+            26,
             0
           ],
           "indexes": [
@@ -83,32 +84,32 @@
           ],
           "uv": [
             0,
-            56,
+            54,
             420,
-            56,
+            54,
             0,
-            0,
+            2,
             420,
-            0
+            2
           ],
           "nuv": [
             0,
-            0,
+            0.03571428571428571,
             1,
+            0.03571428571428571,
             0,
-            0,
+            0.9642857142857143,
             1,
-            1,
-            1
+            0.9642857142857143
           ],
           "minPos": [
             -210,
-            -28,
+            -26,
             0
           ],
           "maxPos": [
             210,
-            28,
+            26,
             0
           ]
         },
@@ -128,6 +129,6 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "6b935a5c-ced9-4285-a257-4175639b59a1@f9941"
+    "redirect": "6b935a5c-ced9-4285-a257-4175639b59a1@6c48a"
   }
 }

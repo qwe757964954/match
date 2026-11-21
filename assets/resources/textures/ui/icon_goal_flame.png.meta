@@ -1,5 +1,5 @@
 {
-  "ver": "1.0.26",
+  "ver": "1.0.27",
   "importer": "image",
   "imported": true,
   "uuid": "1000fcc2-25d8-4c1f-a98c-d2fa7007bab8",
@@ -22,7 +22,8 @@
         "mipfilter": "none",
         "anisotropy": 0,
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "1000fcc2-25d8-4c1f-a98c-d2fa7007bab8"
+        "imageUuidOrDatabaseUri": "1000fcc2-25d8-4c1f-a98c-d2fa7007bab8",
+        "visible": false
       },
       "ver": "1.0.22",
       "imported": true,
@@ -43,9 +44,9 @@
         "rotated": false,
         "offsetX": 0,
         "offsetY": 0,
-        "trimX": 0,
+        "trimX": 14,
         "trimY": 0,
-        "width": 96,
+        "width": 68,
         "height": 96,
         "rawWidth": 96,
         "rawHeight": 96,
@@ -60,16 +61,16 @@
         "meshType": 0,
         "vertices": {
           "rawPosition": [
-            -48,
-            -48,
-            0,
-            48,
+            -34,
             -48,
             0,
+            34,
             -48,
+            0,
+            -34,
             48,
             0,
-            48,
+            34,
             48,
             0
           ],
@@ -82,32 +83,32 @@
             3
           ],
           "uv": [
+            14,
+            96,
+            82,
+            96,
+            14,
             0,
-            96,
-            96,
-            96,
-            0,
-            0,
-            96,
+            82,
             0
           ],
           "nuv": [
+            0.14583333333333334,
             0,
+            0.8541666666666666,
             0,
+            0.14583333333333334,
             1,
-            0,
-            0,
-            1,
-            1,
+            0.8541666666666666,
             1
           ],
           "minPos": [
-            -48,
+            -34,
             -48,
             0
           ],
           "maxPos": [
-            48,
+            34,
             48,
             0
           ]
@@ -128,6 +129,6 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "1000fcc2-25d8-4c1f-a98c-d2fa7007bab8@f9941"
+    "redirect": "1000fcc2-25d8-4c1f-a98c-d2fa7007bab8@6c48a"
   }
 }
