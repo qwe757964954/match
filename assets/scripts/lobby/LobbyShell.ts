@@ -992,7 +992,7 @@ export class LobbyShell extends Component {
     label.enableWrapText = false;
     label.fontSize = 22;
     label.lineHeight = 28;
-    label.color = new Color().fromHEX('#F5E6C8');
+    label.color = new Color().fromHEX('#3A2A18');
     label.node.getComponent(UITransform)?.setContentSize(w - 24, h - 8);
     toast.active = true;
     let opacity = toast.getComponent(UIOpacity);
@@ -1099,7 +1099,7 @@ export class LobbyShell extends Component {
       applySpriteBox(badge, P0_LEVEL_BRIEF.badge, this.library, brief.badgeSize[0], brief.badgeSize[1]);
       this.paintWhite(badge);
       const label = ensureLabel(badge, 'Text', '', 0, 0, 20);
-      label.color = new Color().fromHEX('#F5E6C8');
+      label.color = new Color().fromHEX('#3A2A18');
       label.enableWrapText = false;
       label.overflow = 2;
       label.fontSize = 20;
