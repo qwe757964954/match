@@ -134,6 +134,26 @@ export class LobbyShell extends Component {
     this.applyPendingBarracksVisit();
   }
 
+  /**
+   * 大厅常驻：对局回来只是把节点重新 active，不会再走 onLoad。
+   * 这里按 getRun() 最新进度重画，并落地 Tab / 待打开简报。不重复绑事件或重建树。
+   */
+  onEnable(): void {
+    this.refreshHeader();
+    this.refreshCamp();
+    this.paintCampSky();
+    this.refreshHeroRoster();
+    this.refreshLevelNodes();
+    const landing = resolveLobbyLanding(getRun());
+    const brief = consumePendingLevelBrief(landing.next);
+    commitRun(brief.next);
+    this.switchTab(landing.tab);
+    if (brief.levelId && landing.tab === 'adventure') {
+      this.showLevelBrief(brief.levelId);
+    }
+    this.applyPendingBarracksVisit();
+  }
+
   switchTab(tab: LobbyTabId): void {
     this.hideHeroDetail();
     this.hideWarehouse();
@@ -160,6 +180,7 @@ export class LobbyShell extends Component {
     this.refreshTabs();
     this.refreshHeader();
     if (this.activeTab === 'adventure') {
+      this.refreshLevelNodes();
       this.refreshChapterPad({ allowIntro: true });
     }
   }
