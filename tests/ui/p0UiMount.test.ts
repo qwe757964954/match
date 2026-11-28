@@ -297,7 +297,8 @@ describe('view prefabs reference P0 sprites', () => {
       expect(Array.isArray(scene)).toBe(true);
       for (const file of Object.keys(spriteIndex)) {
         const battleOnly = /^(ui_hud_objective|ui_skill_ring|icon_skill_(jinrui|langge|yaoguang|yanren|yingren))/.test(file);
-        if (!file.endsWith('.png') || (battleOnly && !viewPath.includes('/battle/'))) {
+        const lobbyOnly = /^(icon_brief_(moves|party)|ui_brief_divider)\.png$/.test(file);
+        if (!file.endsWith('.png') || (battleOnly && !viewPath.includes('/battle/')) || (lobbyOnly && !viewPath.includes('/lobby/'))) {
           continue;
         }
         const frame = spriteIndex[file as keyof typeof spriteIndex].spriteFrame;

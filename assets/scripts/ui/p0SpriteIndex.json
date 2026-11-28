@@ -249,7 +249,7 @@
     "spriteFrame": "03f61e46-6484-4040-aa3e-dde651aef80a@f9941",
     "width": 560,
     "height": 96,
-    "bytes": 8132
+    "bytes": 62858
   },
   "ui_btn_battle_disabled.png": {
     "uuid": "84233c23-2aca-4223-a558-b00a1b554e99",
@@ -312,7 +312,7 @@
     "spriteFrame": "55daa604-348c-4d58-af67-ded36ab476f5@f9941",
     "width": 320,
     "height": 96,
-    "bytes": 35208
+    "bytes": 41974
   },
   "ui_btn_primary_disabled.png": {
     "uuid": "3d953c4f-82b1-41d3-ac34-0672a3674c47",
@@ -326,7 +326,7 @@
     "spriteFrame": "28a0ee8a-eb0a-49ca-af79-a1f1145105cf@f9941",
     "width": 320,
     "height": 96,
-    "bytes": 34966
+    "bytes": 45602
   },
   "ui_btn_retry.png": {
     "uuid": "69d10cc3-e9d8-4992-ad3b-69ddcb6fa912",
@@ -550,14 +550,14 @@
     "spriteFrame": "dd760a9c-821b-4ac8-a36b-70ec471103cd@f9941",
     "width": 640,
     "height": 440,
-    "bytes": 123566
+    "bytes": 94367
   },
   "ui_btn_brief_close.png": {
     "uuid": "23df7dda-d724-4d6b-a93e-ddd3a4e860b4",
     "spriteFrame": "23df7dda-d724-4d6b-a93e-ddd3a4e860b4@f9941",
     "width": 64,
     "height": 64,
-    "bytes": 5492
+    "bytes": 9474
   },
   "icon_goal_flame.png": {
     "uuid": "1000fcc2-25d8-4c1f-a98c-d2fa7007bab8",
@@ -592,7 +592,7 @@
     "spriteFrame": "903343c3-3ce3-4c20-ac2f-0ce7a93c30a0@f9941",
     "width": 180,
     "height": 44,
-    "bytes": 11241
+    "bytes": 4577
   },
   "ui_toast_unlock.png": {
     "uuid": "6b935a5c-ced9-4285-a257-4175639b59a1",
@@ -803,5 +803,26 @@
     "width": 96,
     "height": 96,
     "bytes": 17231
+  },
+  "icon_brief_moves.png": {
+    "uuid": "1134699a-ed03-4937-a38d-224371a80079",
+    "spriteFrame": "1134699a-ed03-4937-a38d-224371a80079@f9941",
+    "width": 54,
+    "height": 54,
+    "bytes": 854
+  },
+  "icon_brief_party.png": {
+    "uuid": "cada7e8a-5fe6-41dd-a82d-2497a0a38d79",
+    "spriteFrame": "cada7e8a-5fe6-41dd-a82d-2497a0a38d79@f9941",
+    "width": 68,
+    "height": 48,
+    "bytes": 1185
+  },
+  "ui_brief_divider.png": {
+    "uuid": "6f29dd44-8cd0-45ea-aa27-0a975765f74b",
+    "spriteFrame": "6f29dd44-8cd0-45ea-aa27-0a975765f74b@f9941",
+    "width": 572,
+    "height": 20,
+    "bytes": 1386
   }
 }

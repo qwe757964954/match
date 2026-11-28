@@ -26,13 +26,14 @@ describe('level briefing card and lock toast', () => {
     expect(layout.levelBrief.close).toEqual([268, 178]);
     expect(layout.levelBrief.closeSize).toEqual([64, 64]);
     expect(layout.levelBrief.title).toEqual([0, 155]);
-    expect(layout.levelBrief.goalIcon).toEqual([-52, 70]);
-    expect(layout.levelBrief.goalIconSize).toEqual([96, 96]);
-    expect(layout.levelBrief.goalCount).toEqual([52, 70]);
-    expect(layout.levelBrief.movesBadge).toEqual([-110, -18]);
-    expect(layout.levelBrief.partyBadge).toEqual([110, -18]);
-    expect(layout.levelBrief.badgeSize).toEqual([180, 44]);
-    expect(layout.levelBrief.battle).toEqual([0, -140]);
+    expect(layout.levelBrief.panel).toEqual([0, -248]);
+    expect(layout.levelBrief.goalIcon).toEqual([-86, 58]);
+    expect(layout.levelBrief.goalIconSize).toEqual([68, 68]);
+    expect(layout.levelBrief.goalCount).toEqual([10, 58]);
+    expect(layout.levelBrief.movesBadge).toEqual([-125, -33]);
+    expect(layout.levelBrief.partyBadge).toEqual([125, -33]);
+    expect(layout.levelBrief.badgeSize).toEqual([225, 50]);
+    expect(layout.levelBrief.battle).toEqual([0, -136]);
     expect(layout.levelBrief.battleSize).toEqual([560, 96]);
     expect(layout.unlockToast.size).toEqual([420, 56]);
     expect(layout.unlockToast.defaultPos).toEqual([0, 120]);
@@ -43,7 +44,8 @@ describe('level briefing card and lock toast', () => {
       const entry = spriteIndex[file as keyof typeof spriteIndex] as { spriteFrame: string; bytes: number };
       expect(entry).toBeTruthy();
       expect(fs.statSync(path.join(root, 'assets/resources/textures/ui', file)).size).toBe(entry.bytes);
-      for (const view of views) {
+      const briefOnly = file === P0_LEVEL_BRIEF.divider || file === P0_LEVEL_BRIEF.movesIcon || file === P0_LEVEL_BRIEF.partyIcon;
+      for (const view of briefOnly ? views.slice(0, 1) : views) {
         expect(fs.readFileSync(path.join(root, view), 'utf8')).toContain(entry.spriteFrame);
       }
     }

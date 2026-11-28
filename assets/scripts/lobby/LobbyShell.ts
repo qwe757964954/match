@@ -1035,11 +1035,11 @@ export class LobbyShell extends Component {
     }
     const moves = panel?.getChildByName('MovesBadge')?.getChildByName('Text')?.getComponent(Label);
     if (moves) {
-      moves.string = `步数 ${briefing.moves}`;
+      moves.string = String(briefing.moves);
     }
     const party = panel?.getChildByName('PartyBadge')?.getChildByName('Text')?.getComponent(Label);
     if (party) {
-      party.string = `出战人数 ${briefing.deployCount}`;
+      party.string = String(briefing.deployCount);
     }
   }
 
@@ -1084,7 +1084,8 @@ export class LobbyShell extends Component {
     const title = ensureLabel(panel, 'Title', '', brief.title[0], brief.title[1], 28);
     title.color = new Color().fromHEX('#3A2A18');
     title.enableWrapText = false;
-    title.fontSize = 28;
+    title.fontSize = 34;
+    title.isBold = true;
     title.lineHeight = 36;
     title.node.getComponent(UITransform)?.setContentSize(520, 44);
 
@@ -1093,21 +1094,28 @@ export class LobbyShell extends Component {
     count.color = new Color().fromHEX('#3A2A18');
     count.enableWrapText = false;
     count.node.getComponent(UITransform)?.setContentSize(160, 48);
+    count.isBold = true;
 
-    const styleBadge = (name: string, pos: number[]): void => {
+    const divider = ensureNode(panel, 'TitleDivider', 0, 123, 432, 15);
+    applySpriteBox(divider, P0_LEVEL_BRIEF.divider, this.library, 432, 15);
+
+    const styleBadge = (name: string, pos: number[], art: string, width: number): void => {
       const badge = ensureNode(panel, name, pos[0], pos[1], brief.badgeSize[0], brief.badgeSize[1]);
       applySpriteBox(badge, P0_LEVEL_BRIEF.badge, this.library, brief.badgeSize[0], brief.badgeSize[1]);
       this.paintWhite(badge);
-      const label = ensureLabel(badge, 'Text', '', 0, 0, 20);
-      label.color = new Color().fromHEX('#3A2A18');
+      const icon = ensureNode(badge, 'Icon', -27, 0, width, 33);
+      applySpriteBox(icon, art, this.library, width, 33);
+      const label = ensureLabel(badge, 'Text', '', 25, 0, 28);
+      label.isBold = true;
+      label.color = new Color().fromHEX('#694321');
       label.enableWrapText = false;
       label.overflow = 2;
-      label.fontSize = 20;
-      label.lineHeight = 24;
-      label.node.getComponent(UITransform)?.setContentSize(brief.badgeSize[0] - 16, brief.badgeSize[1]);
+      label.fontSize = 28;
+      label.lineHeight = 34;
+      label.node.getComponent(UITransform)?.setContentSize(78, brief.badgeSize[1]);
     };
-    styleBadge('MovesBadge', brief.movesBadge);
-    styleBadge('PartyBadge', brief.partyBadge);
+    styleBadge('MovesBadge', brief.movesBadge, P0_LEVEL_BRIEF.movesIcon, 33);
+    styleBadge('PartyBadge', brief.partyBadge, P0_LEVEL_BRIEF.partyIcon, 47);
 
     const close = ensureNode(panel, 'Btn_Close', brief.close[0], brief.close[1], brief.closeSize[0], brief.closeSize[1]);
     applySpriteBox(close, P0_LEVEL_BRIEF.close, this.library, brief.closeSize[0], brief.closeSize[1]);

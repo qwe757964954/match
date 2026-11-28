@@ -176,6 +176,9 @@ export const P0_LEVEL_BRIEF = {
   panel: 'ui_panel_level_brief.png',
   close: 'ui_btn_brief_close.png',
   badge: 'ui_brief_badge.png',
+  divider: 'ui_brief_divider.png',
+  movesIcon: 'icon_brief_moves.png',
+  partyIcon: 'icon_brief_party.png',
 } as const;
 
 export const P0_GOAL_ICONS = {
