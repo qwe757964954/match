@@ -1,5 +1,6 @@
 import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
 import { createDefaultProgress } from '../platform/PlatformTypes';
+import { readLocalSaveMirror, writeLocalSaveMirror } from '../platform/HttpCloudApi';
 import { visualForLevel } from '../ui/levelNodeVisual';
 import { P0_SETTLE } from '../ui/p0UiMap';
 import { getCampaignLevel } from './campaignLevels';
@@ -242,7 +243,12 @@ export function resolveLobbyLanding(state: RunState): { tab: LobbyLanding; next:
   return { tab, next: { ...state, lobbyLanding: 'adventure' } };
 }
 
-let current = createRun();
+let current = createRun(readLocalSaveMirror()?.progress);
+let onProgressChanged: ((next: RunState) => void) | undefined;
+
+export function observeRunProgress(listener?: (next: RunState) => void): void {
+  onProgressChanged = listener;
+}
 
 export function getRun(): RunState {
   return current;
@@ -253,7 +259,14 @@ export function resetRun(progress?: PlayerProgressSnapshot): RunState {
   return current;
 }
 
-export function commitRun(next: RunState): RunState {
+export function commitRun(next: RunState, reason?: 'barracksUpgrade'): RunState {
+  const changed = current.progress !== next.progress;
+  if (changed && reason === 'barracksUpgrade' && !onProgressChanged) {
+    // Standalone playable builds have no account save listener.
+    const previous = readLocalSaveMirror();
+    writeLocalSaveMirror({ version: previous?.version ?? 1, updatedAt: Date.now(), progress: next.progress });
+  }
   current = next;
+  if (changed) onProgressChanged?.(next);
   return current;
 }

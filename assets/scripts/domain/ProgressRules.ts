@@ -4,6 +4,11 @@ import heroesJson from '../../resources/configs/heroes.json';
 export const ProgressRules = {
   /** 第 3 关后开放兵营升 1 */
   barracksUpgradeAfterStage: 3,
+  /** 按升级后的兵营等级发放一次性奖励。 */
+  barracksUpgradeRewards: {
+    1: { wood: 60, ore: 15 },
+    2: { wood: 100, ore: 30 },
+  },
   /** 第 5 关赠送霜铃，仍单人 */
   giftShuanglingStage: 5,
   /** 第 8 关起可选 2 人 */

@@ -194,7 +194,7 @@ describe('hero gifts and camp light pages', () => {
 });
 
 describe('short return after L15 and L20', () => {
-  it('lands camp after L15, lights the warehouse, and upgrades barracks on click', () => {
+  it('lands camp after L15, lights the warehouse, and rewards the confirmed barracks upgrade', () => {
     let state = createRun({ ...createDefaultProgress(), mainlineStage: 15, barracksTutorialDone: true, barracksLevel: 1 });
     state = selectLevel(state, 'main_15');
     state = confirmDeploy(state, ['jinrui', 'shuangling']);
@@ -210,7 +210,7 @@ describe('short return after L15 and L20', () => {
       toast: '先回营地',
     });
     expect(resolveCampBuildingClick('Building_Warehouse', state.progress)).toEqual({ type: 'openWarehouse' });
-    expect(resolveCampBuildingClick('Building_Barracks', state.progress)).toEqual({ type: 'upgradeBarracks' });
+    expect(resolveCampBuildingClick('Building_Barracks', state.progress)).toEqual({ type: 'openBarracksBrief', milestone: 2 });
     expect(resolveCampBuildingClick('Building_Tavern', state.progress)).toEqual({ type: 'toast', text: '先回营地' });
     const buildings = buildCampBuildings(state.progress.mainlineStage, state.progress);
     expect(buildings.find((item) => item.nodeName === 'Building_Barracks')?.upgradeText).toBe('升 1 级');
@@ -218,10 +218,16 @@ describe('short return after L15 and L20', () => {
     expect(after.progress.pendingShortCamp).toBeNull();
     expect(after.progress.pendingBarracksLevelUp).toBe(false);
     expect(after.progress.barracksLevel).toBe(2);
+    expect(after.progress.wood).toBe(state.progress.wood + 100);
+    expect(after.progress.ore).toBe(state.progress.ore + 30);
+    expect(finishShortCampBarracks(after).progress).toBe(after.progress);
     expect(after.forceCamp).toBeNull();
     expect(after.progress.warehouseLit).toBe(true);
     expect(resolveCampBuildingClick('Building_Warehouse', after.progress)).toEqual({ type: 'openWarehouse' });
     expect(resolveCampBuildingClick('Building_MainHall', after.progress)).toEqual({ type: 'toast', text: '未开放' });
+    const replay = winBattle(confirmDeploy(selectLevel(after, 'main_15'), ['jinrui', 'shuangling']));
+    expect(replay.forceCamp).toBeNull();
+    expect(finishShortCampBarracks(replay).progress).toBe(replay.progress);
   });
 
   it('lands camp after L20, lights the palace, gifts 霜羽, and keeps rune stock at 0', () => {

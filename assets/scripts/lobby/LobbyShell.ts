@@ -1,4 +1,4 @@
-import { _decorator, Color, Component, Label, Node, Sprite, SpriteFrame, Tween, UIOpacity, UITransform, Vec3, isValid, resources, tween } from 'cc';
+import { _decorator, BlockInputEvents, Color, Component, Graphics, Label, Node, Sprite, SpriteFrame, Tween, UIOpacity, UITransform, Vec3, isValid, resources, tween } from 'cc';
 import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
 import { SafeAreaHelper } from '../ui/SafeAreaHelper';
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, spriteSize, tintBlock, unbindTap } from '../ui/ShellWidgets';
@@ -6,6 +6,7 @@ import type { SpriteLibrary } from '../ui/ShellWidgets';
 import { UiTokens } from '../ui/UiTokens';
 import layout from '../ui/p0Layout.json';
 import {
+  P0_BTN_SKIN,
   P0_CAMP_MAIN,
   P0_HEADER_RESOURCES,
   P0_HERO_CARDS,
@@ -21,6 +22,7 @@ import {
 import heroesJson from '../../resources/configs/heroes.json';
 import { listCampaignChapterLevels, listCampaignLevels } from './campaignLevels';
 import { BlacksmithOverlay } from './BlacksmithOverlay';
+import { barracksUpgradePreview } from './campFlow';
 import {
   ADVENTURE_CHAPTER_BG_CH1,
   ADVENTURE_CHAPTER_BG_FROST,
@@ -98,7 +100,7 @@ export class LobbyShell extends Component {
 
   private activeTab: LobbyTabId = 'adventure';
   private library: SpriteLibrary = new Map();
-  private barracksCelebrating = false;
+  private barracksCelebrationGate: 1 | 2 | null = null;
   private briefLevelId: string | null = null;
   private detailHeroId: string | null = null;
 
@@ -138,7 +140,8 @@ export class LobbyShell extends Component {
     this.hideHeroDetail();
     this.hideWarehouse();
     this.hidePalace();
-    const resolved = resolveLobbyTab(getRun().progress.pendingBarracksOnly, tab, getRun().progress.pendingShortCamp);
+    const progress = this.campGateProgress();
+    const resolved = resolveLobbyTab(progress.pendingBarracksOnly, tab, progress.pendingShortCamp);
     if (resolved.toast) {
       this.showLobbyToast(resolved.toast);
     }
@@ -178,11 +181,12 @@ export class LobbyShell extends Component {
 
   /** 营地出战：当前主线关先出浮层，再进选人。顶栏不再放第二颗出战。 */
   enterCurrentLevel(): void {
-    if (getRun().progress.pendingBarracksOnly) {
+    const progress = this.campGateProgress();
+    if (progress.pendingBarracksOnly) {
       this.showLobbyToast(BARRACKS_VISIT_TOAST);
       return;
     }
-    if (getRun().progress.pendingShortCamp) {
+    if (progress.pendingShortCamp) {
       this.showLobbyToast(SHORT_CAMP_TOAST);
       return;
     }
@@ -252,6 +256,9 @@ export class LobbyShell extends Component {
     }
     P0_HEADER_RESOURCES.forEach((item) => {
       const pill = this.headerBar?.getChildByName(`Pill_${item.id}`) ?? null;
+      if (pill) {
+        pill.active = this.activeTab === 'camp';
+      }
       applySprite(pill, P0_PILL_BG, this.library);
       const size = spriteSize(P0_PILL_BG);
       pill?.getComponent(UITransform)?.setContentSize(size.width, size.height);
@@ -292,6 +299,7 @@ export class LobbyShell extends Component {
     if (plate) {
       applySpriteBox(plate, P0_CAMP_MAIN.tabBarBg, this.library, 720, 128);
     }
+    const progress = this.campGateProgress();
     tabBarItems(this.activeTab).forEach((tab) => {
       const node = this.tabBar?.getChildByName(tab.nodeName) ?? null;
       if (!node) {
@@ -301,7 +309,7 @@ export class LobbyShell extends Component {
       applySprite(icon, tab.sprite, this.library);
       // 只亮当前 Tab：选中全白，未选中压暗；避免冒险屏看起来像亮了英雄
       const selected = tab.id === this.activeTab;
-      const locked = (getRun().progress.pendingBarracksOnly || !!getRun().progress.pendingShortCamp) && tab.id !== 'camp';
+      const locked = (progress.pendingBarracksOnly || !!progress.pendingShortCamp) && tab.id !== 'camp';
       const sprite = icon.getComponent(Sprite);
       if (sprite) {
         sprite.color = locked
@@ -714,7 +722,6 @@ export class LobbyShell extends Component {
   }
 
   onDestroy(): void {
-    this.unschedule(this.onBarracksCelebrateDone);
     this.unschedule(this.finishFrostEnter);
     this.stopFrostEnterTweens();
     const toast = childByName(this.node, 'LobbyToast');
@@ -744,7 +751,15 @@ export class LobbyShell extends Component {
     unbindTap(childByName(briefPanel, 'Btn_Close'));
     unbindTap(childByName(briefPanel, 'Btn_Deploy'));
     unbindTap(childByName(brief, 'Backdrop'));
-    unbindTap(childByName(childByName(this.node, 'BarracksCelebrate'), 'Btn_ContinueAdv'));
+    const barracksBrief = childByName(this.node, 'Overlay_BarracksBrief');
+    const barracksPanel = childByName(barracksBrief, 'Panel');
+    unbindTap(childByName(barracksBrief, 'Backdrop'));
+    unbindTap(childByName(barracksPanel, 'Btn_Close'));
+    unbindTap(childByName(barracksPanel, 'Btn_Upgrade'));
+    const barracksArrival = childByName(this.node, 'Overlay_BarracksArrival');
+    const barracksArrivalPanel = childByName(barracksArrival, 'Panel');
+    unbindTap(childByName(barracksArrival, 'Backdrop'));
+    unbindTap(childByName(barracksArrivalPanel, 'Btn_ContinueAdv'));
     const warehouse = childByName(this.node, 'Overlay_Warehouse');
     unbindTap(childByName(warehouse, 'Btn_Close'));
     unbindTap(childByName(warehouse, 'Backdrop'));
@@ -850,14 +865,27 @@ export class LobbyShell extends Component {
     });
   }
 
+  private campGateProgress(): PlayerProgressSnapshot {
+    const progress = getRun().progress;
+    if (this.barracksCelebrationGate === 1) {
+      return { ...progress, pendingBarracksOnly: true };
+    }
+    if (this.barracksCelebrationGate === 2) {
+      return { ...progress, pendingShortCamp: 'warehouse' };
+    }
+    return progress;
+  }
+
   private onCampBuilding(nodeName: string): void {
-    const action = resolveCampBuildingClick(nodeName, getRun().progress);
+    const action = resolveCampBuildingClick(nodeName, this.campGateProgress());
     if (action.type === 'toast') {
       this.showLobbyToast(action.text);
       return;
     }
-    if (action.type === 'upgradeBarracks') {
-      this.completeBarracksAndCelebrate();
+    if (action.type === 'openBarracksBrief') {
+      if (!this.barracksCelebrationGate) {
+        this.showBarracksBrief(action.milestone);
+      }
       return;
     }
     if (action.type === 'openHeroTab') {
@@ -906,7 +934,7 @@ export class LobbyShell extends Component {
 
   private refreshCamp(): void {
     this.refreshDeployArt();
-    const progress = getRun().progress;
+    const progress = this.campGateProgress();
     buildCampBuildings(progress.mainlineStage, progress).forEach((building) => {
       const node = this.panelCamp?.getChildByName(building.nodeName) ?? null;
       const standee = node?.getChildByName('Standee') ?? node?.getChildByName('Block') ?? null;
@@ -943,9 +971,13 @@ export class LobbyShell extends Component {
       const upgrade = node?.getChildByName('UpgradeLabel')?.getComponent(Label);
       if (upgrade) {
         const hallLine = building.nodeName === 'Building_MainHall' ? upgradeNeedLine(null, progress) : null;
-        const line = building.upgradeText ?? hallLine;
+        const line = this.barracksCelebrationGate ? hallLine : building.upgradeText ?? hallLine;
         upgrade.string = line ?? '';
         upgrade.node.active = !!line;
+        if (building.nodeName === 'Building_Barracks') {
+          // The upgrade label sits below the usual building tap area.
+          node?.getComponent(UITransform)?.setContentSize(building.width, building.height + (line ? 72 : 48));
+        }
       }
     });
   }
@@ -1148,75 +1180,225 @@ export class LobbyShell extends Component {
   }
 
   private completeBarracksAndCelebrate(): void {
-    const progress = getRun().progress;
-    if (progress.pendingShortCamp === 'warehouse' || progress.pendingBarracksLevelUp) {
-      commitRun(finishShortCampBarracks(getRun()));
-    } else {
-      commitRun(finishBarracksTutorial(getRun()));
+    const overlay = this.node.getChildByName('Overlay_BarracksBrief');
+    if (!overlay?.active || this.barracksCelebrationGate) {
+      return;
     }
+    const state = getRun();
+    const action = resolveCampBuildingClick('Building_Barracks', state.progress);
+    if (action.type !== 'openBarracksBrief') {
+      overlay.active = false;
+      return;
+    }
+    const { nextLevel, reward } = barracksUpgradePreview(state.progress.barracksLevel ?? 0, action.milestone);
+    const next = action.milestone === 2 ? finishShortCampBarracks(state) : finishBarracksTutorial(state);
+    commitRun(next, 'barracksUpgrade');
+    overlay.active = false;
+    this.barracksCelebrationGate = action.milestone;
     this.refreshHeader();
     this.refreshCamp();
-    this.barracksCelebrating = true;
+    this.refreshTabs();
+
     const barracks = this.panelCamp?.getChildByName('Building_Barracks') ?? null;
     if (barracks) {
-      barracks.setScale(1, 1, 1);
+      barracks.setScale(new Vec3(1, 1, 1));
       Tween.stopAllByTarget(barracks);
       tween(barracks)
         .to(0.2, { scale: new Vec3(1.12, 1.12, 1) }, { easing: 'quadOut' })
         .to(0.2, { scale: new Vec3(1, 1, 1) }, { easing: 'quadIn' })
         .start();
     }
-    const level = getRun().progress.barracksLevel;
-    const bar = this.ensureBarracksCelebrate();
-    const label = bar.getChildByName('Text')?.getComponent(Label);
-    if (label) {
-      label.string = `兵营升至 ${level} 级`;
-    }
-    bar.active = true;
-    bar.setSiblingIndex(this.node.children.length - 1);
-    this.unschedule(this.onBarracksCelebrateDone);
-    this.scheduleOnce(this.onBarracksCelebrateDone, 1.5);
+    const arrival = this.ensureBarracksArrival();
+    const panel = arrival.getChildByName('Panel')!;
+    panel.getChildByName('Title')!.getComponent(Label)!.string = `兵营升至 ${nextLevel} 级`;
+    this.paintBarracksReward(panel, reward, 'arrival');
+    arrival.active = true;
+    arrival.setSiblingIndex(this.node.children.length - 1);
   }
 
-  private onBarracksCelebrateDone = (): void => {
-    if (!this.barracksCelebrating) {
-      return;
+  private showBarracksBrief(milestone: 1 | 2): void {
+    const { currentLevel, nextLevel, reward } = barracksUpgradePreview(getRun().progress.barracksLevel ?? 0, milestone);
+    const overlay = this.ensureBarracksBrief();
+    const panel = overlay.getChildByName('Panel')!;
+    panel.getChildByName('Title')!.getComponent(Label)!.string = '升级兵营';
+    panel.getChildByName('Levels')!.getComponent(Label)!.string = `当前 ${currentLevel} 级 → 升至 ${nextLevel} 级`;
+    this.paintBarracksReward(panel, reward, 'brief');
+    overlay.active = true;
+    overlay.setSiblingIndex(this.node.children.length - 1);
+  }
+
+  private ensureBarracksBrief(): Node {
+    const existing = this.node.getChildByName('Overlay_BarracksBrief');
+    if (existing) {
+      return existing;
     }
-    this.finishBarracksCelebrate();
-  };
+    return this.mountBarracksBoard('Overlay_BarracksBrief', {
+      title: '升级兵营',
+      showLevels: true,
+      showClose: true,
+      buttonName: 'Btn_Upgrade',
+      buttonCaption: '升级',
+      dismissOnBackdrop: true,
+      onButton: () => this.completeBarracksAndCelebrate(),
+    });
+  }
 
   private finishBarracksCelebrate(): void {
-    this.unschedule(this.onBarracksCelebrateDone);
-    this.barracksCelebrating = false;
+    if (!this.barracksCelebrationGate) {
+      return;
+    }
+    this.barracksCelebrationGate = null;
     const barracks = this.panelCamp?.getChildByName('Building_Barracks') ?? null;
     if (barracks) {
       Tween.stopAllByTarget(barracks);
-      barracks.setScale(1, 1, 1);
+      barracks.setScale(new Vec3(1, 1, 1));
     }
-    const bar = this.node.getChildByName('BarracksCelebrate');
-    if (bar) {
-      bar.active = false;
+    const arrival = this.node.getChildByName('Overlay_BarracksArrival');
+    if (arrival) {
+      arrival.active = false;
     }
+    this.refreshCamp();
     this.switchTab('adventure');
     this.refreshLevelNodes();
   }
 
-  private ensureBarracksCelebrate(): Node {
-    let bar = this.node.getChildByName('BarracksCelebrate');
-    if (!bar) {
-      bar = ensureNode(this.node, 'BarracksCelebrate', 0, 180, 560, 80);
-      tintBlock(bar, '#3A2A18', 560, 80);
-      const text = ensureLabel(bar, 'Text', '兵营升至 1 级', 0, 14, 22);
-      text.color = new Color().fromHEX('#F5E6C8');
-      const btn = ensureNode(bar, 'Btn_ContinueAdv', 0, -28, 200, 36);
-      tintBlock(btn, '#E8B84A', 200, 36);
-      const cap = ensureLabel(btn, 'Caption', '继续冒险', 0, 0, 18);
-      cap.color = new Color().fromHEX('#3D3429');
-      bindTap(btn, () => this.finishBarracksCelebrate());
+  private ensureBarracksArrival(): Node {
+    const existing = this.node.getChildByName('Overlay_BarracksArrival');
+    if (existing) {
+      return existing;
     }
-    return bar;
+    return this.mountBarracksBoard('Overlay_BarracksArrival', {
+      title: '',
+      showLevels: false,
+      showClose: false,
+      buttonName: 'Btn_ContinueAdv',
+      buttonCaption: '继续冒险',
+      dismissOnBackdrop: false,
+      onButton: () => this.finishBarracksCelebrate(),
+    });
   }
 
+  private mountBarracksBoard(
+    name: string,
+    opts: {
+      title: string;
+      showLevels: boolean;
+      showClose: boolean;
+      buttonName: string;
+      buttonCaption: string;
+      dismissOnBackdrop: boolean;
+      onButton: () => void;
+    },
+  ): Node {
+    const brief = layout.levelBrief;
+    const ink = new Color().fromHEX('#3A2A18');
+    const overlay = ensureNode(this.node, name, 0, 0, 720, 1280);
+    const backdrop = ensureNode(overlay, 'Backdrop', 0, 0, 720, 1280);
+    const shade = backdrop.addComponent(Graphics);
+    shade.fillColor = new Color(0, 0, 0, 140);
+    shade.rect(-360, -640, 720, 1280);
+    shade.fill();
+    backdrop.addComponent(BlockInputEvents);
+    const panel = ensureNode(overlay, 'Panel', brief.panel[0], brief.panel[1], brief.panelSize[0], brief.panelSize[1]);
+    applySpriteBox(panel, P0_LEVEL_BRIEF.panel, this.library, brief.panelSize[0], brief.panelSize[1]);
+    this.paintWhite(panel);
+    panel.addComponent(BlockInputEvents);
+
+    const title = ensureLabel(panel, 'Title', opts.title, brief.title[0], brief.title[1], 28);
+    title.isBold = true;
+    title.color = ink;
+    title.enableWrapText = false;
+    title.overflow = 0;
+    title.fontSize = 28;
+    title.lineHeight = 36;
+    title.node.getComponent(UITransform)?.setContentSize(520, 44);
+
+    if (opts.showLevels) {
+      const levels = ensureLabel(panel, 'Levels', '', 0, 70, 26);
+      levels.color = ink;
+      levels.overflow = 0;
+      levels.enableWrapText = false;
+    }
+
+    this.ensureBarracksRewardRow(panel, ink);
+
+    if (opts.showClose) {
+      const close = ensureNode(panel, 'Btn_Close', brief.close[0], brief.close[1], brief.closeSize[0], brief.closeSize[1]);
+      applySpriteBox(close, P0_LEVEL_BRIEF.close, this.library, brief.closeSize[0], brief.closeSize[1]);
+      this.paintWhite(close);
+      bindTap(close, () => { overlay.active = false; });
+    }
+
+    const button = ensureNode(panel, opts.buttonName, 0, -140, 540, 88);
+    applySpriteBox(button, P0_BTN_SKIN.primary, this.library, 540, 88);
+    this.paintWhite(button);
+    const caption = ensureLabel(button, 'Caption', opts.buttonCaption, 0, 0, 28);
+    this.styleBarracksPrimaryCaption(caption, opts.buttonCaption);
+    bindTap(button, opts.onButton);
+
+    if (opts.dismissOnBackdrop) {
+      bindTap(backdrop, () => { overlay.active = false; });
+    }
+    overlay.active = false;
+    return overlay;
+  }
+
+  private styleBarracksPrimaryCaption(label: Label, caption: string): void {
+    label.string = caption;
+    label.isBold = true;
+    label.color = new Color(255, 255, 255, 255);
+    label.enableOutline = true;
+    label.outlineColor = new Color().fromHEX('#3A2A18');
+    label.outlineWidth = 2;
+    label.overflow = 0;
+    label.enableWrapText = false;
+    label.fontSize = 28;
+    label.lineHeight = 34;
+    label.node.getComponent(UITransform)?.setContentSize(500, 64);
+  }
+
+  private ensureBarracksRewardRow(panel: Node, ink: Color): Node {
+    const row = ensureNode(panel, 'Reward', 0, 0, 520, 56);
+    const styleQty = (label: Label): void => {
+      label.color = ink;
+      label.overflow = 0;
+      label.enableWrapText = false;
+      label.fontSize = 24;
+      label.lineHeight = 30;
+      label.node.getComponent(UITransform)?.setContentSize(140, 48);
+    };
+    const woodIcon = ensureNode(row, 'WoodIcon', -170, 0, 48, 48);
+    applySpriteBox(woodIcon, 'icon_res_wood.png', this.library, 48, 48);
+    this.paintWhite(woodIcon);
+    const wood = ensureLabel(row, 'WoodLabel', '', -90, 0, 24);
+    styleQty(wood);
+    const oreIcon = ensureNode(row, 'OreIcon', 50, 0, 48, 48);
+    applySpriteBox(oreIcon, 'icon_res_ore.png', this.library, 48, 48);
+    this.paintWhite(oreIcon);
+    const ore = ensureLabel(row, 'OreLabel', '', 130, 0, 24);
+    styleQty(ore);
+    return row;
+  }
+
+  private paintBarracksReward(
+    panel: Node,
+    reward: { wood: number; ore: number } | null,
+    kind: 'brief' | 'arrival',
+  ): void {
+    const row = panel.getChildByName('Reward');
+    if (!row) {
+      return;
+    }
+    const wood = row.getChildByName('WoodLabel')?.getComponent(Label);
+    const ore = row.getChildByName('OreLabel')?.getComponent(Label);
+    if (wood) {
+      wood.string = reward ? (kind === 'brief' ? `木材 ${reward.wood}` : `+${reward.wood}`) : '';
+    }
+    if (ore) {
+      ore.string = reward ? (kind === 'brief' ? `矿石 ${reward.ore}` : `+${reward.ore}`) : '';
+    }
+    row.active = !!reward;
+  }
 
   private showWarehouse(): void {
     const view = warehouseLightView(getRun().progress);
@@ -1524,7 +1706,7 @@ export class LobbyShell extends Component {
     this.ensureHeroDetail();
     this.ensureWarehouse();
     this.ensurePalace();
-    this.ensureBarracksCelebrate().active = false;
+    this.ensureBarracksArrival().active = false;
     const smith = this.node.getChildByName('Overlay_Blacksmith');
     if (smith) {
       smith.active = false;

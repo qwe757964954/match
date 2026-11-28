@@ -38,13 +38,11 @@ export function resolveWinFlow(progress: PlayerProgressSnapshot, level: LevelCon
 
   const shortCamp = level?.postClear?.forceCamp;
   if (shortCamp === 'shortReturnWarehouse') {
-    forceCamp = 'shortReturn';
-    next = {
-      ...next,
-      pendingShortCamp: 'warehouse',
-      warehouseLit: true,
-      pendingBarracksLevelUp: true,
-    };
+    next = { ...next, warehouseLit: true };
+    if ((progress.barracksLevel ?? 0) < 2) {
+      forceCamp = 'shortReturn';
+      next = { ...next, pendingShortCamp: 'warehouse', pendingBarracksLevelUp: true };
+    }
   } else if (shortCamp === 'shortReturnPalace') {
     const unlocked = next.unlockedHeroIds.includes('shuangyu')
       ? next.unlockedHeroIds
@@ -70,27 +68,41 @@ export function resolveWinFlow(progress: PlayerProgressSnapshot, level: LevelCon
   return { progress: next, forceCamp, clearNarrative, smithNarrative };
 }
 
-/** 兵营-only 访营：升兵营 +1，清强制标记，立刻可回冒险。 */
+export function barracksUpgradePreview(currentLevel: number, milestone: 1 | 2) {
+  const nextLevel = currentLevel + 1;
+  const reward = nextLevel === milestone ? ProgressRules.barracksUpgradeRewards[milestone] : null;
+  return { currentLevel, nextLevel, reward };
+}
+
+function applyBarracksUpgrade(progress: PlayerProgressSnapshot, milestone: 1 | 2): PlayerProgressSnapshot {
+  const { nextLevel, reward } = barracksUpgradePreview(progress.barracksLevel ?? 0, milestone);
+  return {
+    ...progress,
+    barracksLevel: nextLevel,
+    wood: progress.wood + (reward?.wood ?? 0),
+    ore: progress.ore + (reward?.ore ?? 0),
+  };
+}
+
+/** 兵营-only 访营：升级、发奖并清强制标记。 */
 export function completeBarracksTutorial(progress: PlayerProgressSnapshot): PlayerProgressSnapshot {
   if (progress.barracksTutorialDone && !progress.pendingBarracksOnly) {
     return progress;
   }
   return {
-    ...progress,
-    barracksLevel: Math.max(1, progress.barracksLevel + 1),
+    ...applyBarracksUpgrade(progress, 1),
     barracksTutorialDone: true,
     pendingBarracksOnly: false,
   };
 }
 
-/** 第 15 关短回营：点兵营再升 1 级，清短回营标记，可回冒险。不走关 3 教程旗标。 */
+/** 第 15 关短回营：升级、发奖并清短回营标记。 */
 export function completeShortCampBarracks(progress: PlayerProgressSnapshot): PlayerProgressSnapshot {
   if (!progress.pendingBarracksLevelUp && progress.pendingShortCamp !== 'warehouse') {
     return progress;
   }
   return {
-    ...progress,
-    barracksLevel: (progress.barracksLevel ?? 0) + 1,
+    ...applyBarracksUpgrade(progress, 2),
     pendingBarracksLevelUp: false,
     pendingShortCamp: progress.pendingShortCamp === 'warehouse' ? null : progress.pendingShortCamp,
   };
