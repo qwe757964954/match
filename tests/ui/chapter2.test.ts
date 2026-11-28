@@ -147,7 +147,8 @@ describe('adventure map is chapter-aware', () => {
     expect(ch2[0]).toMatchObject({ visual: 'current', enterable: true });
     expect(ch2.find((node) => node.levelId === 'main_15')?.visual).toBe('locked');
     expect(buildAdventureNodes(15).find((node) => node.levelId === 'main_15')).toMatchObject({
-      visual: 'boss',
+      visual: 'current',
+      sprite: 'ui_level_node_current.png',
       enterable: true,
     });
     expect(chapterPadCaption(1)).toBe('营地初章');

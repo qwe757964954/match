@@ -10,15 +10,18 @@ import {
   P0_HEADER_RESOURCES,
   P0_HERO_CARDS,
   P0_LEVEL_BRIEF,
-  P0_LEVEL_NUM_PLATE,
+  P0_LEVEL_STARS_1,
+  P0_LEVEL_STARS_SIZE,
   P0_PILL_BG,
   P0_SPRITE_LIB_NODE,
   P0_TAB_ORDER,
   P0_TABS,
   P0_TOAST_UNLOCK,
+  type LevelNodeVisual,
 } from '../ui/p0UiMap';
 
 import heroesJson from '../../resources/configs/heroes.json';
+import { visualForLevel, levelNumPlateSprite, showsClearStar, showsLockChrome } from '../ui/levelNodeVisual';
 import { listCampaignChapterLevels, listCampaignLevels } from './campaignLevels';
 import { BlacksmithOverlay } from './BlacksmithOverlay';
 import {
@@ -629,8 +632,8 @@ export class LobbyShell extends Component {
       if (!node) {
         return;
       }
-      // 锁节点加深+背后描边，避免糊进草地
-      const locked = level.visual === 'locked';
+      // 锁只给未到关：加深+背后描边。当前关和已通关复位颜色，绝不挂锁。
+      const locked = showsLockChrome(level.visual);
       let ring = node.getChildByName('LockRing');
       if (locked) {
         if (!ring) {
@@ -643,35 +646,41 @@ export class LobbyShell extends Component {
         if (face) {
           face.color = new Color(210, 190, 160, 255);
         }
-      } else if (ring) {
-        ring.active = false;
+      } else {
+        if (ring) {
+          ring.active = false;
+        }
         const face = node.getComponent(Sprite);
         if (face) {
           face.color = new Color(255, 255, 255, 255);
         }
       }
-      this.mountLevelNumPlate(node, level.mainlineIndex);
+      this.mountLevelNumPlate(node, level.mainlineIndex, level.visual);
     });
   }
 
-  private mountLevelNumPlate(node: Node, mainlineIndex: number): void {
+  private mountLevelNumPlate(node: Node, mainlineIndex: number, visual: LevelNodeVisual): void {
     const [plateW, plateH] = layout.levelNumPlateSize;
     const [plateX, plateY] = layout.levelCaption;
     const plate = ensureNode(node, 'NumPlate', plateX, plateY, plateW, plateH);
-    applySpriteBox(plate, P0_LEVEL_NUM_PLATE, this.library, plateW, plateH);
+    applySpriteBox(plate, levelNumPlateSprite(visual), this.library, plateW, plateH);
     const caption = ensureLabel(node, 'Caption', `${mainlineIndex}`, plateX, plateY, 18);
     caption.string = `${mainlineIndex}`;
     caption.overflow = 0;
     caption.enableWrapText = false;
     caption.color = new Color().fromHEX('#3A2A18');
     caption.node.getComponent(UITransform)?.setContentSize(plateW, plateH);
-    caption.node.setSiblingIndex(node.children.length - 1);
+    const [starW, starH] = P0_LEVEL_STARS_SIZE;
+    const starY = plateY - plateH / 2 - starH / 2;
+    const star = ensureNode(node, 'ClearStar', plateX, starY, starW, starH);
+    applySpriteBox(star, P0_LEVEL_STARS_1, this.library, starW, starH);
+    star.active = showsClearStar(visual);
     const name = node.getChildByName('NameLabel');
     if (name) {
       name.active = false;
     }
     node.children.forEach((child) => {
-      if (child.name === 'Caption' || child.name === 'NumPlate' || child.name === 'LockRing') {
+      if (child.name === 'Caption' || child.name === 'NumPlate' || child.name === 'LockRing' || child.name === 'ClearStar') {
         return;
       }
       const leftover = child.getComponent(Label);
@@ -680,6 +689,7 @@ export class LobbyShell extends Component {
         child.active = false;
       }
     });
+    caption.node.setSiblingIndex(node.children.length - 1);
   }
 
   private bindLevelNodes(): void {
@@ -687,6 +697,7 @@ export class LobbyShell extends Component {
       const node = this.panelAdventure?.getChildByName(level.nodeName) ?? null;
       bindTap(node, () => this.openLevel(level.levelId));
       bindTap(node?.getChildByName('NumPlate') ?? null, () => this.openLevel(level.levelId));
+      bindTap(node?.getChildByName('ClearStar') ?? null, () => this.openLevel(level.levelId));
     });
   }
 
@@ -1447,7 +1458,12 @@ export class LobbyShell extends Component {
       }
       const node = ensureNode(this.panelAdventure, `LevelNode_${level.id}`, at[0], at[1], nodeW, nodeH);
       node.active = slot >= 0;
-      this.mountLevelNumPlate(node, level.mainlineIndex);
+      const visual = visualForLevel({
+        mainlineIndex: level.mainlineIndex,
+        progressStage: stage,
+        hasBossObjective: level.kind === 'boss',
+      });
+      this.mountLevelNumPlate(node, level.mainlineIndex, visual);
     });
     this.panelAdventure?.getChildByName(CHAPTER_PAD.nodeName)?.setSiblingIndex(0);
     const skySize = campArtSize(CAMP_SKY_ART);
