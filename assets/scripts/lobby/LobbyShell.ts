@@ -132,7 +132,6 @@ export class LobbyShell extends Component {
       legacyBattle.active = false;
     }
     bindTap(this.panelCamp?.getChildByName(CAMP_DEPLOY.nodeName) ?? null, () => this.enterCurrentLevel());
-    this.bindLevelNodes();
     this.bindCampBuildings();
     this.bindHeroRoster();
     P0_TAB_ORDER.forEach((tab) => {
@@ -143,7 +142,7 @@ export class LobbyShell extends Component {
 
   /**
    * 大厅常驻：对局回来只是把节点重新 active，不会再走 onLoad。
-   * 这里按 getRun() 最新进度重画，并落地 Tab / 待打开简报。不重复绑事件或重建树。
+   * 这里按 getRun() 最新进度重画，并落地 Tab / 待打开简报，无需重建节点树。
    */
   onEnable(): void {
     this.refreshHeader();
@@ -657,6 +656,10 @@ export class LobbyShell extends Component {
       if (ring) ring.active = false;
       this.paintWhite(node);
       this.mountLevelNumPlate(node, level.mainlineIndex, level.visual);
+      const openLevel = (): void => this.openLevel(level.levelId);
+      bindTap(node, openLevel);
+      bindTap(node.getChildByName('NumPlate'), openLevel);
+      bindTap(node.getChildByName('ClearStar'), openLevel);
     });
   }
 
@@ -692,15 +695,6 @@ export class LobbyShell extends Component {
       }
     });
     caption.node.setSiblingIndex(node.children.length - 1);
-  }
-
-  private bindLevelNodes(): void {
-    buildAdventureNodes(getRun().progress.mainlineStage).forEach((level) => {
-      const node = this.panelAdventure?.getChildByName(level.nodeName) ?? null;
-      bindTap(node, () => this.openLevel(level.levelId));
-      bindTap(node?.getChildByName('NumPlate') ?? null, () => this.openLevel(level.levelId));
-      bindTap(node?.getChildByName('ClearStar') ?? null, () => this.openLevel(level.levelId));
-    });
   }
 
   private refreshHeroRoster(): void {

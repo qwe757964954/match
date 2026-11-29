@@ -48,7 +48,7 @@ afterEach(() => {
 describe('barracks upgrade UX', () => {
   it.each([
     { milestone: 1, wood: 60, ore: 15, gate: '先升兵营' },
-    { milestone: 2, wood: 100, ore: 30, gate: '先回营地' },
+    { milestone: 2, wood: 100, ore: 30, gate: '先点兵营升级' },
   ] as const)('opens and dismisses the Lv$milestone brief, saves once, and waits for Continue', (fixture) => {
     const { milestone, wood, ore, gate } = fixture;
     const { before, shell, camp, barracks } = mount(milestone);

@@ -243,7 +243,7 @@ export function resolveLobbyLanding(state: RunState): { tab: LobbyLanding; next:
   return { tab, next: { ...state, lobbyLanding: 'adventure' } };
 }
 
-let current = createRun();
+let current = createRun(readLocalSaveMirror()?.progress);
 let onProgressChanged: ((next: RunState) => void) | undefined;
 
 export function observeRunProgress(listener?: (next: RunState) => void): void {
