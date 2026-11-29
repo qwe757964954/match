@@ -13,7 +13,7 @@ import { buildHeroSelectCards } from '../../assets/scripts/lobby/heroSelectCards
 import { getCampaignLevel, levelCollectsFlame, listCampaignLevels } from '../../assets/scripts/lobby/campaignLevels';
 import { confirmDeploy, createRun, dismissSmith, finishBarracksTutorial, loseBattle, openSmith, selectLevel, winBattle } from '../../assets/scripts/lobby/runRoute';
 import { buildCampBuildings } from '../../assets/scripts/lobby/lobbyPlay';
-import { resolveWinFlow } from '../../assets/scripts/lobby/campFlow';
+import { completeBarracksTutorial, resolveWinFlow } from '../../assets/scripts/lobby/campFlow';
 import { visualForLevel } from '../../assets/scripts/ui/levelNodeVisual';
 import { allMountedP0Files, headerResourceFiles, P0_SETTLE, P0_SMITH } from '../../assets/scripts/ui/p0UiMap';
 import spriteIndex from '../../assets/scripts/ui/p0SpriteIndex.json';
@@ -210,9 +210,10 @@ describe('lose flow', () => {
     state = finishBarracksTutorial(state);
     expect(state.progress.pendingBarracksOnly).toBe(false);
     expect(state.progress.barracksTutorialDone).toBe(true);
-    expect(state.progress.barracksLevel).toBeGreaterThanOrEqual(1);
-    expect(state.progress.wood).toBe(wood);
-    expect(state.progress.ore).toBe(ore);
+    expect(state.progress.barracksLevel).toBe(1);
+    expect(state.progress.wood).toBe(wood + 60);
+    expect(state.progress.ore).toBe(ore + 15);
+    expect(completeBarracksTutorial(state.progress)).toBe(state.progress);
     expect(state.forceCamp).toBeNull();
     const after = buildCampBuildings(state.progress.mainlineStage, state.progress);
     expect(after.find((b) => b.nodeName === 'Building_Tavern')?.lockText).toBeNull();

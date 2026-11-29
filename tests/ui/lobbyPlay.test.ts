@@ -499,7 +499,7 @@ describe('lobby gate, landing, buildings, and briefing', () => {
 
   it('routes camp building taps: toast, barracks, and smith', () => {
     const pending = { ...createDefaultProgress(), pendingBarracksOnly: true, mainlineStage: 4 };
-    expect(resolveCampBuildingClick('Building_Barracks', pending)).toEqual({ type: 'upgradeBarracks' });
+    expect(resolveCampBuildingClick('Building_Barracks', pending)).toEqual({ type: 'openBarracksBrief', milestone: 1 });
     expect(resolveCampBuildingClick('Building_Tavern', pending)).toEqual({ type: 'toast', text: '先升兵营' });
     expect(resolveCampBuildingClick('Building_MainHall', pending)).toEqual({ type: 'toast', text: '先升兵营' });
     const after = { ...createDefaultProgress(), barracksTutorialDone: true, pendingBarracksOnly: false, mainlineStage: 4 };

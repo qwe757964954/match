@@ -26,6 +26,7 @@ describe('level briefing card and lock toast', () => {
     expect(layout.levelBrief.close).toEqual([268, 178]);
     expect(layout.levelBrief.closeSize).toEqual([64, 64]);
     expect(layout.levelBrief.title).toEqual([0, 155]);
+    expect(layout.levelBrief.panel).toEqual([0, -248]);
     expect(layout.levelBrief.goalIcon).toEqual([-86, 58]);
     expect(layout.levelBrief.goalIconSize).toEqual([68, 68]);
     expect(layout.levelBrief.goalCount).toEqual([10, 58]);

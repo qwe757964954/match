@@ -141,7 +141,7 @@ export interface LevelBriefingView {
 
 export type CampBuildingAction =
   | { type: 'toast'; text: string }
-  | { type: 'upgradeBarracks' }
+  | { type: 'openBarracksBrief'; milestone: 1 | 2 }
   | { type: 'openHeroTab' }
   | { type: 'openBlacksmith' }
   | { type: 'openWarehouse' }
@@ -345,13 +345,13 @@ export function resolveCampBuildingClick(
 ): CampBuildingAction {
   if (progress.pendingBarracksOnly) {
     if (nodeName === 'Building_Barracks') {
-      return { type: 'upgradeBarracks' };
+      return { type: 'openBarracksBrief', milestone: 1 };
     }
     return { type: 'toast', text: BARRACKS_VISIT_TOAST };
   }
   if (progress.pendingShortCamp === 'warehouse') {
     if (nodeName === 'Building_Barracks') {
-      return { type: 'upgradeBarracks' };
+      return { type: 'openBarracksBrief', milestone: 2 };
     }
     if (nodeName === 'Building_Warehouse') {
       return { type: 'openWarehouse' };
@@ -368,6 +368,9 @@ export function resolveCampBuildingClick(
     return { type: 'toast', text: shortCampTaskText(progress.pendingShortCamp) };
   }
   if (nodeName === 'Building_Barracks') {
+    if (progress.pendingBarracksLevelUp) {
+      return { type: 'openBarracksBrief', milestone: 2 };
+    }
     return { type: 'openHeroTab' };
   }
   if (nodeName === 'Building_Blacksmith') {
