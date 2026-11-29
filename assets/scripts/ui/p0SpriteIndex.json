@@ -431,21 +431,21 @@
     "spriteFrame": "34294923-5010-49f7-a627-e5f48501a49e@f9941",
     "width": 88,
     "height": 88,
-    "bytes": 13506
+    "bytes": 7846
   },
   "ui_level_node_current.png": {
     "uuid": "2e3eed8d-f7aa-4c83-a728-0d3e1828ffce",
     "spriteFrame": "2e3eed8d-f7aa-4c83-a728-0d3e1828ffce@f9941",
     "width": 96,
     "height": 96,
-    "bytes": 15123
+    "bytes": 11080
   },
   "ui_level_node_locked.png": {
     "uuid": "4a54de92-0532-4332-a939-ddff7c54ed68",
     "spriteFrame": "4a54de92-0532-4332-a939-ddff7c54ed68@f9941",
     "width": 88,
     "height": 88,
-    "bytes": 13799
+    "bytes": 8826
   },
   "ui_level_num_plate.png": {
     "uuid": "2c1cb3f4-8a56-4bcf-a647-c522c655cddb",
@@ -453,6 +453,34 @@
     "width": 72,
     "height": 40,
     "bytes": 1862
+  },
+  "ui_level_num_plate_cleared.png": {
+    "uuid": "e1fc7700-5af8-493a-a5b8-514969c9b44c",
+    "spriteFrame": "e1fc7700-5af8-493a-a5b8-514969c9b44c@f9941",
+    "width": 72,
+    "height": 40,
+    "bytes": 4451
+  },
+  "ui_level_num_plate_current.png": {
+    "uuid": "9ad0a69d-6a21-4797-aa66-4a812dad2e4c",
+    "spriteFrame": "9ad0a69d-6a21-4797-aa66-4a812dad2e4c@f9941",
+    "width": 72,
+    "height": 40,
+    "bytes": 5366
+  },
+  "ui_level_num_plate_locked.png": {
+    "uuid": "e7233893-a81e-42de-a00f-dd72205e75d7",
+    "spriteFrame": "e7233893-a81e-42de-a00f-dd72205e75d7@f9941",
+    "width": 72,
+    "height": 40,
+    "bytes": 4428
+  },
+  "ui_level_stars_1.png": {
+    "uuid": "6b1ab0de-a1b0-4810-a2b7-c6d51e6a306f",
+    "spriteFrame": "6b1ab0de-a1b0-4810-a2b7-c6d51e6a306f@f9941",
+    "width": 72,
+    "height": 24,
+    "bytes": 2236
   },
   "ui_panel_smith.png": {
     "uuid": "b652e94c-5030-4327-a641-ba07e781f9e1",

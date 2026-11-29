@@ -11,16 +11,19 @@ import {
   P0_HEADER_RESOURCES,
   P0_HERO_CARDS,
   P0_LEVEL_BRIEF,
-  P0_LEVEL_NUM_PLATE,
+  P0_LEVEL_STARS_1,
+  P0_LEVEL_STARS_SIZE,
   P0_PILL_BG,
   P0_SPRITE_LIB_NODE,
   P0_TAB_ORDER,
   P0_TABS,
   P0_FROST_TITLE_PLATE,
   P0_TOAST_UNLOCK,
+  type LevelNodeVisual,
 } from '../ui/p0UiMap';
 
 import heroesJson from '../../resources/configs/heroes.json';
+import { visualForLevel, levelNumPlateSprite, showsClearStar } from '../ui/levelNodeVisual';
 import { listCampaignChapterLevels, listCampaignLevels } from './campaignLevels';
 import { BlacksmithOverlay } from './BlacksmithOverlay';
 import { barracksUpgradePreview } from './campFlow';
@@ -138,6 +141,26 @@ export class LobbyShell extends Component {
     this.applyPendingBarracksVisit();
   }
 
+  /**
+   * 大厅常驻：对局回来只是把节点重新 active，不会再走 onLoad。
+   * 这里按 getRun() 最新进度重画，并落地 Tab / 待打开简报。不重复绑事件或重建树。
+   */
+  onEnable(): void {
+    this.refreshHeader();
+    this.refreshCamp();
+    this.paintCampSky();
+    this.refreshHeroRoster();
+    this.refreshLevelNodes();
+    const landing = resolveLobbyLanding(getRun());
+    const brief = consumePendingLevelBrief(landing.next);
+    commitRun(brief.next);
+    this.switchTab(landing.tab);
+    if (brief.levelId && landing.tab === 'adventure') {
+      this.showLevelBrief(brief.levelId);
+    }
+    this.applyPendingBarracksVisit();
+  }
+
   switchTab(tab: LobbyTabId): void {
     this.hideHeroDetail();
     this.hideWarehouse();
@@ -161,6 +184,7 @@ export class LobbyShell extends Component {
     this.refreshTabs();
     this.refreshHeader();
     if (this.activeTab === 'adventure') {
+      this.refreshLevelNodes();
       this.refreshChapterPad({ allowIntro: true });
     }
   }
@@ -632,30 +656,33 @@ export class LobbyShell extends Component {
       const ring = node.getChildByName('LockRing');
       if (ring) ring.active = false;
       this.paintWhite(node);
-      this.mountLevelNumPlate(node, level.mainlineIndex, true, level.visual === 'current');
+      this.mountLevelNumPlate(node, level.mainlineIndex, level.visual);
     });
   }
 
-  private mountLevelNumPlate(node: Node, mainlineIndex: number, inline = false, current = false): void {
+  private mountLevelNumPlate(node: Node, mainlineIndex: number, visual: LevelNodeVisual): void {
     const [plateW, plateH] = layout.levelNumPlateSize;
-    const [plateX, plateY] = inline ? [0, 5] : layout.levelCaption;
+    const [plateX, plateY] = layout.levelCaption;
     const plate = ensureNode(node, 'NumPlate', plateX, plateY, plateW, plateH);
-    applySpriteBox(plate, P0_LEVEL_NUM_PLATE, this.library, plateW, plateH);
-    plate.active = !inline;
-    const caption = ensureLabel(node, 'Caption', `${mainlineIndex}`, plateX, plateY, inline ? 24 : 18);
-    caption.isBold = inline;
+    applySpriteBox(plate, levelNumPlateSprite(visual), this.library, plateW, plateH);
+    plate.active = true;
+    const caption = ensureLabel(node, 'Caption', `${mainlineIndex}`, plateX, plateY, 18);
     caption.string = `${mainlineIndex}`;
     caption.overflow = 0;
     caption.enableWrapText = false;
-    caption.color = new Color().fromHEX(current ? '#FFFFFF' : '#3A2A18');
+    caption.color = new Color().fromHEX('#3A2A18');
     caption.node.getComponent(UITransform)?.setContentSize(plateW, plateH);
-    caption.node.setSiblingIndex(node.children.length - 1);
+    const [starW, starH] = P0_LEVEL_STARS_SIZE;
+    const starY = plateY - plateH / 2 - starH / 2;
+    const star = ensureNode(node, 'ClearStar', plateX, starY, starW, starH);
+    applySpriteBox(star, P0_LEVEL_STARS_1, this.library, starW, starH);
+    star.active = showsClearStar(visual);
     const name = node.getChildByName('NameLabel');
     if (name) {
       name.active = false;
     }
     node.children.forEach((child) => {
-      if (child.name === 'Caption' || child.name === 'NumPlate' || child.name === 'LockRing') {
+      if (child.name === 'Caption' || child.name === 'NumPlate' || child.name === 'LockRing' || child.name === 'ClearStar') {
         return;
       }
       const leftover = child.getComponent(Label);
@@ -664,6 +691,7 @@ export class LobbyShell extends Component {
         child.active = false;
       }
     });
+    caption.node.setSiblingIndex(node.children.length - 1);
   }
 
   private bindLevelNodes(): void {
@@ -671,6 +699,7 @@ export class LobbyShell extends Component {
       const node = this.panelAdventure?.getChildByName(level.nodeName) ?? null;
       bindTap(node, () => this.openLevel(level.levelId));
       bindTap(node?.getChildByName('NumPlate') ?? null, () => this.openLevel(level.levelId));
+      bindTap(node?.getChildByName('ClearStar') ?? null, () => this.openLevel(level.levelId));
     });
   }
 
@@ -1628,7 +1657,12 @@ export class LobbyShell extends Component {
       }
       const node = ensureNode(this.panelAdventure, `LevelNode_${level.id}`, at[0], at[1], nodeW, nodeH);
       node.active = slot >= 0;
-      this.mountLevelNumPlate(node, level.mainlineIndex);
+      const visual = visualForLevel({
+        mainlineIndex: level.mainlineIndex,
+        progressStage: stage,
+        hasBossObjective: level.kind === 'boss',
+      });
+      this.mountLevelNumPlate(node, level.mainlineIndex, visual);
     });
     this.panelAdventure?.getChildByName(CHAPTER_PAD.nodeName)?.setSiblingIndex(0);
     const skySize = campArtSize(CAMP_SKY_ART);

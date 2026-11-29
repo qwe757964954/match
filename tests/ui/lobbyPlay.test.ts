@@ -157,7 +157,7 @@ function jpegSize(buf: Buffer): { width: number; height: number } {
 }
 
 describe('adventure chapter nodes', () => {
-  it('lists main_01–main_10 and keeps boss skin on index kind', () => {
+  it('lists main_01–main_10 and uses tri-state skins, not boss art', () => {
     const nodes = buildAdventureNodes(1);
     expect(nodes.map((node) => node.levelId)).toEqual([...LEVEL_IDS]);
     expect(nodes.map((node) => node.nodeName)).toEqual(LEVEL_IDS.map((id) => `LevelNode_${id}`));
@@ -176,20 +176,20 @@ describe('adventure chapter nodes', () => {
     });
   });
 
-  it('marks the current chapter boss and clears it after the stage advances', () => {
+  it('marks the current chapter boss stage as blue current and clears it after the stage advances', () => {
     const atBoss = buildAdventureNodes(3);
     expect(atBoss.find((node) => node.levelId === 'main_01')).toMatchObject({ visual: 'cleared', enterable: true });
     expect(atBoss.find((node) => node.levelId === 'main_02')).toMatchObject({ visual: 'cleared', enterable: true });
     expect(atBoss.find((node) => node.levelId === 'main_03')).toMatchObject({
-      visual: 'boss',
-      sprite: 'ui_level_node_boss.png',
+      visual: 'current',
+      sprite: 'ui_level_node_current.png',
       enterable: true,
     });
     expect(atBoss.find((node) => node.levelId === 'main_04')).toMatchObject({ visual: 'locked', enterable: false });
     expect(buildAdventureNodes(4).find((node) => node.levelId === 'main_03')?.visual).toBe('cleared');
     expect(buildAdventureNodes(10).find((node) => node.levelId === 'main_10')).toMatchObject({
-      visual: 'boss',
-      sprite: 'ui_level_node_boss.png',
+      visual: 'current',
+      sprite: 'ui_level_node_current.png',
       enterable: true,
     });
     expect(buildAdventureNodes(10).find((node) => node.levelId === 'main_09')?.visual).toBe('cleared');

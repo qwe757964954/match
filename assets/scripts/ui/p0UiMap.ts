@@ -175,6 +175,16 @@ export const P0_LEVEL_NODES = {
 
 export const P0_LEVEL_NUM_PLATE = 'ui_level_num_plate.png';
 
+export const P0_LEVEL_NUM_PLATES = {
+  locked: 'ui_level_num_plate_locked.png',
+  current: 'ui_level_num_plate_current.png',
+  cleared: 'ui_level_num_plate_cleared.png',
+} as const;
+
+export const P0_LEVEL_STARS_1 = 'ui_level_stars_1.png';
+
+export const P0_LEVEL_STARS_SIZE = [72, 24] as const;
+
 export const P0_LEVEL_BRIEF = {
   panel: 'ui_panel_level_brief.png',
   close: 'ui_btn_brief_close.png',
@@ -268,6 +278,8 @@ export function allMountedP0Files(): string[] {
   Object.values(P0_BTN_SKIN).forEach((file) => files.add(file));
   Object.values(P0_LEVEL_NODES).forEach((file) => files.add(file));
   files.add(P0_LEVEL_NUM_PLATE);
+  Object.values(P0_LEVEL_NUM_PLATES).forEach((file) => files.add(file));
+  files.add(P0_LEVEL_STARS_1);
   Object.values(P0_LEVEL_BRIEF).forEach((file) => files.add(file));
   Object.values(P0_GOAL_ICONS).forEach((file) => files.add(file));
   files.add(P0_TOAST_UNLOCK);

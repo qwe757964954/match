@@ -119,7 +119,7 @@ describe('P0 UI mount', () => {
     expect(cards.some((card) => card.heroId === 'yingren_blade' && card.locked)).toBe(true);
     expect(visualForLevel({ mainlineIndex: 1, progressStage: 1, hasBossObjective: false })).toBe('current');
     expect(visualForLevel({ mainlineIndex: 3, progressStage: 1, hasBossObjective: true })).toBe('locked');
-    expect(visualForLevel({ mainlineIndex: 3, progressStage: 3, hasBossObjective: true })).toBe('boss');
+    expect(visualForLevel({ mainlineIndex: 3, progressStage: 3, hasBossObjective: true })).toBe('current');
     expect(visualForLevel({ mainlineIndex: 3, progressStage: 4, hasBossObjective: true })).toBe('cleared');
     const flame = listCampaignLevels().filter((level) => levelCollectsFlame(level)).map((level) => level.id);
     expect(flame).toContain('main_01');

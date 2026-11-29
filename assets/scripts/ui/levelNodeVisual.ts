@@ -1,8 +1,8 @@
-import type { LevelNodeVisual } from './p0UiMap';
+import { P0_LEVEL_NUM_PLATES, type LevelNodeVisual } from './p0UiMap';
 
 /**
- * 节点皮：未到关用锁，已过关用通关，当前关有 Boss 目标用 Boss，否则用当前。
- * 不改关卡表，只读调用方传入的目标类型。
+ * 冒险节点只分三态：已通关金、当前关蓝、未到关锁。
+ * 第 10／20 关等 Boss 关同样走这三态，当前关用蓝皮，不挂 Boss 皮。
  */
 export function visualForLevel(opts: {
   mainlineIndex: number;
@@ -15,8 +15,24 @@ export function visualForLevel(opts: {
   if (opts.mainlineIndex < opts.progressStage) {
     return 'cleared';
   }
-  if (opts.hasBossObjective) {
-    return 'boss';
-  }
   return 'current';
+}
+
+/** 号牌跟节点三态一起切；Boss 当前关也用蓝牌。 */
+export function levelNumPlateSprite(visual: LevelNodeVisual): string {
+  if (visual === 'cleared') {
+    return P0_LEVEL_NUM_PLATES.cleared;
+  }
+  if (visual === 'locked') {
+    return P0_LEVEL_NUM_PLATES.locked;
+  }
+  return P0_LEVEL_NUM_PLATES.current;
+}
+
+export function showsClearStar(visual: LevelNodeVisual): boolean {
+  return visual === 'cleared';
+}
+
+export function showsLockChrome(visual: LevelNodeVisual): boolean {
+  return visual === 'locked';
 }
