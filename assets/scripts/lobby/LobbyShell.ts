@@ -106,6 +106,7 @@ export class LobbyShell extends Component {
   private activeTab: LobbyTabId = 'adventure';
   private library: SpriteLibrary = new Map();
   private barracksCelebrationGate: 1 | 2 | null = null;
+  private skipInitialEnableRefresh = false;
   private briefLevelId: string | null = null;
   private detailHeroId: string | null = null;
 
@@ -138,6 +139,7 @@ export class LobbyShell extends Component {
       bindTap(this.tabBar?.getChildByName(`Tab_${tab}`) ?? null, () => this.switchTab(tab));
     });
     this.applyPendingBarracksVisit();
+    this.skipInitialEnableRefresh = true;
   }
 
   /**
@@ -145,6 +147,10 @@ export class LobbyShell extends Component {
    * 这里按 getRun() 最新进度重画，并落地 Tab / 待打开简报，无需重建节点树。
    */
   onEnable(): void {
+    if (this.skipInitialEnableRefresh) {
+      this.skipInitialEnableRefresh = false;
+      return;
+    }
     this.refreshHeader();
     this.refreshCamp();
     this.paintCampSky();
