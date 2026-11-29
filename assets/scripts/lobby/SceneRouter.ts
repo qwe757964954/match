@@ -49,6 +49,7 @@ function defaultLoader(): ViewLoader {
  */
 @ccclass('SceneRouter')
 export class SceneRouter extends Component {
+  static onViewShown?: (name: SceneName) => void;
   private static viewRoot: Node | null = null;
   private static loader: ViewLoader = defaultLoader();
   private static pending: SceneName | null = null;
@@ -62,11 +63,24 @@ export class SceneRouter extends Component {
     this.viewRoot = root;
   }
 
+  static clearViews(): void {
+    this.pending = null;
+    this.showSeq += 1;
+    for (const node of this.instances.values()) {
+      if (!isValid(node, true)) continue;
+      node.removeFromParent();
+      node.destroy();
+    }
+    this.instances.clear();
+    this.current = null;
+  }
+
   static setLoader(loader: ViewLoader): void {
     this.loader = loader;
   }
 
   static resetForTests(): void {
+    this.onViewShown = undefined;
     this.viewRoot = null;
     this.loader = defaultLoader();
     this.pending = null;
@@ -129,7 +143,7 @@ export class SceneRouter extends Component {
       if (key === name) {
         continue;
       }
-      if (!isValid(node)) {
+      if (!isValid(node, true)) {
         this.instances.delete(key);
         continue;
       }
@@ -142,7 +156,7 @@ export class SceneRouter extends Component {
       }
     }
     let node = this.instances.get(name);
-    if (!node || !isValid(node)) {
+    if (!node || !isValid(node, true)) {
       const cfg = ViewBundles[name];
       const bundle = await this.loader.loadBundle(cfg.bundle);
       if (seq !== this.showSeq) {
@@ -159,5 +173,6 @@ export class SceneRouter extends Component {
     }
     node.active = true;
     this.current = name;
+    this.onViewShown?.(name);
   }
 }

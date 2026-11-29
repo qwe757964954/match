@@ -12,11 +12,18 @@ export interface SharePayload {
   query?: string;
 }
 
-export interface CloudSavePayload {
+type OptionalCampField = 'barracksLevel' | 'barracksTutorialDone' | 'pendingBarracksOnly' | 'smithNarrativeSeen';
+
+export interface CloudSavePayload<Progress = PlayerProgressSnapshot> {
   version: number;
   updatedAt: number;
-  progress: PlayerProgressSnapshot;
+  checksum?: string;
+  progress: Progress;
 }
+
+export type StoredCloudSave = CloudSavePayload<
+  Omit<PlayerProgressSnapshot, OptionalCampField> & Partial<Pick<PlayerProgressSnapshot, OptionalCampField>>
+>;
 
 export interface PlayerProgressSnapshot {
   level: number;
@@ -48,6 +55,7 @@ export interface PlayerProgressSnapshot {
   frostLordBlacksmithUsed?: boolean;
   /** 通关第 10 关后第一次看见霜原地图时已播过进章短切。 */
   frostEnterSeen?: boolean;
+  dailyLimits?: Record<string, unknown>;
 }
 
 export interface ConfigVersionResult {

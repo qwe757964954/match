@@ -243,6 +243,11 @@ export function resolveLobbyLanding(state: RunState): { tab: LobbyLanding; next:
 }
 
 let current = createRun();
+let onProgressChanged: ((next: RunState) => void) | undefined;
+
+export function observeRunProgress(listener?: (next: RunState) => void): void {
+  onProgressChanged = listener;
+}
 
 export function getRun(): RunState {
   return current;
@@ -254,6 +259,8 @@ export function resetRun(progress?: PlayerProgressSnapshot): RunState {
 }
 
 export function commitRun(next: RunState): RunState {
+  const changed = current.progress !== next.progress;
   current = next;
+  if (changed) onProgressChanged?.(next);
   return current;
 }

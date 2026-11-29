@@ -4,7 +4,7 @@ import skillsJson from '../../resources/configs/skills.json';
 import { heroAvatarFace } from '../ui/p0UiMap';
 import { heroUnlockReason, isHeroUnlocked, ProgressRules } from '../domain/ProgressRules';
 import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
-import { barracksOnlyLockText, isCampBuildingInteractive } from './campFlow';
+import { barracksOnlyLockText, isCampBuildingInteractive, shortCampTaskText } from './campFlow';
 import type { LevelNodeVisual } from '../ui/p0UiMap';
 import { P0_GOAL_ICONS, P0_TAB_ORDER, P0_TABS, heroCardSprite, levelNodeSprite, tabSprite } from '../ui/p0UiMap';
 import layout from '../ui/p0Layout.json';
@@ -148,7 +148,6 @@ export type CampBuildingAction =
   | { type: 'openPalace' };
 
 export const BARRACKS_VISIT_TOAST = '先升兵营';
-export const SHORT_CAMP_TOAST = '先回营地';
 
 export const CLOSED_BUILDING_PREVIEW: Record<string, string> = {
   Building_Tavern: '未开放：委托与招募',
@@ -238,7 +237,7 @@ export function adventureNodeBlockedToast(state: RunState, levelId: string): str
     return BARRACKS_VISIT_TOAST;
   }
   if (state.progress.pendingShortCamp) {
-    return SHORT_CAMP_TOAST;
+    return shortCampTaskText(state.progress.pendingShortCamp);
   }
   const view = buildAdventureNodes(state.progress.mainlineStage).find((node) => node.levelId === levelId);
   if (!view || view.enterable) {
@@ -257,7 +256,7 @@ export function resolveLobbyTab(
     return { tab: 'camp', toast: BARRACKS_VISIT_TOAST };
   }
   if (pendingShortCamp && tab !== 'camp') {
-    return { tab: 'camp', toast: SHORT_CAMP_TOAST };
+    return { tab: 'camp', toast: shortCampTaskText(pendingShortCamp) };
   }
   return { tab, toast: null };
 }
@@ -357,7 +356,7 @@ export function resolveCampBuildingClick(
     if (nodeName === 'Building_Warehouse') {
       return { type: 'openWarehouse' };
     }
-    return { type: 'toast', text: SHORT_CAMP_TOAST };
+    return { type: 'toast', text: shortCampTaskText(progress.pendingShortCamp) };
   }
   if (progress.pendingShortCamp === 'palace') {
     if (nodeName === 'Building_MainHall') {
@@ -366,7 +365,7 @@ export function resolveCampBuildingClick(
     if (nodeName === 'Building_Warehouse') {
       return { type: 'openWarehouse' };
     }
-    return { type: 'toast', text: SHORT_CAMP_TOAST };
+    return { type: 'toast', text: shortCampTaskText(progress.pendingShortCamp) };
   }
   if (nodeName === 'Building_Barracks') {
     return { type: 'openHeroTab' };

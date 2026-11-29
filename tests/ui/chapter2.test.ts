@@ -207,11 +207,11 @@ describe('short return after L15 and L20', () => {
     expect(resolveLobbyLanding(state).tab).toBe('camp');
     expect(resolveLobbyTab(false, 'adventure', state.progress.pendingShortCamp)).toEqual({
       tab: 'camp',
-      toast: '先回营地',
+      toast: '先点兵营升级',
     });
     expect(resolveCampBuildingClick('Building_Warehouse', state.progress)).toEqual({ type: 'openWarehouse' });
     expect(resolveCampBuildingClick('Building_Barracks', state.progress)).toEqual({ type: 'upgradeBarracks' });
-    expect(resolveCampBuildingClick('Building_Tavern', state.progress)).toEqual({ type: 'toast', text: '先回营地' });
+    expect(resolveCampBuildingClick('Building_Tavern', state.progress)).toEqual({ type: 'toast', text: '先点兵营升级' });
     const buildings = buildCampBuildings(state.progress.mainlineStage, state.progress);
     expect(buildings.find((item) => item.nodeName === 'Building_Barracks')?.upgradeText).toBe('升 1 级');
     const after = finishShortCampBarracks(state);
@@ -239,11 +239,32 @@ describe('short return after L15 and L20', () => {
     expect(state.progress.palaceLevel).toBe(1);
     expect(state.progress.unlockedHeroIds).toContain('shuangyu');
     expect(state.progress.rune ?? 0).toBe(0);
+    expect(resolveLobbyTab(false, 'adventure', state.progress.pendingShortCamp)).toEqual({
+      tab: 'camp',
+      toast: '先点主殿查看',
+    });
     expect(resolveCampBuildingClick('Building_MainHall', state.progress)).toEqual({ type: 'openPalace' });
     const after = finishShortCampPalace(state);
     expect(after.progress.pendingShortCamp).toBeNull();
     expect(after.progress.palaceLevel).toBe(1);
     expect(resolveCampBuildingClick('Building_MainHall', after.progress)).toEqual({ type: 'openPalace' });
+  });
+
+  it.each([15, 20])('does not reopen the camp task after replaying L%i', (stage) => {
+    const state = createRun({
+      ...createDefaultProgress(),
+      mainlineStage: stage + 1,
+      barracksTutorialDone: true,
+      barracksLevel: 2,
+      warehouseLit: true,
+      palaceLevel: stage === 20 ? 1 : 0,
+    });
+    const after = winBattle(confirmDeploy(selectLevel(state, `main_${stage}`), ['jinrui', 'shuangling']));
+    expect(after.forceCamp).toBeNull();
+    expect(after.progress.pendingShortCamp).toBeNull();
+    expect(after.progress.pendingBarracksLevelUp).toBe(false);
+    expect(after.progress.palaceLevel).toBe(state.progress.palaceLevel);
+    expect(resolveLobbyLanding(after).tab).toBe('adventure');
   });
 
   it('offers a free L20 blacksmith once, separate from the L10 quota', () => {

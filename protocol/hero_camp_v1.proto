@@ -1,0 +1,112 @@
+syntax = "proto3";
+package hero_camp.v1;
+
+// Each binary WebSocket message carries exactly one Envelope.
+message Envelope {
+  uint32 protocol_version = 1; // Must explicitly equal 1; zero is invalid.
+  string request_id = 2;       // UUID per attempt; response echoes it.
+  string operation_id = 3;     // UUID stable across retries of a mutation.
+  oneof body {
+    RegisterRequest register_request = 10;
+    LoginRequest login_request = 11;
+    AuthenticateRequest authenticate_request = 12;
+    LogoutRequest logout_request = 13;
+    MeRequest me_request = 14;
+    ConfigRequest config_request = 15;
+    GetSaveRequest get_save_request = 16;
+    PutSaveRequest put_save_request = 17;
+    ImportSaveRequest import_save_request = 18;
+    Ping ping = 19;
+    AuthResult auth_result = 30;
+    SessionResult session_result = 31;
+    LogoutResult logout_result = 32;
+    ConfigResult config_result = 33;
+    SaveResult save_result = 34;
+    Pong pong = 35;
+    ErrorResult error = 39;
+  }
+}
+message RegisterRequest { string username = 1; string password = 2; }
+message LoginRequest { string username = 1; string password = 2; }
+message AuthenticateRequest { string token = 1; }
+message LogoutRequest {}
+message MeRequest {}
+message ConfigRequest {}
+message GetSaveRequest {}
+message PutSaveRequest { CloudSave save = 1; }
+message ImportSaveRequest { string guest_id = 1; CloudSave save = 2; }
+message Ping { string nonce = 1; }
+message Pong { string nonce = 1; }
+message AuthResult {
+  string token = 1;
+  string user_id = 2;
+  string username = 3;
+  uint64 expires_at_ms = 4;
+}
+message SessionResult {
+  string user_id = 1;
+  string username = 2;
+  uint64 expires_at_ms = 3;
+}
+message LogoutResult {}
+message ConfigResult {
+  uint32 config_version = 1;
+  optional bool force_update = 2;
+}
+// save absent means no cloud save, NOT a default/empty save.
+message SaveResult { CloudSave save = 1; }
+message CloudSave {
+  uint32 version = 1;
+  uint64 updated_at_ms = 2;
+  PlayerProgress progress = 3;
+  optional string checksum = 4;
+}
+message PlayerProgress {
+  uint32 level = 1;
+  uint32 wood = 2;
+  uint32 ore = 3;
+  uint32 mainline_stage = 4;
+  repeated string unlocked_hero_ids = 5;
+  repeated string selected_hero_ids = 6;
+  optional uint32 barracks_level = 7;
+  optional bool barracks_tutorial_done = 8;
+  optional bool pending_barracks_only = 9;
+  // Presence permits rejecting omitted required booleans instead of coercing to false.
+  optional bool first_defeat_blacksmith_used = 10;
+  optional bool smith_narrative_seen = 11;
+  // Opaque reserved JSON object, not interpreted or enforced in this release.
+  optional string daily_limits_json = 12;
+  // Camp and frost progress already present in HTTP saves.
+  optional uint32 rune = 13;
+  optional uint32 palace_level = 14;
+  optional bool warehouse_lit = 15;
+  // Absent = omitted, empty string = null, otherwise warehouse or palace.
+  optional string pending_short_camp = 16;
+  optional bool pending_barracks_level_up = 17;
+  optional bool frost_lord_blacksmith_used = 18;
+  optional bool frost_enter_seen = 19;
+}
+enum ErrorCode {
+  ERROR_CODE_UNSPECIFIED = 0;
+  INVALID_BODY = 1;
+  INVALID_PAYLOAD = 2;
+  MISSING_BEARER_TOKEN = 3;
+  INVALID_TOKEN = 4;
+  CONFLICT = 5;
+  INTERNAL_ERROR = 6;
+  NOT_FOUND = 7;
+  USERNAME_TAKEN = 8;
+  INVALID_CREDENTIALS = 9;
+  TOO_MANY_ATTEMPTS = 10;
+  GUEST_ALREADY_IMPORTED = 11;
+  UNSUPPORTED_PROTOCOL = 12;
+  IDEMPOTENCY_CONFLICT = 13;
+  OPERATION_EXPIRED = 14;
+  ALREADY_AUTHENTICATED = 15;
+}
+message ErrorResult {
+  ErrorCode code = 1;
+  string message = 2;            // Sanitized; INTERNAL_ERROR uses 内部错误.
+  CloudSave payload = 3;        // Current cloud copy for save conflicts.
+  optional uint32 retry_after_seconds = 4;
+}

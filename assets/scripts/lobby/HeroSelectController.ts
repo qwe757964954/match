@@ -252,8 +252,11 @@ export class HeroSelectController extends Component {
       if (!pick) {
         return;
       }
-      pick.active = true;
-      const x = (xs[index] ?? xs[xs.length - 1] + step * (index - xs.length + 1)) - this.pickScroll;
+      const x = this.cards.length < xs.length
+        ? (index - (this.cards.length - 1) / 2) * step
+        : (xs[index] ?? xs[xs.length - 1] + step * (index - xs.length + 1)) - this.pickScroll;
+      const visibleHalfWidth = (layout.deployLayer.pickViewportSize[0] - layout.deployLayer.pickSize[0]) / 2;
+      pick.active = Boolean(Mask) || Math.abs(x) <= visibleHalfWidth;
       pick.setPosition(new Vec3(x, 0, 0));
       applySpriteBox(pick, card.selected ? P0_DEPLOY_LAYER.pickOn : P0_DEPLOY_LAYER.pick, this.library, ...layout.deployLayer.pickSize as [number, number]);
       this.paintWhite(pick);
@@ -328,7 +331,10 @@ export class HeroSelectController extends Component {
     this.closeButton = close;
 
     const title = ensureLabel(panel, 'Title', '选择出战', layer.title[0], layer.title[1], 28);
-    title.color = new Color().fromHEX(INK);
+    title.color = new Color().fromHEX('#603712');
+    title.fontSize = 38;
+    title.lineHeight = 44;
+    title.isBold = true;
     title.enableWrapText = false;
     title.node.getComponent(UITransform)?.setContentSize(520, 44);
 
@@ -344,6 +350,8 @@ export class HeroSelectController extends Component {
       applySpriteBox(glow, P0_DEPLOY_LAYER.recommend, this.library, layer.recommendSize[0], layer.recommendSize[1]);
       const well = ensureNode(slot, 'Well', 0, 0, 128, 128);
       applySpriteBox(well, P0_DEPLOY_LAYER.well, this.library, 128, 128);
+      const placeholder = ensureLabel(well, 'Placeholder', '+', 0, 0, 42);
+      placeholder.color = new Color().fromHEX('#956A38');
       ensureNode(slot, 'Face', layer.slotFace[0], layer.slotFace[1], layer.slotFaceSize[0], layer.slotFaceSize[1]);
       const ring = ensureNode(slot, 'Ring', 0, 0, layer.slotSize[0], layer.slotSize[1]);
       applySpriteBox(ring, P0_DEPLOY_LAYER.slot, this.library, layer.slotSize[0], layer.slotSize[1]);
@@ -362,7 +370,7 @@ export class HeroSelectController extends Component {
 
     const row = ensureNode(panel, 'PickRow', 0, layer.pickY, layer.pickViewportSize[0], layer.pickViewportSize[1]);
     // 裁掉滚动区外的候选及触点，避免后四张跑出 640 弹层。
-    if (!row.getComponent(Mask)) {
+    if (Mask && !row.getComponent(Mask)) {
       row.addComponent(Mask);
     }
     const xs = layer.pickXs;

@@ -1,11 +1,11 @@
 {
-  "ver": "1.0.26",
+  "ver": "1.0.27",
   "importer": "image",
   "imported": true,
   "uuid": "5e61d5ab-11c1-42e9-a24a-5a06bdd3a2c7",
   "files": [
-    ".json",
-    ".jpg"
+    ".jpg",
+    ".json"
   ],
   "subMetas": {
     "6c48a": {
@@ -22,7 +22,8 @@
         "mipfilter": "none",
         "anisotropy": 0,
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "5e61d5ab-11c1-42e9-a24a-5a06bdd3a2c7"
+        "imageUuidOrDatabaseUri": "5e61d5ab-11c1-42e9-a24a-5a06bdd3a2c7",
+        "visible": false
       },
       "ver": "1.0.22",
       "imported": true,
@@ -46,9 +47,9 @@
         "trimX": 0,
         "trimY": 0,
         "width": 720,
-        "height": 960,
+        "height": 1280,
         "rawWidth": 720,
-        "rawHeight": 960,
+        "rawHeight": 1280,
         "borderTop": 0,
         "borderBottom": 0,
         "borderLeft": 0,
@@ -61,16 +62,16 @@
         "vertices": {
           "rawPosition": [
             -360,
-            -480,
+            -640,
             0,
             360,
-            -480,
+            -640,
             0,
             -360,
-            480,
+            640,
             0,
             360,
-            480,
+            640,
             0
           ],
           "indexes": [
@@ -83,9 +84,9 @@
           ],
           "uv": [
             0,
-            960,
+            1280,
             720,
-            960,
+            1280,
             0,
             0,
             720,
@@ -103,12 +104,12 @@
           ],
           "minPos": [
             -360,
-            -480,
+            -640,
             0
           ],
           "maxPos": [
             360,
-            480,
+            640,
             0
           ]
         },
@@ -128,6 +129,6 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": false,
-    "redirect": "5e61d5ab-11c1-42e9-a24a-5a06bdd3a2c7@f9941"
+    "redirect": "5e61d5ab-11c1-42e9-a24a-5a06bdd3a2c7@6c48a"
   }
 }

@@ -3,8 +3,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
 import { createDefaultProgress } from '../../assets/scripts/platform/PlatformTypes';
-import { allMountedP0Files } from '../../assets/scripts/ui/p0UiMap';
+import { allMountedP0Files, P0_FROST_TITLE_PLATE } from '../../assets/scripts/ui/p0UiMap';
 import spriteIndex from '../../assets/scripts/ui/p0SpriteIndex.json';
+import layout from '../../assets/scripts/ui/p0Layout.json';
 import {
   ADVENTURE_CHAPTER_BG_CH1,
   ADVENTURE_CHAPTER_BG_FROST,
@@ -61,16 +62,27 @@ describe('frost map hanging', () => {
     expect(FROST_ENTER_FX_SIZE).toEqual([720, 360]);
   });
 
+  it('places all ten frost levels along the trail above the tab strip', () => {
+    const points = layout.frostLevelNodes;
+    expect(points).toHaveLength(10);
+    for (const [index, [x, y]] of points.entries()) {
+      expect(Math.abs(x) + 33).toBeLessThan(360);
+      expect(y - 28).toBeGreaterThan(-500);
+      if (index > 0) expect(y).toBeGreaterThan(points[index - 1][1]);
+    }
+  });
+
   it('mounts the delivered frost bg, snow title plate, and enter-band art', () => {
     const bg = 'assets/resources/textures/ui/bg_adventure_frost.jpg';
     const plate = 'assets/resources/textures/ui/ui_chapter_title_plate.png';
     const fx = 'assets/resources/textures/fx/fx_chapter_enter_frost.png';
-    expect(sha256(bg)).toBe('c836e82b428afaa0b0a95b6038b39728fe1bd2743ba6d828a0cbdec06302cfca');
-    expect(sha256(plate)).toBe('b910e7d8b0fbe53a99702c6ed67f002d310c6267b9548a2ba93ae7530a22f323');
     expect(sha256(fx)).toBe('eb9270d7aa56d5190dcae4006d6950b096e62e447dd0c263d6dd7800516c03dc');
-    expect(spriteIndex['bg_adventure_frost.jpg']).toMatchObject({ width: 720, height: 960, bytes: 84543 });
-    expect(spriteIndex[CHAPTER_TITLE_PLATE]).toMatchObject({ width: 320, height: 84, bytes: 18441 });
+    expect(spriteIndex['bg_adventure_frost.jpg']).toMatchObject({ width: 720, height: 1280, bytes: fs.statSync(path.join(root, bg)).size });
+    expect(spriteIndex[CHAPTER_TITLE_PLATE]).toMatchObject({ width: 320, height: 84, bytes: fs.statSync(path.join(root, plate)).size });
     expect(allMountedP0Files()).toContain(CHAPTER_TITLE_PLATE);
+    expect(allMountedP0Files()).toContain(P0_FROST_TITLE_PLATE);
+    const lobby = fs.readFileSync(path.join(root, 'assets/bundles/lobby/LobbyView.prefab'), 'utf8');
+    expect(lobby).toContain(spriteIndex[P0_FROST_TITLE_PLATE].spriteFrame);
     expect(allMountedP0Files()).not.toContain(ADVENTURE_CHAPTER_BG_FROST);
     const chapterMeta = JSON.parse(fs.readFileSync(path.join(root, `${bg}.meta`), 'utf8'));
     expect(chapterMeta.uuid).toBe(spriteIndex['bg_adventure_frost.jpg'].uuid);

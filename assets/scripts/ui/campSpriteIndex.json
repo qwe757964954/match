@@ -4,7 +4,7 @@
     "spriteFrame": "8f2145af-cd32-4333-abae-0da3c72410bf@f9941",
     "width": 720,
     "height": 1280,
-    "bytes": 185532
+    "bytes": 314701
   },
   "bld_barracks.png": {
     "uuid": "12dbb34c-d800-4260-adde-6df2bf35f18e",
@@ -12,7 +12,7 @@
     "width": 220,
     "height": 260,
     "foot": -54,
-    "bytes": 31988
+    "bytes": 52556
   },
   "bld_blacksmith.png": {
     "uuid": "294a54a5-bc60-4537-abb8-ba6c783ee38a",
@@ -20,7 +20,7 @@
     "width": 220,
     "height": 240,
     "foot": -80,
-    "bytes": 52933
+    "bytes": 54246
   },
   "bld_main_hall.png": {
     "uuid": "65f0d1da-0dd4-4f9a-a8d5-63808f1fce9e",
@@ -28,7 +28,7 @@
     "width": 280,
     "height": 320,
     "foot": -93,
-    "bytes": 56045
+    "bytes": 56018
   },
   "bld_tavern.png": {
     "uuid": "a212ec40-dfb3-4f49-a35f-93a47341b580",
@@ -36,7 +36,7 @@
     "width": 220,
     "height": 260,
     "foot": -81,
-    "bytes": 49787
+    "bytes": 77605
   },
   "bld_warehouse.png": {
     "uuid": "f04fc6e7-c602-4bf7-a11b-448f37cc6d47",
@@ -44,6 +44,6 @@
     "width": 220,
     "height": 220,
     "foot": -58,
-    "bytes": 29269
+    "bytes": 30088
   }
 }

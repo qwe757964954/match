@@ -7,6 +7,7 @@ import { UiTokens } from '../ui/UiTokens';
 import layout from '../ui/p0Layout.json';
 import {
   P0_CAMP_MAIN,
+  P0_BTN_SKIN,
   P0_HEADER_RESOURCES,
   P0_HERO_CARDS,
   P0_LEVEL_BRIEF,
@@ -15,6 +16,7 @@ import {
   P0_SPRITE_LIB_NODE,
   P0_TAB_ORDER,
   P0_TABS,
+  P0_FROST_TITLE_PLATE,
   P0_TOAST_UNLOCK,
 } from '../ui/p0UiMap';
 
@@ -30,6 +32,7 @@ import {
   FROST_ENTER_DURATION,
   FROST_ENTER_FX,
   FROST_ENTER_FX_SIZE,
+  FROST_TITLE_PLATE_SIZE,
   adventureChapterBg,
   chapterTitleView,
   markFrostEnterSeen,
@@ -40,7 +43,6 @@ import {
   CAMP_DEPLOY,
   CAMP_SKY_ART,
   CHAPTER_PAD,
-  SHORT_CAMP_TOAST,
   adventureNodeBlockedToast,
   campArtSize,
   campCaptionOffset,
@@ -61,6 +63,7 @@ import {
   upgradeNeedLine,
   warehouseLightView,
 } from './lobbyPlay';
+import { shortCampTaskText } from './campFlow';
 import { LobbyTabId } from './SceneNames';
 import { SceneRouter } from './SceneRouter';
 import { commitRun, consumePendingLevelBrief, finishBarracksTutorial, finishShortCampBarracks, finishShortCampPalace, getRun, resolveLobbyLanding } from './runRoute';
@@ -153,10 +156,6 @@ export class LobbyShell extends Component {
     if (this.panelHero) {
       this.panelHero.active = panels.hero;
     }
-    const sky = this.node.getChildByName('CampSky');
-    if (sky) {
-      sky.active = this.activeTab === 'camp';
-    }
     this.refreshTabs();
     this.refreshHeader();
     if (this.activeTab === 'adventure') {
@@ -178,15 +177,16 @@ export class LobbyShell extends Component {
 
   /** 营地出战：当前主线关先出浮层，再进选人。顶栏不再放第二颗出战。 */
   enterCurrentLevel(): void {
-    if (getRun().progress.pendingBarracksOnly) {
+    const progress = getRun().progress;
+    if (progress.pendingBarracksOnly) {
       this.showLobbyToast(BARRACKS_VISIT_TOAST);
       return;
     }
-    if (getRun().progress.pendingShortCamp) {
-      this.showLobbyToast(SHORT_CAMP_TOAST);
+    if (progress.pendingShortCamp) {
+      this.showLobbyToast(shortCampTaskText(progress.pendingShortCamp));
       return;
     }
-    const levelId = deployTargetLevelId(getRun().progress.mainlineStage);
+    const levelId = deployTargetLevelId(progress.mainlineStage);
     if (!levelId) {
       return;
     }
@@ -231,20 +231,27 @@ export class LobbyShell extends Component {
 
   private refreshHeader(): void {
     const progress = getRun().progress;
-    const title = this.activeTab === 'camp' ? '英雄营地' : this.activeTab === 'hero' ? '英雄' : '冒险';
     const titleArt = this.headerBar?.getChildByName('TitleCamp') ?? null;
     if (titleArt) {
-      titleArt.active = this.activeTab === 'camp';
+      titleArt.active = this.activeTab !== 'adventure';
       if (this.activeTab === 'camp') {
-        applySprite(titleArt, P0_CAMP_MAIN.title, this.library);
+        applySpriteBox(titleArt, P0_CAMP_MAIN.title, this.library, 368, 100);
+      } else if (this.activeTab === 'hero') {
+        applySpriteBox(titleArt, P0_BTN_SKIN.primary, this.library, 290, 64);
       }
     }
     if (this.titleLabel) {
-      // 营地标题已烤进 ui_title_camp，关掉 Label 防叠字
-      this.titleLabel.node.active = this.activeTab !== 'camp';
-      if (this.activeTab !== 'camp') {
-        this.titleLabel.string = title;
-      }
+      this.titleLabel.node.active = this.activeTab === 'hero';
+      this.titleLabel.fontSize = 34;
+      this.titleLabel.lineHeight = 42;
+      this.titleLabel.isBold = true;
+      this.titleLabel.color = new Color().fromHEX('#FFF3D6');
+      this.titleLabel.enableOutline = true;
+      this.titleLabel.outlineColor = new Color().fromHEX('#63350F');
+      this.titleLabel.outlineWidth = 3;
+      this.titleLabel.node.getComponent(UITransform)?.setContentSize(280, 54);
+      this.titleLabel.string = '英雄';
+      this.titleLabel.node.setSiblingIndex(this.titleLabel.node.parent!.children.length - 1);
     }
     const summary = this.headerBar?.getChildByName('ResourceLabel');
     if (summary) {
@@ -252,6 +259,7 @@ export class LobbyShell extends Component {
     }
     P0_HEADER_RESOURCES.forEach((item) => {
       const pill = this.headerBar?.getChildByName(`Pill_${item.id}`) ?? null;
+      if (pill) pill.active = this.activeTab === 'camp';
       applySprite(pill, P0_PILL_BG, this.library);
       const size = spriteSize(P0_PILL_BG);
       pill?.getComponent(UITransform)?.setContentSize(size.width, size.height);
@@ -264,7 +272,7 @@ export class LobbyShell extends Component {
         kind.overflow = 0;
         kind.enableWrapText = false;
         kind.isBold = false;
-        kind.color = new Color().fromHEX(UiTokens.text.primary);
+        kind.color = new Color().fromHEX('#67401F');
         kind.node.active = true;
         kind.node.setPosition(new Vec3(layout.pillKind[0], layout.pillKind[1], 0));
         kind.node.getComponent(UITransform)?.setContentSize(72, 18);
@@ -279,7 +287,8 @@ export class LobbyShell extends Component {
         value.overflow = 0;
         value.enableWrapText = false;
         value.isBold = false;
-        value.color = new Color().fromHEX(UiTokens.text.primary);
+        value.color = new Color().fromHEX('#563217');
+        value.isBold = true;
         value.node.active = true;
         value.node.setPosition(new Vec3(layout.pillLabel[0], layout.pillLabel[1], 0));
         value.node.getComponent(UITransform)?.setContentSize(84, 24);
@@ -290,7 +299,8 @@ export class LobbyShell extends Component {
   private refreshTabs(): void {
     const plate = this.tabBar?.getChildByName('TabPlate') ?? null;
     if (plate) {
-      applySpriteBox(plate, P0_CAMP_MAIN.tabBarBg, this.library, 720, 128);
+      plate.setPosition(new Vec3(0, -574, 0));
+      applySpriteBox(plate, P0_CAMP_MAIN.tabBarBg, this.library, 686, 130);
     }
     tabBarItems(this.activeTab).forEach((tab) => {
       const node = this.tabBar?.getChildByName(tab.nodeName) ?? null;
@@ -298,33 +308,37 @@ export class LobbyShell extends Component {
         return;
       }
       const icon = node.getChildByName('Icon') ?? node;
-      applySprite(icon, tab.sprite, this.library);
+      const highlight = ensureNode(node, 'SelectedPlate', 0, -8, 224, 138);
+      applySpriteBox(highlight, P0_CAMP_MAIN.tabSelected, this.library, 224, 138);
+      highlight.active = tab.id === this.activeTab;
+      highlight.setSiblingIndex(0);
+      const iconSize = tab.id === 'camp' ? 100 : 76;
+      applySpriteBox(icon, tab.sprite, this.library, iconSize, iconSize);
       // 只亮当前 Tab：选中全白，未选中压暗；避免冒险屏看起来像亮了英雄
-      const selected = tab.id === this.activeTab;
       const locked = (getRun().progress.pendingBarracksOnly || !!getRun().progress.pendingShortCamp) && tab.id !== 'camp';
       const sprite = icon.getComponent(Sprite);
       if (sprite) {
-        sprite.color = locked
-          ? new Color(255, 255, 255, 90)
-          : selected
-            ? new Color(255, 255, 255, 255)
-            : new Color(255, 255, 255, 160);
+        sprite.color = new Color(255, 255, 255, locked ? 120 : 255);
       }
       const caption = node.getChildByName('Caption')?.getComponent(Label);
       if (caption) {
-        caption.color = new Color().fromHEX(locked ? '#8A7A68' : selected ? UiTokens.text.primary : '#8A7A68');
-        caption.isBold = selected && !locked;
+        caption.color = new Color().fromHEX(locked ? '#DCC39D' : '#FFF6DC');
+        caption.enableOutline = true;
+        caption.outlineColor = new Color().fromHEX('#633911');
+        caption.outlineWidth = 3;
+        caption.isBold = true;
       }
     });
   }
 
   private playingFrostEnter = false;
-
+  private readonly frostEnterTweenTargets = new Set<UIOpacity>();
 
   private chapterTitleLocal(): { x: number; y: number } {
+    const frost = adventureChapterBg(getRun().progress.mainlineStage) === ADVENTURE_CHAPTER_BG_FROST;
     return {
       x: CHAPTER_PAD.x + layout.chapterPad.caption[0],
-      y: CHAPTER_PAD.y + layout.chapterPad.caption[1],
+      y: frost ? layout.frostTitleY : layout.headerTitle[1],
     };
   }
 
@@ -356,33 +370,20 @@ export class LobbyShell extends Component {
   }
 
   private stopFrostEnterTweens(): void {
-    const pad = this.panelAdventure?.getChildByName(CHAPTER_PAD.nodeName) ?? null;
-    const next = this.panelAdventure?.getChildByName('ChapterPadNext') ?? null;
-    const band = this.panelAdventure?.getChildByName('FrostEnterBand') ?? null;
-    const plate = this.panelAdventure?.getChildByName('ChapterTitlePlate')
-      ?? pad?.getChildByName('ChapterTitlePlate')
-      ?? null;
-    const caption = this.panelAdventure?.getChildByName('Caption')
-      ?? pad?.getChildByName('Caption')
-      ?? null;
-    for (const node of [pad, next, band, plate, caption]) {
-      if (!node) {
-        continue;
-      }
-      Tween.stopAllByTarget(node);
-      const opacity = node.getComponent(UIOpacity);
-      if (opacity) {
-        Tween.stopAllByTarget(opacity);
-      }
+    // Cocos 销毁子节点后才调用大厅组件的 onDestroy。
+    for (const target of this.frostEnterTweenTargets) {
+      Tween.stopAllByTarget(target);
     }
+    this.frostEnterTweenTargets.clear();
   }
 
   private finishFrostEnter(): void {
     if (!this.playingFrostEnter) {
       return;
     }
+    this.stopFrostEnterTweens();
     const pad = this.panelAdventure?.getChildByName(CHAPTER_PAD.nodeName) ?? null;
-    applySpriteBox(pad, ADVENTURE_CHAPTER_BG_FROST, this.library, CHAPTER_PAD.width, CHAPTER_PAD.height);
+    this.paintChapterMap(pad, ADVENTURE_CHAPTER_BG_FROST);
     const sprite = pad?.getComponent(Sprite);
     if (sprite) {
       sprite.color = new Color().fromHEX('#FFFFFF');
@@ -433,7 +434,7 @@ export class LobbyShell extends Component {
       return;
     }
     this.stopFrostEnterTweens();
-    applySpriteBox(pad, ADVENTURE_CHAPTER_BG_CH1, this.library, CHAPTER_PAD.width, CHAPTER_PAD.height);
+    this.paintChapterMap(pad, ADVENTURE_CHAPTER_BG_CH1);
     const padSprite = pad.getComponent(Sprite);
     if (padSprite) {
       padSprite.color = new Color().fromHEX('#FFFFFF');
@@ -444,7 +445,7 @@ export class LobbyShell extends Component {
     }
     const next = parent.getChildByName('ChapterPadNext')
       ?? ensureNode(parent, 'ChapterPadNext', CHAPTER_PAD.x, CHAPTER_PAD.y, CHAPTER_PAD.width, CHAPTER_PAD.height);
-    applySpriteBox(next, ADVENTURE_CHAPTER_BG_FROST, this.library, CHAPTER_PAD.width, CHAPTER_PAD.height);
+    this.paintChapterMap(next, ADVENTURE_CHAPTER_BG_FROST);
     const nextSprite = next.getComponent(Sprite);
     if (nextSprite) {
       nextSprite.color = new Color().fromHEX('#FFFFFF');
@@ -494,12 +495,15 @@ export class LobbyShell extends Component {
     });
     const fade = FROST_ENTER_CROSSFADE;
     if (padOp) {
+      this.frostEnterTweenTargets.add(padOp);
       tween(padOp).to(fade, { opacity: 0 }, { easing: 'quadIn' }).start();
     }
     if (nextOp) {
+      this.frostEnterTweenTargets.add(nextOp);
       tween(nextOp).to(fade, { opacity: 255 }, { easing: 'quadOut' }).start();
     }
     if (bandOp) {
+      this.frostEnterTweenTargets.add(bandOp);
       tween(bandOp)
         .to(fade, { opacity: 255 }, { easing: 'quadOut' })
         .to(fade, { opacity: 0 }, { easing: 'quadIn' })
@@ -510,9 +514,15 @@ export class LobbyShell extends Component {
       if (!op) {
         continue;
       }
+      this.frostEnterTweenTargets.add(op);
       tween(op).to(fade, { opacity: 255 }, { easing: 'quadOut' }).start();
     }
     this.scheduleOnce(this.finishFrostEnter, FROST_ENTER_DURATION);
+  }
+
+  private paintChapterMap(node: Node | null, file: string): void {
+    node?.setPosition(new Vec3(0, 0, 0));
+    applySpriteBox(node, file, this.library, 720, 1280);
   }
 
   private refreshChapterPad(opts?: { allowIntro?: boolean }): void {
@@ -530,7 +540,7 @@ export class LobbyShell extends Component {
       && !!this.panelAdventure?.active
       && shouldPlayFrostEnter(getRun().progress);
     const bg = playIntro ? ADVENTURE_CHAPTER_BG_CH1 : adventureChapterBg(stage);
-    applySpriteBox(pad, bg, this.library, CHAPTER_PAD.width, CHAPTER_PAD.height);
+    this.paintChapterMap(pad, bg);
     const sprite = pad.getComponent(Sprite);
     if (sprite) {
       sprite.color = new Color().fromHEX('#FFFFFF');
@@ -544,14 +554,11 @@ export class LobbyShell extends Component {
     const plate = this.takeChapterTitleNode('ChapterTitlePlate')
       ?? ensureNode(parent, 'ChapterTitlePlate', at.x, at.y, CHAPTER_TITLE_PLATE_SIZE[0], CHAPTER_TITLE_PLATE_SIZE[1]);
     plate.setPosition(at.x, at.y, 0);
-    if (view.plate) {
-      applySpriteBox(plate, CHAPTER_TITLE_PLATE, this.library, CHAPTER_TITLE_PLATE_SIZE[0], CHAPTER_TITLE_PLATE_SIZE[1]);
-      const plateSprite = plate.getComponent(Sprite);
-      if (plateSprite) {
-        plateSprite.color = new Color().fromHEX('#FFFFFF');
-      }
-    }
-    plate.active = view.plate;
+    const plateFile = view.plate ? P0_FROST_TITLE_PLATE : CHAPTER_TITLE_PLATE;
+    const plateSize = view.plate ? FROST_TITLE_PLATE_SIZE : CHAPTER_TITLE_PLATE_SIZE;
+    applySpriteBox(plate, plateFile, this.library, ...plateSize);
+    this.paintWhite(plate);
+    plate.active = true;
     const plateOp = this.opacityOf(plate);
     if (plateOp) {
       plateOp.opacity = playIntro ? 0 : 255;
@@ -561,14 +568,20 @@ export class LobbyShell extends Component {
       ?? ensureLabel(parent, 'Caption', view.caption, at.x, at.y, 22);
     caption.node.setPosition(at.x, at.y, 0);
     caption.string = view.caption;
+    caption.fontSize = 32;
+    caption.lineHeight = 40;
+    caption.isBold = true;
+    caption.node.getComponent(UITransform)?.setContentSize(300, 48);
     if (view.outlineWidth) {
       caption.color = new Color().fromHEX(view.fill);
       caption.enableOutline = true;
       caption.outlineColor = new Color().fromHEX(view.outline);
       caption.outlineWidth = view.outlineWidth;
     } else {
-      caption.enableOutline = false;
-      caption.outlineWidth = 0;
+      caption.color = new Color().fromHEX('#FFF3D6');
+      caption.enableOutline = true;
+      caption.outlineColor = new Color().fromHEX('#563217');
+      caption.outlineWidth = 2;
     }
     const captionOp = this.opacityOf(caption.node);
     if (captionOp) {
@@ -593,7 +606,7 @@ export class LobbyShell extends Component {
   }
 
   private refreshLevelNodes(): void {
-    const [w, h] = layout.levelNodeSize;
+    const [w, h] = [66, 56];
     const stage = getRun().progress.mainlineStage;
     const visible = new Set(buildAdventureNodes(stage).map((level) => level.nodeName));
     listCampaignLevels().forEach((level) => {
@@ -602,47 +615,36 @@ export class LobbyShell extends Component {
         node.active = visible.has(`LevelNode_${level.id}`);
       }
     });
+    const slots = adventureChapterBg(stage) === ADVENTURE_CHAPTER_BG_CH1
+      ? layout.summerLevelNodes
+      : layout.frostLevelNodes;
     buildAdventureNodes(stage).forEach((level) => {
       const node = this.panelAdventure?.getChildByName(level.nodeName) ?? null;
       applySpriteBox(node, level.sprite, this.library, w, h);
       if (!node) {
         return;
       }
-      // 锁节点加深+背后描边，避免糊进草地
-      const locked = level.visual === 'locked';
-      let ring = node.getChildByName('LockRing');
-      if (locked) {
-        if (!ring) {
-          ring = ensureNode(node, 'LockRing', 0, 0, w + 10, h + 10);
-          ring.setSiblingIndex(0);
-        }
-        ring.active = true;
-        tintBlock(ring, '#2A1A0A', w + 10, h + 10);
-        const face = node.getComponent(Sprite);
-        if (face) {
-          face.color = new Color(210, 190, 160, 255);
-        }
-      } else if (ring) {
-        ring.active = false;
-        const face = node.getComponent(Sprite);
-        if (face) {
-          face.color = new Color(255, 255, 255, 255);
-        }
-      }
-      this.mountLevelNumPlate(node, level.mainlineIndex);
+      const slot = slots[(level.mainlineIndex - 1) % slots.length];
+      node.setPosition(slot[0], slot[1], 0);
+      const ring = node.getChildByName('LockRing');
+      if (ring) ring.active = false;
+      this.paintWhite(node);
+      this.mountLevelNumPlate(node, level.mainlineIndex, true, level.visual === 'current');
     });
   }
 
-  private mountLevelNumPlate(node: Node, mainlineIndex: number): void {
+  private mountLevelNumPlate(node: Node, mainlineIndex: number, inline = false, current = false): void {
     const [plateW, plateH] = layout.levelNumPlateSize;
-    const [plateX, plateY] = layout.levelCaption;
+    const [plateX, plateY] = inline ? [0, 5] : layout.levelCaption;
     const plate = ensureNode(node, 'NumPlate', plateX, plateY, plateW, plateH);
     applySpriteBox(plate, P0_LEVEL_NUM_PLATE, this.library, plateW, plateH);
-    const caption = ensureLabel(node, 'Caption', `${mainlineIndex}`, plateX, plateY, 18);
+    plate.active = !inline;
+    const caption = ensureLabel(node, 'Caption', `${mainlineIndex}`, plateX, plateY, inline ? 24 : 18);
+    caption.isBold = inline;
     caption.string = `${mainlineIndex}`;
     caption.overflow = 0;
     caption.enableWrapText = false;
-    caption.color = new Color().fromHEX('#3A2A18');
+    caption.color = new Color().fromHEX(current ? '#FFFFFF' : '#3A2A18');
     caption.node.getComponent(UITransform)?.setContentSize(plateW, plateH);
     caption.node.setSiblingIndex(node.children.length - 1);
     const name = node.getChildByName('NameLabel');
@@ -690,20 +692,22 @@ export class LobbyShell extends Component {
       const face = node?.getChildByName('Face') ?? (node ? ensureNode(node, 'Face', layout.heroRoster.face[0], layout.heroRoster.face[1], layout.heroRoster.faceSize[0], layout.heroRoster.faceSize[1]) : null);
       if (face && node) {
         face.active = true;
-        const size = row.locked ? 56 : layout.heroRoster.faceSize[0];
+        const size = layout.heroRoster.faceSize[0];
         applySpriteBox(face, row.face, this.library, size, size);
         face.setSiblingIndex(0);
+        const portrait = face.getComponent(Sprite);
+        if (portrait) portrait.grayscale = row.locked;
       }
       const name = node?.getChildByName('NameLabel')?.getComponent(Label);
       if (name) {
         name.string = row.caption;
-        name.fontSize = row.locked ? 14 : 18;
-        name.lineHeight = row.locked ? 18 : 22;
+        name.fontSize = row.locked ? 18 : 24;
+        name.lineHeight = row.locked ? 21 : 28;
         name.overflow = 1;
         name.enableWrapText = true;
         name.horizontalAlign = 1;
-        name.color = new Color().fromHEX(row.locked ? '#8A7A68' : UiTokens.text.primary);
-        name.node.getComponent(UITransform)?.setContentSize(140, row.locked ? 40 : 28);
+        name.color = new Color().fromHEX(row.locked ? '#594B3E' : UiTokens.text.primary);
+        name.node.getComponent(UITransform)?.setContentSize(140, row.locked ? 48 : 34);
       }
       const rarity = node?.getChildByName('RarityLabel')?.getComponent(Label);
       if (rarity) {
@@ -897,7 +901,8 @@ export class LobbyShell extends Component {
     if (!deploy) {
       return;
     }
-    applySpriteBox(deploy, P0_CAMP_MAIN.battle, this.library, CAMP_DEPLOY.width, CAMP_DEPLOY.height);
+    applySpriteBox(deploy, P0_CAMP_MAIN.deploy, this.library, CAMP_DEPLOY.width, CAMP_DEPLOY.height);
+    this.paintWhite(deploy);
     const caption = deploy.getChildByName('Caption');
     if (caption) {
       caption.active = false;
@@ -913,20 +918,18 @@ export class LobbyShell extends Component {
       this.paintCampSprite(standee, building.sprite, building.width, building.height);
       const captionY = campCaptionOffset(building.sprite);
       node?.getChildByName('Caption')?.setPosition(new Vec3(0, captionY, 0));
-      const lockLabel = node?.getChildByName('LockLabel') ?? null;
-      if (lockLabel) {
-        lockLabel.setPosition(new Vec3(0, captionY - 24, 0));
-        lockLabel.active = building.locked;
-      }
       const caption = node?.getChildByName('Caption')?.getComponent(Label);
       if (caption) {
         caption.string = building.caption;
+        caption.color = new Color().fromHEX('#FFF3D6');
       }
       const captionBg = node?.getChildByName('CaptionBg') ?? null;
       if (captionBg) {
         applySprite(captionBg, P0_CAMP_MAIN.bldLabelBg, this.library);
         captionBg.setPosition(new Vec3(0, captionY, 0));
         captionBg.active = true;
+        captionBg.setSiblingIndex(1);
+        if (caption) caption.node.setSiblingIndex(node!.children.length - 1);
       }
       const lock = node?.getChildByName('LockIcon') ?? null;
       if (lock) {
@@ -938,12 +941,21 @@ export class LobbyShell extends Component {
       const reason = node?.getChildByName('LockLabel')?.getComponent(Label);
       if (reason) {
         reason.string = building.lockText ?? '';
+        reason.color = new Color().fromHEX('#3A2A18');
+        reason.node.setPosition(new Vec3(0, captionY - 24, 0));
         reason.node.active = !!building.lockText;
+      }
+      const hint = node?.getChildByName('LockLabelBg') ?? null;
+      if (hint) {
+        hint.setPosition(new Vec3(0, captionY - 24, 0));
+        hint.active = !!building.lockText;
       }
       const upgrade = node?.getChildByName('UpgradeLabel')?.getComponent(Label);
       if (upgrade) {
-        const hallLine = building.nodeName === 'Building_MainHall' ? upgradeNeedLine(null, progress) : null;
-        const line = building.upgradeText ?? hallLine;
+        const hallLine = progress.pendingShortCamp === 'palace'
+          ? '点击查看主殿'
+          : upgradeNeedLine(null, progress);
+        const line = building.upgradeText ?? (building.nodeName === 'Building_MainHall' ? hallLine : null);
         upgrade.string = line ?? '';
         upgrade.node.active = !!line;
       }
@@ -992,7 +1004,7 @@ export class LobbyShell extends Component {
     label.enableWrapText = false;
     label.fontSize = 22;
     label.lineHeight = 28;
-    label.color = new Color().fromHEX('#F5E6C8');
+    label.color = new Color().fromHEX('#694321');
     label.node.getComponent(UITransform)?.setContentSize(w - 24, h - 8);
     toast.active = true;
     let opacity = toast.getComponent(UIOpacity);
@@ -1035,11 +1047,11 @@ export class LobbyShell extends Component {
     }
     const moves = panel?.getChildByName('MovesBadge')?.getChildByName('Text')?.getComponent(Label);
     if (moves) {
-      moves.string = `步数 ${briefing.moves}`;
+      moves.string = String(briefing.moves);
     }
     const party = panel?.getChildByName('PartyBadge')?.getChildByName('Text')?.getComponent(Label);
     if (party) {
-      party.string = `出战人数 ${briefing.deployCount}`;
+      party.string = String(briefing.deployCount);
     }
   }
 
@@ -1062,6 +1074,10 @@ export class LobbyShell extends Component {
         shade.color = new Color(0, 0, 0, 140);
       }
     }
+    const backdrop = overlay.getChildByName('Backdrop');
+    applySpriteBox(backdrop, ADVENTURE_CHAPTER_BG_CH1, this.library, 720, 1280);
+    const shade = backdrop?.getComponent(Sprite);
+    if (shade) shade.color = new Color(0, 0, 0, 105);
     this.mountLevelBrief(overlay);
     overlay.active = false;
     return overlay;
@@ -1084,7 +1100,8 @@ export class LobbyShell extends Component {
     const title = ensureLabel(panel, 'Title', '', brief.title[0], brief.title[1], 28);
     title.color = new Color().fromHEX('#3A2A18');
     title.enableWrapText = false;
-    title.fontSize = 28;
+    title.fontSize = 34;
+    title.isBold = true;
     title.lineHeight = 36;
     title.node.getComponent(UITransform)?.setContentSize(520, 44);
 
@@ -1094,20 +1111,27 @@ export class LobbyShell extends Component {
     count.enableWrapText = false;
     count.node.getComponent(UITransform)?.setContentSize(160, 48);
 
-    const styleBadge = (name: string, pos: number[]): void => {
+    const divider = ensureNode(panel, 'TitleDivider', 0, 123, 432, 15);
+    applySpriteBox(divider, P0_LEVEL_BRIEF.divider, this.library, 432, 15);
+    count.isBold = true;
+
+    const styleBadge = (name: string, pos: number[], art: string, width: number): void => {
       const badge = ensureNode(panel, name, pos[0], pos[1], brief.badgeSize[0], brief.badgeSize[1]);
       applySpriteBox(badge, P0_LEVEL_BRIEF.badge, this.library, brief.badgeSize[0], brief.badgeSize[1]);
       this.paintWhite(badge);
-      const label = ensureLabel(badge, 'Text', '', 0, 0, 20);
-      label.color = new Color().fromHEX('#F5E6C8');
+      const icon = ensureNode(badge, 'Icon', -27, 0, width, 33);
+      applySpriteBox(icon, art, this.library, width, 33);
+      const label = ensureLabel(badge, 'Text', '', 25, 0, 28);
+      label.isBold = true;
+      label.color = new Color().fromHEX('#694321');
       label.enableWrapText = false;
       label.overflow = 2;
-      label.fontSize = 20;
-      label.lineHeight = 24;
-      label.node.getComponent(UITransform)?.setContentSize(brief.badgeSize[0] - 16, brief.badgeSize[1]);
+      label.fontSize = 28;
+      label.lineHeight = 34;
+      label.node.getComponent(UITransform)?.setContentSize(78, brief.badgeSize[1]);
     };
-    styleBadge('MovesBadge', brief.movesBadge);
-    styleBadge('PartyBadge', brief.partyBadge);
+    styleBadge('MovesBadge', brief.movesBadge, P0_LEVEL_BRIEF.movesIcon, 33);
+    styleBadge('PartyBadge', brief.partyBadge, P0_LEVEL_BRIEF.partyIcon, 47);
 
     const close = ensureNode(panel, 'Btn_Close', brief.close[0], brief.close[1], brief.closeSize[0], brief.closeSize[1]);
     applySpriteBox(close, P0_LEVEL_BRIEF.close, this.library, brief.closeSize[0], brief.closeSize[1]);
@@ -1384,9 +1408,9 @@ export class LobbyShell extends Component {
       if (!at || !this.tabBar) {
         return;
       }
-      const node = ensureNode(this.tabBar, `Tab_${tab}`, at[0], at[1], 120, 100);
-      ensureNode(node, 'Icon', 0, 16, 56, 56);
-      ensureLabel(node, 'Caption', P0_TABS[tab].caption, layout.tabCaption[0], layout.tabCaption[1], 18);
+      const node = ensureNode(this.tabBar, `Tab_${tab}`, at[0], at[1], 208, 112);
+      ensureNode(node, 'Icon', 0, 15, 76, 76);
+      ensureLabel(node, 'Caption', P0_TABS[tab].caption, layout.tabCaption[0], layout.tabCaption[1], 26);
     });
     if (this.panelAdventure) {
       const pad = ensureNode(
@@ -1457,20 +1481,17 @@ export class LobbyShell extends Component {
       body.setPosition(new Vec3(0, 0, 0));
       ensureLabel(node, 'Caption', building.caption, 0, captionY, 22);
       const lock = node.getChildByName('LockIcon');
-      const lockLabel = node.getChildByName('LockLabel');
       ensureNode(node, 'CaptionBg', 0, captionY, 120, 36);
+      const hint = ensureNode(node, 'LockLabelBg', 0, captionY - 24, 240, 36);
+      applySpriteBox(hint, P0_CAMP_MAIN.bldUnlockHint, this.library, 240, 36);
+      const reason = ensureLabel(node, 'LockLabel', '', 0, captionY - 24, 16);
+      reason.node.setSiblingIndex(node.children.length - 1);
       if (building.nodeName === 'Building_Blacksmith') {
         const icon = lock ?? ensureNode(node, 'LockIcon', 0, 8, 96, 96);
         icon.active = true;
-        // ensureLabel always returns Label; never reuse the Node from getChildByName as if it were Label
-        const reason = ensureLabel(node, 'LockLabel', '', 0, captionY - 24, 16);
-        reason.node.active = true;
       } else {
         if (lock) {
           lock.active = false;
-        }
-        if (lockLabel) {
-          lockLabel.active = false;
         }
       }
       if (building.nodeName === 'Building_MainHall' || building.nodeName === 'Building_Barracks') {
@@ -1486,9 +1507,9 @@ export class LobbyShell extends Component {
         CAMP_DEPLOY.width,
         CAMP_DEPLOY.height,
       );
-      applySpriteBox(deploy, P0_CAMP_MAIN.battle, this.library, CAMP_DEPLOY.width, CAMP_DEPLOY.height);
+      applySpriteBox(deploy, P0_CAMP_MAIN.deploy, this.library, CAMP_DEPLOY.width, CAMP_DEPLOY.height);
       const deployCap = ensureLabel(deploy, 'Caption', CAMP_DEPLOY.caption, 0, 0, 24);
-      // 出战字已烤进 ui_btn_battle，关掉 Label 防叠字
+      // 出战字已烤进 ui_btn_camp_deploy，关掉 Label 防叠字
       deployCap.node.active = false;
     }
     if (this.panelHero) {

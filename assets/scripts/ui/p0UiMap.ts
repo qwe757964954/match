@@ -15,8 +15,11 @@ export const P0_CAMP_MAIN = {
   battlePressed: 'ui_btn_battle_pressed.png',
   battleDisabled: 'ui_btn_battle_disabled.png',
   tabBarBg: 'ui_tab_bar_bg.png',
+  tabSelected: 'ui_tab_selected.png',
+  deploy: 'ui_btn_camp_deploy.png',
   lockGlow: 'icon_lock_glow.png',
   bldLabelBg: 'ui_bld_label_bg.png',
+  bldUnlockHint: 'ui_bld_unlock_hint.png',
 } as const;
 
 
@@ -176,6 +179,9 @@ export const P0_LEVEL_BRIEF = {
   panel: 'ui_panel_level_brief.png',
   close: 'ui_btn_brief_close.png',
   badge: 'ui_brief_badge.png',
+  divider: 'ui_brief_divider.png',
+  movesIcon: 'icon_brief_moves.png',
+  partyIcon: 'icon_brief_party.png',
 } as const;
 
 export const P0_GOAL_ICONS = {
@@ -218,6 +224,7 @@ export const P0_SKILL_ICONS: Record<string, string> = {
 };
 
 export const P0_CHAPTER_TITLE_PLATE = 'ui_chapter_title_plate.png';
+export const P0_FROST_TITLE_PLATE = 'ui_chapter_title_frost.png';
 
 export const P0_SPRITE_LIB_NODE = 'P0SpriteRefs';
 
@@ -271,5 +278,6 @@ export function allMountedP0Files(): string[] {
   Object.values(P0_BATTLE_OBJECTIVE).forEach((file) => files.add(file));
   Object.values(P0_SKILL_RING).forEach((file) => files.add(file));
   files.add(P0_CHAPTER_TITLE_PLATE);
+  files.add(P0_FROST_TITLE_PLATE);
   return [...files].sort();
 }

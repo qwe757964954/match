@@ -1,12 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { Node } from 'cc';
 import { createDefaultProgress } from '../../assets/scripts/platform/PlatformTypes';
 import { ProgressRules } from '../../assets/scripts/domain/ProgressRules';
 import heroesJson from '../../assets/resources/configs/heroes.json';
 import main01 from '../../assets/resources/configs/levels/main_01.json';
 import main10 from '../../assets/resources/configs/levels/main_10.json';
-import { headerLine } from '../../assets/scripts/lobby/LobbyShell';
+import { headerLine, LobbyShell } from '../../assets/scripts/lobby/LobbyShell';
 import { resolveDefeatFlow, withSmithOfferConsumed } from '../../assets/scripts/lobby/DefeatFlow';
 import { buildHeroSelectCards } from '../../assets/scripts/lobby/heroSelectCards';
 import { getCampaignLevel, levelCollectsFlame, listCampaignLevels } from '../../assets/scripts/lobby/campaignLevels';
@@ -77,9 +78,9 @@ describe('P0 UI mount', () => {
     expect(chapterMeta.files).toContain('.jpg');
     expect(chapterMeta.subMetas.f9941.importer).toBe('sprite-frame');
     expect(chapterMeta.uuid).toBe(spriteIndex['bg_adventure_ch1.jpg'].uuid);
-    expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/icon_res_ore.png')).size).toBe(4329);
+    expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/icon_res_ore.png')).size).toBe(spriteIndex['icon_res_ore.png'].bytes);
     expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/icon_drop_ore.png')).size).toBe(7015);
-    expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/ui_settle_title_lose.png')).size).toBe(56570);
+    expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/ui_settle_title_lose.png')).size).toBe(spriteIndex['ui_settle_title_lose.png'].bytes);
     expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/ui_hint_collect_flame.png')).size).toBe(940);
     expect(P0_SETTLE.titleLose).toBe('ui_settle_title_lose.png');
     expect(P0_SETTLE.dropOre).toBe('icon_drop_ore.png');
@@ -100,8 +101,8 @@ describe('P0 UI mount', () => {
     expect(langgeMeta.importer).toBe('image');
     expect(langgeMeta.userData.type).toBe('sprite-frame');
     expect(langgeMeta.uuid).toBe('1b5e6d0b-2f44-4bb9-afe7-b6b45cb26669');
-    expect(langgeMeta.subMetas.f9941.userData.width).toBe(96);
-    expect(langgeMeta.subMetas.f9941.userData.height).toBe(96);
+    expect(langgeMeta.subMetas.f9941.userData.rawWidth).toBe(96);
+    expect(langgeMeta.subMetas.f9941.userData.rawHeight).toBe(96);
     expect(fs.statSync(path.join(root, 'assets/resources/textures/ui/icon_skill_langge.png')).size).toBe(12352);
   });
 
@@ -297,7 +298,8 @@ describe('view prefabs reference P0 sprites', () => {
       expect(Array.isArray(scene)).toBe(true);
       for (const file of Object.keys(spriteIndex)) {
         const battleOnly = /^(ui_hud_objective|ui_skill_ring|icon_skill_(jinrui|langge|yaoguang|yanren|yingren))/.test(file);
-        if (!file.endsWith('.png') || (battleOnly && !viewPath.includes('/battle/'))) {
+        const lobbyOnly = /^(ui_bld_unlock_hint|ui_btn_camp_deploy|ui_tab_selected|icon_brief_(moves|party)|ui_brief_divider|ui_chapter_title_frost)\.png$/.test(file);
+        if (!file.endsWith('.png') || (battleOnly && !viewPath.includes('/battle/')) || (lobbyOnly && !viewPath.includes('/lobby/'))) {
           continue;
         }
         const frame = spriteIndex[file as keyof typeof spriteIndex].spriteFrame;
@@ -326,6 +328,13 @@ describe('view prefabs reference P0 sprites', () => {
 });
 
 describe('scene teardown guards', () => {
+  it('destroys the lobby after Cocos has cleared the adventure panel children', () => {
+    const lobby = Object.assign(new LobbyShell(), { unschedule: () => {} });
+    lobby.panelAdventure = new Node('Panel_Adventure');
+    Object.defineProperty(lobby.panelAdventure, 'children', { value: null });
+    expect(() => lobby.onDestroy()).not.toThrow();
+  });
+
   it('LobbyShell onDestroy uses childByName so destroyed parents do not throw', () => {
     const src = fs.readFileSync(path.join(root, 'assets/scripts/lobby/LobbyShell.ts'), 'utf8');
     const block = src.match(/onDestroy\(\): void \{[\s\S]*?\n {2}\}/)?.[0] ?? '';

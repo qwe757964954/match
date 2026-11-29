@@ -12,7 +12,7 @@ import { acceptGiftHero, commitRun, getRun, loseBattle, openSmith, requestLobbyL
 import { applySprite, applySpriteBox, bindTap, captureSpriteLibrary, childByName, ensureLabel, ensureNode, tintBlock, unbindTap } from '../ui/ShellWidgets';
 import type { SpriteLibrary } from '../ui/ShellWidgets';
 import layout from '../ui/p0Layout.json';
-import { P0_BATTLE_BG, P0_BATTLE_BTNS, P0_BATTLE_OBJECTIVE, P0_GOAL_ICONS, P0_SKILL_ICONS, P0_SKILL_RING, heroArtKey, P0_ELEMENT_BADGES, P0_GIFT_HERO, P0_HERO_CARDS, P0_PILL_BG, P0_SETTLE, P0_SETTLE_BG, P0_SPRITE_LIB_NODE, heroHudFace } from '../ui/p0UiMap';
+import { P0_BATTLE_BG, P0_BATTLE_BTNS, P0_BATTLE_OBJECTIVE, P0_GOAL_ICONS, P0_SKILL_ICONS, P0_SKILL_RING, heroArtKey, P0_ELEMENT_BADGES, P0_GIFT_HERO, P0_HEADER_RESOURCES, P0_HERO_CARDS, P0_LEVEL_BRIEF, P0_PILL_BG, P0_SETTLE, P0_SETTLE_BG, P0_SPRITE_LIB_NODE, heroHudFace, heroSelectFace } from '../ui/p0UiMap';
 import type { ElementBadge } from '../ui/p0UiMap';
 import { heroBattleSpec, skillShortName } from './battleSkill';
 import { BattleSession, type BattleHeroView, type BattleViewState, type SkillCastFx } from './BattleSession';
@@ -145,6 +145,12 @@ export class BattleHudController extends Component {
     });
     const boardNode = this.node.getChildByName('BoardContainer');
     this.boardView = boardNode?.getComponent(BoardView) ?? null;
+    if (boardNode) {
+      const [width, height] = layout.battle.boardSize;
+      const frame = ensureNode(boardNode, 'BoardFrame', 0, 0, width + 40, height + 40);
+      applySpriteBox(frame, P0_SETTLE.panel, this.library, width + 40, height + 40);
+      frame.setSiblingIndex(0);
+    }
     this.boardView?.prepareSprites();
     this.boardView?.setSwapHandler((a, b) => this.onSwap(a, b));
     this.idleSecs = 0;
@@ -496,7 +502,7 @@ export class BattleHudController extends Component {
       true,
       SETTLE_FX_SCALE.banner.from,
       SETTLE_FX_SCALE.banner.to,
-      0.6,
+      0.26,
     );
     this.spawnSettleFx(
       panel,
@@ -507,7 +513,7 @@ export class BattleHudController extends Component {
       false,
       1,
       1,
-      0.7,
+      0.18,
     );
   }
 
@@ -774,26 +780,46 @@ export class BattleHudController extends Component {
     if (settleBg) {
       applySpriteBox(settleBg, P0_SETTLE_BG, this.library, 720, 1280);
     }
-    applySprite(this.settleOverlay.getChildByName('SettlePanel'), P0_SETTLE.panel, this.library);
+    applySpriteBox(this.settleOverlay.getChildByName('SettlePanel'), P0_SETTLE.panel, this.library, 640, 600);
+    this.paintVictoryHeader(this.settleOverlay, outcome === 'win');
     const titleNode = this.settleOverlay.getChildByName('SettleTitle');
     applySprite(titleNode, outcome === 'lose' ? P0_SETTLE.titleLose : P0_SETTLE.titleWin, this.library);
     const titleText = titleNode?.getChildByName('TitleText')?.getComponent(Label);
     if (titleText) {
-      titleText.string = outcome === 'lose' ? '失败' : '胜利';
+      titleText.string = outcome === 'lose' ? '战斗失败' : '战斗胜利';
+      titleText.color = new Color().fromHEX('#FFF5DA');
+      titleText.enableOutline = true;
+      titleText.outlineColor = new Color().fromHEX('#68391D');
+      titleText.outlineWidth = 3;
+      titleText.isBold = true;
       titleText.node.active = true;
     }
-    const drops: Array<[string, string, number]> = [
-      ['Drop_Exp', P0_SETTLE.dropExp, outcome === 'win' ? 10 : 0],
-      ['Drop_Shard', P0_SETTLE.dropShard, outcome === 'win' ? 1 : 0],
-      ['Drop_Wood', P0_SETTLE.dropWood, outcome === 'win' ? 20 : 0],
-      ['Drop_Ore', P0_SETTLE.dropOre, outcome === 'win' ? 5 : 0],
+    const drops: Array<[string, string, string, number]> = [
+      ['Drop_Exp', P0_SETTLE.dropExp, '营地经验', outcome === 'win' ? 10 : 0],
+      ['Drop_Shard', P0_SETTLE.dropShard, '碎片', outcome === 'win' ? 1 : 0],
+      ['Drop_Wood', P0_SETTLE.dropWood, '木材', outcome === 'win' ? 20 : 0],
+      ['Drop_Ore', P0_SETTLE.dropOre, '矿石', outcome === 'win' ? 5 : 0],
     ];
-    drops.forEach(([name, file, qty]) => {
-      const node = this.settleOverlay?.getChildByName(name) ?? null;
-      applySprite(node, file, this.library);
+    drops.forEach(([name, file, caption, qty]) => {
+      const node = this.settleOverlay?.getChildByName(name);
+      if (!node) return;
+      const previousIcon = node.getComponent(Sprite);
+      if (previousIcon) previousIcon.enabled = false;
+      const card = ensureNode(node, 'RewardCard', 0, 0, 136, 126);
+      applySpriteBox(card, P0_HERO_CARDS.normal, this.library, 136, 126);
+      card.setSiblingIndex(0);
+      const icon = ensureNode(node, 'RewardIcon', 0, 18, 62, 62);
+      applySpriteBox(icon, file, this.library, 62, 62);
       const qtyLabel = node?.getChildByName('Qty')?.getComponent(Label);
       if (qtyLabel) {
-        qtyLabel.string = qty > 0 ? `×${qty}` : '—';
+        qtyLabel.string = `${caption} ${qty > 0 ? `×${qty}` : '—'}`;
+        qtyLabel.fontSize = 18;
+        qtyLabel.lineHeight = 22;
+        qtyLabel.isBold = true;
+        qtyLabel.enableWrapText = false;
+        qtyLabel.node.setPosition(new Vec3(0, -38, 0));
+        qtyLabel.node.getComponent(UITransform)?.setContentSize(128, 30);
+        qtyLabel.node.setSiblingIndex(node.children.length - 1);
         qtyLabel.node.active = true;
       }
     });
@@ -824,7 +850,35 @@ export class BattleHudController extends Component {
       narrative.string = outcome === 'win' ? run.clearNarrative ?? '' : '';
       narrative.node.active = !!narrative.string;
     }
-    this.playSettleFx(outcome);
+    if (outcome === 'lose') this.playSettleFx(outcome);
+  }
+
+  private paintVictoryHeader(overlay: Node, won: boolean): void {
+    const heroes = won ? this.session?.getState().heroes.slice(0, 2) ?? [] : [];
+    const panel = overlay.getChildByName('SettlePanel');
+    for (let index = 0; index < 2; index += 1) {
+      const hero = heroes[index];
+      const x = heroes.length === 1 ? 0 : (index === 0 ? -160 : 160);
+      const node = ensureNode(overlay, `SettleHero_${index}`, x, 362, 184, 206);
+      node.active = !!hero;
+      if (hero) {
+        applySpriteBox(node, heroSelectFace(hero.heroId), this.library, 184, 206);
+        if (panel) node.setSiblingIndex(panel.getSiblingIndex());
+      }
+    }
+    for (let index = 0; index < 3; index += 1) {
+      const size = index === 1 ? 61 : 51;
+      const star = ensureNode(overlay, `VictoryStar_${index}`, (index - 1) * 61, 188, size, size);
+      applySpriteBox(star, P0_HEADER_RESOURCES[0].icon, this.library, size, size);
+      star.active = won;
+    }
+    const stage = ensureLabel(overlay, 'SettleStage', this.level ? `第 ${this.level.mainlineIndex} 关` : '', 0, 129, 25);
+    stage.color = new Color().fromHEX('#663B18');
+    stage.isBold = true;
+    stage.node.active = won;
+    const separator = ensureNode(overlay, 'SettleDivider', 0, 101, 430, 12);
+    applySpriteBox(separator, P0_LEVEL_BRIEF.badge, this.library, 430, 3);
+    separator.active = won;
   }
 
   private onUpgrade(): void {
@@ -945,13 +999,13 @@ export class BattleHudController extends Component {
     if (!this.settleOverlay) {
       this.settleOverlay = ensureNode(root, 'Overlay_Settle', 0, 20, 640, 720);
     }
-    ensureNode(this.settleOverlay, 'SettlePanel', 0, 0, 640, 720);
+    ensureNode(this.settleOverlay, 'SettlePanel', 0, 0, 640, 580);
     const settleTitle = ensureNode(this.settleOverlay, 'SettleTitle', b.settleTitle[0], b.settleTitle[1], 400, 96);
     const titleText =
       settleTitle.getChildByName('TitleText')?.getComponent(Label) ??
       ensureLabel(settleTitle, 'TitleText', '', 0, 0, 36);
     titleText.color = new Color().fromHEX('#5C3A1E');
-    ensureLabel(this.settleOverlay, 'NarrativeLabel', '', 0, b.settleTitle[1] - 72, 18);
+    ensureLabel(this.settleOverlay, 'NarrativeLabel', '', 0, -255, 18);
     const dropNames = ['Drop_Exp', 'Drop_Shard', 'Drop_Wood', 'Drop_Ore'] as const;
     dropNames.forEach((name, index) => {
       const at = b.drops[index];

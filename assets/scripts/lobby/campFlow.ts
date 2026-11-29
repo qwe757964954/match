@@ -4,6 +4,10 @@ import type { PlayerProgressSnapshot } from '../platform/PlatformTypes';
 
 export type CampForceMode = 'barracksOnly' | 'shortReturn' | null;
 
+export function shortCampTaskText(task: NonNullable<PlayerProgressSnapshot['pendingShortCamp']>): string {
+  return task === 'warehouse' ? '先点兵营升级' : '先点主殿查看';
+}
+
 export interface WinFlowResult {
   progress: PlayerProgressSnapshot;
   forceCamp: CampForceMode;
@@ -37,7 +41,7 @@ export function resolveWinFlow(progress: PlayerProgressSnapshot, level: LevelCon
   }
 
   const shortCamp = level?.postClear?.forceCamp;
-  if (shortCamp === 'shortReturnWarehouse') {
+  if (mainlineStage > stage && shortCamp === 'shortReturnWarehouse') {
     forceCamp = 'shortReturn';
     next = {
       ...next,
@@ -45,7 +49,7 @@ export function resolveWinFlow(progress: PlayerProgressSnapshot, level: LevelCon
       warehouseLit: true,
       pendingBarracksLevelUp: true,
     };
-  } else if (shortCamp === 'shortReturnPalace') {
+  } else if (mainlineStage > stage && shortCamp === 'shortReturnPalace') {
     const unlocked = next.unlockedHeroIds.includes('shuangyu')
       ? next.unlockedHeroIds
       : [...next.unlockedHeroIds, 'shuangyu'];
@@ -126,10 +130,10 @@ export function barracksOnlyLockText(nodeName: string, progress: PlayerProgressS
     return nodeName === 'Building_Barracks' ? null : '先升兵营';
   }
   if (progress.pendingShortCamp === 'warehouse') {
-    return nodeName === 'Building_Barracks' || nodeName === 'Building_Warehouse' ? null : '先回营地';
+    return nodeName === 'Building_Barracks' || nodeName === 'Building_Warehouse' ? null : shortCampTaskText(progress.pendingShortCamp);
   }
   if (progress.pendingShortCamp === 'palace') {
-    return nodeName === 'Building_MainHall' || nodeName === 'Building_Warehouse' ? null : '先回营地';
+    return nodeName === 'Building_MainHall' || nodeName === 'Building_Warehouse' ? null : shortCampTaskText(progress.pendingShortCamp);
   }
   return null;
 }
